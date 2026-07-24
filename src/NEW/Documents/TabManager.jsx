@@ -1,4 +1,5 @@
 import AnalysisDocument from "./AnalysisDocument";
+import BookDocument from "./BookDocument";
 import DatabaseDocument from "./DatabaseDocument";
 
 export class Tab {
@@ -9,6 +10,7 @@ export class Tab {
         this.tabType = null;
         this.chessDocument = new AnalysisDocument();
         this.databaseRef = new DatabaseDocument();
+        this.bookDocument = new BookDocument();
         this.setDatabaseReference();
     }
 
@@ -46,11 +48,20 @@ export class Tab {
             case "Repertoire":
                 this.tabData = null; // to be implemented.
                 break;
+            case "Book":
+                this.tabData = null;
+                break;
             default:
                 this.tabData = null; // to be implemented.
                 console.log("Default Case: Creating null tab");
                 break;
         }
+    }
+    async loadBook(
+        pageUrl = "/home/josh/Documents/repos/Node64/ChessData/Books/FirstBook.json",
+    ) {
+        await this.bookDocument.load(pageUrl);
+        if (this.bookDocument.title) this.title = this.bookDocument.title;
     }
 
     async requestOpeningExplorer() {

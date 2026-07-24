@@ -18,6 +18,15 @@ export default function NewShell({ themeSwitch }) {
         new DatabaseDocument(),
     );
     let [tabs, setTabs] = useState([]);
+    const createBookTab = (pageUrl) => {
+        let newTab = new Tab();
+        newTab.createDefault("Book");
+        newTab.databaseRef = databaseConnection;
+        newTab.setDatabaseReference();
+        setActiveTab(newTab);
+        setTabs((prev) => [...prev, newTab]);
+        if (pageUrl) newTab.loadBook(pageUrl);
+    };
     const createBlankTab = (type) => {
         let newTab = new Tab();
         newTab.createDefault(type);
@@ -72,6 +81,14 @@ export default function NewShell({ themeSwitch }) {
             id: 3,
             label: "Database Temp",
             clickFunc: () => createBlankTab("Database"),
+        },
+        {
+            id: 4,
+            label: "Book",
+            clickFunc: () =>
+                createBookTab(
+                    "/home/josh/Documents/repos/Node64/ChessData/Books/FirstBook.json",
+                ),
         },
     ];
     const explorerRefs = {

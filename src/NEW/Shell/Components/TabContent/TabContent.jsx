@@ -3,6 +3,7 @@ import ChessBoard from "../../../ChessBoard/ChessBoard";
 import "./TabContent.css";
 import PlayerShowcase from "../../../ChessBoard/Components/PlayerShowcase/PlayerShowcase";
 import EvalBar from "../../../ChessBoard/Components/EvalBar/EvalBar";
+import BookPage from "../../../Pages/BookPage/BookPage";
 import TabPanel from "../../../Pages/Components/TabPanel/TabPanel";
 import DatabasePage from "../../../../Pages/DatabasePage/DatabasePage";
 export default function TabContent({ activeTabRef }) {
@@ -15,6 +16,8 @@ export default function TabContent({ activeTabRef }) {
             case "Database":
                 return <DatabasePage data={activeTabRef.databaseRef} />;
 
+            case "Book":
+                return <BookPage activeTabRef={activeTabRef} />;
             default:
                 console.error("TabType not defined:", tabType);
         }
