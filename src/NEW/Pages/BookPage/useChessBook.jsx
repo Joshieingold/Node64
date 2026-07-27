@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { loadChessBook } from "./ChessBook.js";
+import { loadChessBook } from "./ChessBook.jsx";
 
 export function useChessBook(pageUrl) {
     const [state, setState] = useState({
