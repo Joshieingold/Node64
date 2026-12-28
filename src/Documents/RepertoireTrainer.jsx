@@ -187,4 +187,9 @@ export default class RepertoireTrainer extends StandardDocument {
             this.chessData.selectSquare(square);
         }
     }
+
+    dispose() {
+        clearTimeout(this._advanceTimer);
+        clearTimeout(this._wrongMoveTimer);
+    }
 }
