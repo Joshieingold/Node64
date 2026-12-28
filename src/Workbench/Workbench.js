@@ -26,6 +26,7 @@ export class Workbench {
         this.quickOpen = false;
         this.logs = [];
         this.listeners = new Set();
+        this.controllerUnsubscribes = new Map();
         this.snapshot = this._buildSnapshot();
     }
 
@@ -71,6 +72,8 @@ export class Workbench {
     }
 
     _addTab(controller) {
+        const unsubscribe = controller.subscribe(() => this._notify());
+        this.controllerUnsubscribes.set(controller.id, unsubscribe);
         this.tabs.push(controller);
         this.activeTabId = controller.id;
         this._notify();
@@ -118,6 +121,11 @@ export class Workbench {
         const index = this.tabs.findIndex((tab) => tab.id === id);
         if (index === -1) return;
         const [removed] = this.tabs.splice(index, 1);
+        const unsubscribe = this.controllerUnsubscribes.get(removed.id);
+        if (unsubscribe) {
+            unsubscribe();
+            this.controllerUnsubscribes.delete(removed.id);
+        }
         removed.dispose();
         if (this.activeTabId === id) {
             const next = this.tabs[Math.min(index, this.tabs.length - 1)];
@@ -199,10 +207,10 @@ export class Workbench {
         return this.saveTab(this.activeTabId, options);
     }
 
-    dispatch(type, payload = {}) {
+    dispatch = (type, payload = {}) => {
         const controller = this._activeController();
         if (controller) controller.dispatch(type, payload);
-    }
+    };
 
     _onIntent = (type, payload) => {
         if (type === Commands.REQUEST_TRAINING) {

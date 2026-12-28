@@ -51,11 +51,12 @@ export class DocumentController {
     dispose() {
         this.unsubscribeDocument?.();
         this.document.stockfishData?.turnOffStockFish();
+        this.document.dispose?.();
         this.listeners.clear();
     }
 
     get path() {
-        return this.document.fileData.path || "";
+        return this.document.fileData?.path || "";
     }
 
     getView() {
