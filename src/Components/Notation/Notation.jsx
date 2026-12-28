@@ -1,40 +1,20 @@
 import "./Notation.css";
 import ContextMenu from "../../ReusableComponents/ContextMenu";
 import { useState } from "react";
-export default function Notation({ data, update }) {
-    const handleClick = (node) => {
-        data.goToNode(node);
-        update();
-    };
+
+export default function Notation({
+    notation,
+    onSelectNode,
+    onDeleteVariation,
+    onPromoteVariation,
+}) {
     const [contextMenu, setContextMenu] = useState(null);
-    const [targetNode, setTargetNode] = useState(null);
 
-    const handleContextMenu = (e, item) => {
+    const handleContextMenu = (e, nodeId) => {
         e.preventDefault();
-        setContextMenu({ x: e.clientX, y: e.clientY, item });
+        setContextMenu({ x: e.clientX, y: e.clientY, nodeId });
     };
-    const closeContextMenu = () => {
-        setContextMenu(null);
-    };
-    const handleMakeMainLine = (node) => {
-        // Request to make data main line.
-        data.chessData.promoteVariation(node);
-        update();
-    };
-    const handleDeleteBranch = (node) => {
-        // request to delete branch in data.
-        data.chessData.deleteVariation(node);
-        update();
-    };
-
-    const rows = [];
-    let node = data.root.children[0] || null;
-    while (node) {
-        const white = node;
-        const black = node.children[0] || null;
-        rows.push({ white, black });
-        node = black ? black.children[0] || null : null;
-    }
+    const closeContextMenu = () => setContextMenu(null);
 
     return (
         <div className="notation">
@@ -46,102 +26,92 @@ export default function Notation({ data, update }) {
                     items={[
                         {
                             label: "Delete from here",
-                            onClick: () => handleDeleteBranch(contextMenu.item),
+                            onClick: () => onDeleteVariation(contextMenu.nodeId),
                         },
                         {
                             label: "Promote Variation",
-                            onClick: () => handleMakeMainLine(contextMenu.item),
+                            onClick: () => onPromoteVariation(contextMenu.nodeId),
                         },
                     ]}
                 />
             )}
-            {rows.map((row, idx) => (
-                <div key={row.white.id} className="notation-row-block">
+            {notation.rows.map((row) => (
+                <div key={row.number} className="notation-row-block">
                     <div className="notation-row">
-                        <span className="notation-number">{idx + 1}.</span>
+                        <span className="notation-number">{row.number}.</span>
                         <span
                             className={
-                                data.currentNode === row.white
+                                row.white.active
                                     ? "notation-move active"
                                     : "notation-move"
                             }
-                            onClick={() => handleClick(row.white)}
+                            onClick={() => onSelectNode(row.white.id)}
                             onContextMenu={(e) =>
-                                handleContextMenu(e, row.white)
+                                handleContextMenu(e, row.white.id)
                             }
                         >
-                            {row.white.move.san}
+                            {row.white.san}
                         </span>
                         <span
                             className={
-                                row.black && data.currentNode === row.black
+                                row.black?.active
                                     ? "notation-move active"
                                     : "notation-move"
                             }
-                            onClick={() => row.black && handleClick(row.black)}
+                            onClick={() => row.black && onSelectNode(row.black.id)}
                             onContextMenu={(e) =>
-                                handleContextMenu(e, row.black)
+                                row.black && handleContextMenu(e, row.black.id)
                             }
                         >
-                            {row.black?.move.san}
+                            {row.black?.san}
                         </span>
                     </div>
-
-                    {row.white.children.length > 1 &&
-                        row.white.children.slice(1).map((v) => (
-                            <div
-                                key={`var-${v.id}`}
-                                className="notation-variation"
-                            >
-                                (
-                                <VariationLine
-                                    node={v}
-                                    data={data}
-                                    onContextMenu={handleContextMenu}
-                                    onMoveClick={handleClick}
-                                />
-                                )
-                            </div>
-                        ))}
-
-                    {row.black &&
-                        row.black.children.length > 1 &&
-                        row.black.children.slice(1).map((v) => (
-                            <div
-                                key={`var-${v.id}`}
-                                className="notation-variation"
-                            >
-                                (
-                                <VariationLine
-                                    node={v}
-                                    data={data}
-                                    onMoveClick={handleClick}
-                                    onContextMenu={handleContextMenu}
-                                />
-                                )
-                            </div>
-                        ))}
+                    {row.white.variations.map((variation) => (
+                        <div
+                            key={`var-${variation.id}`}
+                            className="notation-variation"
+                        >
+                            (
+                            <VariationLine
+                                node={variation}
+                                onContextMenu={handleContextMenu}
+                                onMoveClick={onSelectNode}
+                            />
+                            )
+                        </div>
+                    ))}
+                    {row.black?.variations.map((variation) => (
+                        <div
+                            key={`var-${variation.id}`}
+                            className="notation-variation"
+                        >
+                            (
+                            <VariationLine
+                                node={variation}
+                                onMoveClick={onSelectNode}
+                                onContextMenu={handleContextMenu}
+                            />
+                            )
+                        </div>
+                    ))}
                 </div>
             ))}
         </div>
     );
 }
 
-function VariationLine({ node, data, onMoveClick, onContextMenu }) {
+function VariationLine({ node, onMoveClick, onContextMenu }) {
     const elements = [];
     let current = node;
     let first = true;
 
     while (current) {
-        const thisNode = current;
-        const ply = getPly(thisNode);
-        const moveNumber = Math.ceil(ply / 2);
-        const isWhite = ply % 2 === 1;
+        const moveNumber = Math.ceil(current.ply / 2);
+        const isWhite = current.ply % 2 === 1;
         const showNumber = isWhite || first;
-        const isActive = data.currentNode === thisNode;
 
         elements.push(
-            <span key={thisNode.id}>
+            <span key={current.id}>
                 {showNumber && (
                     <span className="notation-var-number">
                         {moveNumber}
@@ -150,51 +120,38 @@ function VariationLine({ node, data, onMoveClick, onContextMenu }) {
                 )}
                 <span
                     className={
-                        isActive
+                        current.active
                             ? "notation-var-move active"
                             : "notation-var-move"
                     }
-                    onClick={() => onMoveClick(thisNode)}
-                    onContextMenu={(e) => onContextMenu(e, thisNode)}
+                    onClick={() => onMoveClick(current.id)}
+                    onContextMenu={(e) => onContextMenu(e, current.id)}
                 >
-                    {thisNode.move.san}{" "}
+                    {current.san}{" "}
                 </span>
             </span>,
         );
 
-        if (thisNode.children.length > 1) {
-            for (let i = 1; i < thisNode.children.length; i++) {
-                elements.push(
-                    <div
-                        key={`var-${thisNode.children[i].id}`}
-                        className="notation-variation nested"
-                    >
-                        (
-                        <VariationLine
-                            node={thisNode.children[i]}
-                            data={data}
-                            onMoveClick={onMoveClick}
-                            onContextMenu={onContextMenu}
-                        />
-                        )
-                    </div>,
-                );
-            }
+        for (const variation of current.variations) {
+            elements.push(
+                <div
+                    key={`var-${variation.id}`}
+                    className="notation-variation nested"
+                >
+                    (
+                    <VariationLine
+                        node={variation}
+                        onMoveClick={onMoveClick}
+                        onContextMenu={onContextMenu}
+                    />
+                    )
+                </div>,
+            );
         }
 
-        current = thisNode.children[0] || null;
+        current = current.next;
         first = false;
     }
 
     return <>{elements}</>;
-}
-
-function getPly(node) {
-    let ply = 0;
-    let n = node;
-    while (n.parent) {
-        ply++;
-        n = n.parent;
-    }
-    return ply;
 }

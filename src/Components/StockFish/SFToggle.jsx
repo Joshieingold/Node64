@@ -1,56 +1,25 @@
 import "./SFToggle.css";
-import { useState } from "react";
 
-export default function SFToggle({ data }) {
-    const [doAnalysis, setDoAnalysis] = useState(false);
-    const HandleAnalysis = () => {
-        setDoAnalysis((prevState) => !prevState);
-        if (!doAnalysis) {
-            data.stockfishData.turnOnStockFish();
-        } else {
-            data.stockfishData.turnOffStockFish();
-        }
-    };
-    const GetEval = () => {
-        if (!doAnalysis) {
-            return "--";
-        }
-        if (!data.stockfishData.engineInfo.evaluation) {
-            return "...";
-        }
-        return data.stockfishData.engineInfo.evaluation;
-    };
-    const GetBestMove = () => {
-        if (!doAnalysis) {
-            return "--";
-        }
-        if (!data.stockfishData.engineInfo.bestMove) {
-            return "...";
-        }
-        return data.stockfishData.engineInfo.bestMove;
-    };
-    const GetDepth = () => {
-        if (!doAnalysis) {
-            return "Depth: 0";
-        }
-        if (!data.stockfishData.engineInfo.depth) {
-            return "Depth: 1";
-        }
-        return `Depth: ${data.stockfishData.engineInfo.depth}`;
-    };
+export default function SFToggle({ engine, onToggle }) {
+    const enabled = !!engine?.enabled;
+    const evaluation = enabled ? engine.evaluation || "..." : "--";
+    const bestMove = enabled ? engine.bestMove || "..." : "--";
+    const depth = enabled ? `Depth: ${engine.depth || 1}` : "Depth: 0";
+
     return (
         <div className="sf-toggle">
             <div
-                className={`toggler ${doAnalysis ? "toggle-on" : "toggle-off"}`}
-                onClick={() => HandleAnalysis()}
+                className={`toggler ${enabled ? "toggle-on" : "toggle-off"}`}
+                onClick={onToggle}
+                title={enabled ? "Disable Stockfish" : "Enable Stockfish"}
             >
                 <div
-                    className={`toggle-circle ${doAnalysis ? "circle-on" : "circle-off"}`}
-                ></div>
+                    className={`toggle-circle ${enabled ? "circle-on" : "circle-off"}`}
+                />
             </div>
-            <div className="evaluation">{GetEval()}</div>
-            <div className="best-move">{GetBestMove()}</div>
-            <div className="depth">{GetDepth()}</div>
+            <div className="evaluation">{evaluation}</div>
+            <div className="best-move">{bestMove}</div>
+            <div className="depth">{depth}</div>
         </div>
     );
 }

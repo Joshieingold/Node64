@@ -1,73 +1,107 @@
-* {
-    --bubble: #313131;
-    --bg: #181818;
-    --secondary-bg: #1f1f1f;
-    --border: #272727;
-    --fg: white;
-    --highlight: #0a75c8;
+:root {
+    /* VS Code Dark+ */
+    --titlebar-bg: #323233;
+    --activitybar-bg: #333333;
+    --sidebar-bg: #252526;
+    --editor-bg: #1e1e1e;
+    --tab-inactive-bg: #2d2d2d;
+    --tab-active-bg: #1e1e1e;
+    --panel-bg: #1e1e1e;
+    --statusbar-bg: #007acc;
+    --statusbar-fg: #ffffff;
+    --border: #3c3c3c;
+    --border-subtle: #2b2b2b;
+    --fg: #cccccc;
+    --fg-muted: #969696;
+    --fg-bright: #ffffff;
+    --hover: #2a2d2e;
+    --selection: #04395e;
+    --accent: #007acc;
+    --accent-light: #3794ff;
+    --input-bg: #3c3c3c;
+    --badge-bg: #4d4d4d;
+    --error: #f14c4c;
+    --success: #89d185;
+    --warning: #cca700;
 
-    /* Chess Board Colors */
-    --light-sq-color: #d0d9e0;
-    --dark-sq-color: #5185b5;
-    --legal-move-color: rgba(0, 0, 0, 0.35);
-    --last-move-color: rgba(255, 215, 0, 0.35);
+    /* Compatibility aliases for component stylesheets */
+    --bg: var(--editor-bg);
+    --secondary-bg: var(--sidebar-bg);
+    --bubble: var(--badge-bg);
+    --highlight: var(--accent);
 
-    --bad-red: rgba(255, 0, 0);
-    --bad-red-transparent: rgba(255, 0, 0, 0.3);
-}
-
-* {
-    --bubble: #24283b;
-    --bg: #1a1b26;
-    --secondary-bg: #1f2335;
-    --border: #2f3549;
-    --fg: #c0caf5;
-    --highlight: #7aa2f7;
-
-    /* Chess Board Colors */
-    --light-sq-color: #c0caf5;
-    --dark-sq-color: #5b7cb5;
-    --legal-move-color: rgba(26, 27, 38, 0.35);
+    /* Chess board colors */
+    --light-sq-color: #dee3e9;
+    --dark-sq-color: #8ca2b3;
+    --legal-move-color: rgba(20, 20, 20, 0.25);
     --last-move-color: rgba(224, 175, 104, 0.45);
+    --bad-red: #f14c4c;
+    --bad-red-transparent: rgba(241, 76, 76, 0.3);
 
-    --bad-red: #f7768e;
-    --bad-red-transparent: rgba(247, 118, 142, 0.3);
+    color-scheme: dark;
 }
+
 html,
 body,
 #root {
-    display: flex;
     height: 100%;
-    width: 100vw;
+    width: 100%;
     margin: 0;
-    box-sizing: border-box;
+    padding: 0;
 }
 
 body {
-    background: var(--bg);
+    background: var(--editor-bg);
     color: var(--fg);
-    font-family: system-ui;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+        "Helvetica Neue", sans-serif;
+    font-size: 13px;
     overflow: hidden;
+    user-select: none;
 }
-div {
-    font-size: 10pt;
+
+* {
+    box-sizing: border-box;
 }
-input {
-    padding: 4px 8px;
-    background-color: var(--secondary-bg);
-    border-radius: 0.4rem;
-    color: white;
-    border: 2px solid var(--border);
-}
+
+button,
+input,
 select {
-    appearance: none;
-    -webkit-appearance: none;
-    background-color: var(--secondary-bg);
-    border: 2px solid var(--border);
-    color: white;
+    font-family: inherit;
+    font-size: inherit;
+    color: var(--fg);
+}
+
+button {
+    background: var(--badge-bg);
+    border: none;
+    border-radius: 2px;
+    padding: 5px 14px;
+    cursor: pointer;
+}
+button:hover {
+    background: var(--accent);
+    color: var(--fg-bright);
+}
+
+input,
+select {
+    background: var(--input-bg);
+    border: 1px solid transparent;
+    border-radius: 2px;
     padding: 4px 8px;
-    border-radius: 4px;
-    background-image: url("data:image/svg+xml;utf8,<svg.../>");
-    background-repeat: no-repeat;
-    background-position: right 8px center;
+    outline: none;
+}
+input:focus,
+select:focus {
+    border-color: var(--accent);
+}
+
+h1,
+h2,
+h3,
+h4,
+p {
+    margin: 0;
+    font-weight: 400;
 }

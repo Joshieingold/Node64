@@ -1,0 +1,366 @@
+import { backend, baseName, kindFromFileName } from "./Services/backend";
+import AnalysisDocument from "../Documents/AnalysisDocument";
+import RepertoireTrainer from "../Documents/RepertoireTrainer";
+import { AnalysisController } from "./Controllers/AnalysisController";
+import { RepertoireController } from "./Controllers/RepertoireController";
+import { TrainingController } from "./Controllers/TrainingController";
+import { findNode } from "./Controllers/DocumentController";
+import { Commands } from "./Commands";
+
+const MAX_LOG_ENTRIES = 100;
+
+/**
+ * Application state and command dispatcher. Knows about documents and Rust
+ * services; React components only consume its immutable snapshots and call
+ * its commands.
+ */
+export class Workbench {
+    constructor() {
+        this.tabs = [];
+        this.activeTabId = null;
+        this.sidebar = { visible: true, view: "explorer" };
+        this.panel = { visible: false, view: "output" };
+        this.status = { message: "Ready", isError: false };
+        this.workspaceRoot = "";
+        this.explorerRevision = 0;
+        this.quickOpen = false;
+        this.logs = [];
+        this.listeners = new Set();
+        this.snapshot = this._buildSnapshot();
+    }
+
+    subscribe = (listener) => {
+        this.listeners.add(listener);
+        return () => this.listeners.delete(listener);
+    };
+
+    getSnapshot = () => this.snapshot;
+
+    _notify() {
+        this.snapshot = this._buildSnapshot();
+        for (const listener of this.listeners) listener();
+    }
+
+    _buildSnapshot() {
+        const active = this._activeController();
+        return {
+            tabs: this.tabs.map((c) => ({
+                id: c.id,
+                type: c.type,
+                title: c.title,
+                path: c.path,
+                dirty: c.dirty,
+            })),
+            activeTabId: this.activeTabId,
+            sidebar: { ...this.sidebar },
+            panel: { ...this.panel, entries: [...this.logs] },
+            status: { ...this.status },
+            workspaceRoot: this.workspaceRoot,
+            explorerRevision: this.explorerRevision,
+            quickOpen: this.quickOpen,
+            view: active ? active.getView() : null,
+        };
+    }
+
+    _activeController() {
+        return this.tabs.find((tab) => tab.id === this.activeTabId) ?? null;
+    }
+
+    _findByPath(path) {
+        return this.tabs.find((tab) => tab.path && tab.path === path) ?? null;
+    }
+
+    _addTab(controller) {
+        this.tabs.push(controller);
+        this.activeTabId = controller.id;
+        this._notify();
+        return controller;
+    }
+
+    log(message) {
+        const time = new Date().toLocaleTimeString([], {
+            hour: "2-digit",
+            minute: "2-digit",
+        });
+        this.logs = [...this.logs, `[${time}] ${message}`].slice(-MAX_LOG_ENTRIES);
+        this._notify();
+    }
+
+    setStatus(message, isError = false) {
+        this.status = { message, isError };
+        this._notify();
+    }
+
+    async _handleError(action, error) {
+        const message = `${action}: ${error?.message ?? error}`;
+        this.setStatus(message, true);
+        this.log(message);
+    }
+
+    async initialize() {
+        try {
+            this.workspaceRoot = await backend.getWorkspaceRoot();
+            this.setStatus(`Workspace: ${this.workspaceRoot}`);
+        } catch (err) {
+            await this._handleError("Cannot initialize workspace", err);
+        }
+    }
+
+    // -- Tabs -------------------------------------------------------------
+
+    activateTab(id) {
+        if (this.activeTabId === id) return;
+        this.activeTabId = id;
+        this._notify();
+    }
+
+    closeTab(id) {
+        const index = this.tabs.findIndex((tab) => tab.id === id);
+        if (index === -1) return;
+        const [removed] = this.tabs.splice(index, 1);
+        removed.dispose();
+        if (this.activeTabId === id) {
+            const next = this.tabs[Math.min(index, this.tabs.length - 1)];
+            this.activeTabId = next ? next.id : null;
+        }
+        this._notify();
+    }
+
+    newAnalysisTab() {
+        const doc = new AnalysisDocument(() => {});
+        const controller = new AnalysisController({
+            id: crypto.randomUUID(),
+            title: "Untitled Analysis",
+            document: doc,
+            onIntent: this._onIntent,
+        });
+        return this._addTab(controller);
+    }
+
+    newRepertoireTab() {
+        const doc = new AnalysisDocument(() => {});
+        doc.fileData.fileType = "Repertoire";
+        doc.Orientation = "w";
+        const controller = new RepertoireController({
+            id: crypto.randomUUID(),
+            title: "Untitled Repertoire",
+            document: doc,
+            onIntent: this._onIntent,
+        });
+        return this._addTab(controller);
+    }
+
+    async openFile(path) {
+        const existing = this._findByPath(path);
+        if (existing) {
+            this.activateTab(existing.id);
+            return existing;
+        }
+        const fileName = baseName(path);
+        const kind = kindFromFileName(path);
+        const doc = new AnalysisDocument(() => {});
+        try {
+            if (kind === "repertoire" || path.toLowerCase().endsWith(".dbpgn")) {
+                await doc.loadPgnDatabase(path);
+            } else {
+                await doc.loadPgn(path);
+            }
+        } catch (err) {
+            await this._handleError(`Cannot open ${fileName}`, err);
+            return null;
+        }
+        const Controller = kind === "repertoire" ? RepertoireController : AnalysisController;
+        const controller = new Controller({
+            id: crypto.randomUUID(),
+            title: doc.fileData.fileName || fileName,
+            document: doc,
+            onIntent: this._onIntent,
+        });
+        this.log(`Opened ${path}`);
+        return this._addTab(controller);
+    }
+
+    async saveTab(id, options = {}) {
+        const controller = this.tabs.find((tab) => tab.id === id);
+        if (!controller || typeof controller.save !== "function") return null;
+        try {
+            const saved = await controller.save(options);
+            this.setStatus(`Saved ${saved}`);
+            this.log(`Saved ${saved}`);
+            this.refreshExplorer();
+            return saved;
+        } catch (err) {
+            await this._handleError("Cannot save file", err);
+            return null;
+        }
+    }
+
+    saveActive(options = {}) {
+        return this.saveTab(this.activeTabId, options);
+    }
+
+    dispatch(type, payload = {}) {
+        const controller = this._activeController();
+        if (controller) controller.dispatch(type, payload);
+    }
+
+    _onIntent = (type, payload) => {
+        if (type === Commands.REQUEST_TRAINING) {
+            this.startTraining(payload);
+        }
+    };
+
+    startTraining({ source, userColor = "w", startNodeId = null } = {}) {
+        const parent = source ?? this._activeController();
+        if (!parent) return null;
+        const startNode = startNodeId
+            ? findNode(parent.document.root, startNodeId)
+            : parent.document.root;
+        const trainer = new RepertoireTrainer(parent.document.root, {
+            userColor,
+            startNode: startNode ?? parent.document.root,
+        });
+        trainer.startSession();
+        const controller = new TrainingController({
+            id: crypto.randomUUID(),
+            title: `Train: ${parent.title}`,
+            document: trainer,
+        });
+        this.log(`Started training ${parent.title} (${userColor === "w" ? "White" : "Black"})`);
+        return this._addTab(controller);
+    }
+
+    // -- Layout -----------------------------------------------------------
+
+    toggleSidebar() {
+        this.sidebar = {
+            ...this.sidebar,
+            visible: !this.sidebar.visible,
+        };
+        this._notify();
+    }
+
+    setSidebarView(view) {
+        if (this.sidebar.visible && this.sidebar.view === view) {
+            this.toggleSidebar();
+            return;
+        }
+        this.sidebar = { visible: true, view };
+        this._notify();
+    }
+
+    togglePanel() {
+        this.panel = { ...this.panel, visible: !this.panel.visible };
+        this._notify();
+    }
+
+    setPanelView(view) {
+        if (this.panel.visible && this.panel.view === view) {
+            this.panel = { ...this.panel, visible: false };
+        } else {
+            this.panel = { ...this.panel, view, visible: true };
+        }
+        this._notify();
+    }
+
+    setQuickOpen(open) {
+        this.quickOpen = open;
+        this._notify();
+    }
+
+    refreshExplorer() {
+        this.explorerRevision++;
+        this._notify();
+    }
+
+    // -- Filesystem -------------------------------------------------------
+
+    async createFile(destination, name, fileType) {
+        try {
+            const created = await backend.createFile(destination, name, fileType);
+            this.log(`Created ${created}`);
+            this.refreshExplorer();
+            return created;
+        } catch (err) {
+            await this._handleError("Cannot create file", err);
+            return null;
+        }
+    }
+
+    async createDirectory(destination, name) {
+        try {
+            const created = await backend.createDirectory(destination, name);
+            this.log(`Created folder ${created}`);
+            this.refreshExplorer();
+            return created;
+        } catch (err) {
+            await this._handleError("Cannot create folder", err);
+            return null;
+        }
+    }
+
+    async deletePath(path) {
+        try {
+            await backend.deletePath(path);
+            this.log(`Deleted ${path}`);
+            this.refreshExplorer();
+            return true;
+        } catch (err) {
+            await this._handleError("Cannot delete", err);
+            return false;
+        }
+    }
+
+    async renamePath(oldPath, newPath) {
+        try {
+            const renamed = await backend.renamePath(oldPath, newPath);
+            this.log(`Renamed ${oldPath} → ${renamed}`);
+            this.refreshExplorer();
+            return renamed;
+        } catch (err) {
+            await this._handleError("Cannot rename", err);
+            return null;
+        }
+    }
+
+    async openWithDialog() {
+        try {
+            const { open } = await import("@tauri-apps/plugin-dialog");
+            const selection = await open({
+                multiple: false,
+                filters: [
+                    {
+                        name: "Chess Documents",
+                        extensions: ["pgn", "rpgn", "dbpgn"],
+                    },
+                ],
+            });
+            if (selection) await this.openFile(selection);
+        } catch (err) {
+            await this._handleError("Cannot open file", err);
+        }
+    }
+
+    async saveAsWithDialog() {
+        const active = this._activeController();
+        if (!active || typeof active.save !== "function") return null;
+        try {
+            const { save } = await import("@tauri-apps/plugin-dialog");
+            const name = active.document.fileData.fileName || active.title;
+            const path = await save({
+                defaultPath: `${this.workspaceRoot}/${name}`,
+                filters: [
+                    {
+                        name: "Chess Documents",
+                        extensions: ["pgn", "rpgn", "dbpgn"],
+                    },
+                ],
+            });
+            if (!path) return null;
+            return await this.saveTab(active.id, { path, asNew: true });
+        } catch (err) {
+            await this._handleError("Cannot save file", err);
+            return null;
+        }
+    }
+}

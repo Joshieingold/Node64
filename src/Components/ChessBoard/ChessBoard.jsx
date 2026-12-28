@@ -28,18 +28,27 @@ function colorFromModifiers(e) {
     return "G";
 }
 
-function Board({ doc, updateCallback, isFlipped, inWidth }) {
-    // Passed in data //
-
-    // Variables //
-    const [drag, setDrag] = useState(false);
+/**
+ * Pure presentational chess board. Receives a plain `board` view-model and
+ * reports user intent through callbacks; it has no knowledge of documents,
+ * chess rules, or keyboard shortcuts.
+ */
+export default function ChessBoardView({
+    board,
+    onSquareClick = () => {},
+    onSelectSquare = () => {},
+    onMove = () => {},
+    onToggleArrow = () => {},
+    onClearArrows = () => {},
+    width = 40,
+}) {
+    const [drag, setDrag] = useState(null);
     const [arrowDrag, setArrowDrag] = useState(null);
-    const boardRef = useRef(null); // Board squares never change
+    const boardRef = useRef(null);
+    const flipped = board.flipped;
 
-    // Drag Handling (pieces, left-click)
     useEffect(() => {
         if (!drag) return;
-
         const handlePointerMove = (e) => {
             setDrag((d) => {
                 if (!d) return d;
@@ -50,26 +59,12 @@ function Board({ doc, updateCallback, isFlipped, inWidth }) {
             });
         };
         const handlePointerUp = (e) => {
-            const { rect } = drag;
-            let x = Math.floor((e.clientX - rect.left) / (rect.width / 8));
-            let y = Math.floor((e.clientY - rect.top) / (rect.height / 8));
-            x = Math.max(0, Math.min(7, x));
-            y = Math.max(0, Math.min(7, y));
-            if (isFlipped) {
-                x = 7 - x;
-                y = 7 - y;
-            }
-            const targetSquare = "abcdefgh"[x] + (8 - y);
-
+            const targetSquare = squareFromPointer(e, drag.rect, flipped);
             if (drag.isDraggablePiece && drag.moved) {
-                doc.movePiece(drag.square, targetSquare);
-            } else if (!drag.isDraggablePiece) {
-                doc.handleSquareClick(targetSquare);
-                // This is a fine place to add this but also not the best
-                // logic should really be to check if theres a piece there.
-                // doc.chessData.clearArrows();
+                onMove(drag.square, targetSquare);
+            } else {
+                onSquareClick(targetSquare);
             }
-            updateCallback();
             setDrag(null);
         };
         window.addEventListener("pointermove", handlePointerMove);
@@ -78,22 +73,19 @@ function Board({ doc, updateCallback, isFlipped, inWidth }) {
             window.removeEventListener("pointermove", handlePointerMove);
             window.removeEventListener("pointerup", handlePointerUp);
         };
-    }, [drag, isFlipped, doc]);
+    }, [drag, flipped, onMove, onSquareClick]);
 
     useEffect(() => {
         const el = boardRef.current;
         if (!el) return;
-
         const handleContextMenu = (e) => e.preventDefault();
-
         const handlePointerDown = (e) => {
-            if (e.button !== 2) return; // right mouse button only
+            if (e.button !== 2) return;
             e.preventDefault();
             const rect = el.getBoundingClientRect();
-            const fromSquare = squareFromPointer(e, rect, isFlipped);
             setArrowDrag({
                 rect,
-                fromSquare,
+                fromSquare: squareFromPointer(e, rect, flipped),
                 startX: e.clientX,
                 startY: e.clientY,
                 x: e.clientX,
@@ -101,51 +93,43 @@ function Board({ doc, updateCallback, isFlipped, inWidth }) {
                 color: colorFromModifiers(e),
             });
         };
-
         el.addEventListener("contextmenu", handleContextMenu);
         el.addEventListener("pointerdown", handlePointerDown);
         return () => {
             el.removeEventListener("contextmenu", handleContextMenu);
             el.removeEventListener("pointerdown", handlePointerDown);
         };
-    }, [isFlipped]);
+    }, [flipped]);
 
     useEffect(() => {
         if (!arrowDrag) return;
-
         const handleMove = (e) => {
             setArrowDrag((d) => (d ? { ...d, x: e.clientX, y: e.clientY } : d));
         };
         const handleUp = (e) => {
             const { rect, fromSquare, color } = arrowDrag;
-            const toSquare = squareFromPointer(e, rect, isFlipped);
-
+            const toSquare = squareFromPointer(e, rect, flipped);
             if (toSquare === fromSquare) {
-                // Plain right-click, no drag: clear all arrows here.
-                doc.chessData.clearArrows();
+                onClearArrows();
             } else {
-                doc.chessData.toggleArrow(fromSquare, toSquare, color);
+                onToggleArrow(fromSquare, toSquare, color);
             }
-            updateCallback();
             setArrowDrag(null);
         };
-
         window.addEventListener("pointermove", handleMove);
         window.addEventListener("pointerup", handleUp);
         return () => {
             window.removeEventListener("pointermove", handleMove);
             window.removeEventListener("pointerup", handleUp);
         };
-    }, [arrowDrag, isFlipped, doc, updateCallback]);
+    }, [arrowDrag, flipped, onToggleArrow, onClearArrows]);
 
-    // Live preview of the arrow being dragged, before release.
     let previewArrow = null;
     if (arrowDrag && boardRef.current) {
-        const rect = arrowDrag.rect;
         const liveToSquare = squareFromPointer(
             { clientX: arrowDrag.x, clientY: arrowDrag.y },
-            rect,
-            isFlipped,
+            arrowDrag.rect,
+            flipped,
         );
         if (liveToSquare !== arrowDrag.fromSquare) {
             previewArrow = {
@@ -156,119 +140,25 @@ function Board({ doc, updateCallback, isFlipped, inWidth }) {
         }
     }
 
-    // RENDER //
     return (
-        <Frame isFlipped={isFlipped} ref={boardRef} width={inWidth}>
-            <SquareLayer isFlipped={isFlipped} />
-            <LastMoveLayer doc={doc} flipped={isFlipped} />
-            <HighlightLayer doc={doc} flipped={isFlipped} />
-            <PieceLayer doc={doc} flipped={isFlipped} drag={drag} />
+        <Frame isFlipped={flipped} ref={boardRef} width={width}>
+            <SquareLayer isFlipped={flipped} />
+            <LastMoveLayer lastMove={board.lastMove} flipped={flipped} />
+            <HighlightLayer board={board} flipped={flipped} />
+            <PieceLayer squares={board.squares} drag={drag} flipped={flipped} />
             <ArrowLayer
-                doc={doc}
-                flipped={isFlipped}
+                arrows={board.arrows}
+                flipped={flipped}
                 previewArrow={previewArrow}
             />
             <InputLayer
-                doc={doc}
-                flipped={isFlipped}
+                board={board}
+                flipped={flipped}
                 boardRef={boardRef}
                 setDrag={setDrag}
+                onSelectSquare={onSelectSquare}
             />
             <DragGhostLayer drag={drag} />
         </Frame>
-    );
-}
-
-// Hold Functionality Exclusive to a training board.
-export function TrainingBoard({ doc }) {
-    return (
-        <div className="training-board-wrapper">
-            <Board doc={doc} />
-        </div>
-    );
-}
-
-// Hold Functionality Exclusive to an analysis board.
-export function AnalysisChessBoard({
-    doc,
-    updateCallback,
-    onFlip = null,
-    inWidth,
-}) {
-    const [flipped, setFlipped] = useState(false);
-    // KEYBINDS //
-    useEffect(() => {
-        const handleKeyDown = (event) => {
-            // Get Keys
-            const key = event.key;
-            const isMod = event.ctrlKey || event.metaKey;
-
-            // Undo Move //
-            if (key.toLowerCase() === "z" && isMod) {
-                event.preventDefault();
-                doc.undo();
-                updateCallback();
-                return;
-            }
-            // Flip Board //
-            if (key.toLowerCase() === "f") {
-                setFlipped((f) => !f);
-                if (onFlip) {
-                    onFlip();
-                }
-                updateCallback();
-                return;
-            }
-            switch (key) {
-                // Go back a move //
-                case "ArrowLeft":
-                    doc.previousMove();
-                    updateCallback();
-                    break;
-                // Go forward a move //
-                case "ArrowRight":
-                    doc.nextMove();
-                    updateCallback();
-                    break;
-                // Cycle Variations //
-                case "ArrowUp":
-                    event.preventDefault();
-                    doc.cycleVariation(-1);
-                    updateCallback();
-                    break;
-                // Cycle Variations //
-                case "ArrowDown":
-                    event.preventDefault();
-                    doc.cycleVariation(1);
-                    updateCallback();
-                    break;
-                // Go to Move One //
-                case "Home":
-                    doc.goToStart();
-                    updateCallback();
-                    break;
-                // Go to last Move //
-                case "End":
-                    doc.goToEnd();
-                    updateCallback();
-                    break;
-                default:
-                    break;
-            }
-        };
-        window.addEventListener("keydown", handleKeyDown);
-        return () => window.removeEventListener("keydown", handleKeyDown);
-    }, [doc]);
-
-    // RENDER //
-    return (
-        <div className="analysis-board-wrapper">
-            <Board
-                doc={doc}
-                isFlipped={flipped}
-                updateCallback={updateCallback}
-                inWidth={inWidth}
-            />
-        </div>
     );
 }

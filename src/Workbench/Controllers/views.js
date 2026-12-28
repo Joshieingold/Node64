@@ -1,0 +1,94 @@
+/**
+ * Pure, serializable view-model builders. UI components receive these plain
+ * objects instead of document or chess.js instances.
+ */
+
+export function createBoardView(doc, extra = {}) {
+    const rows = doc.game.board();
+    const squares = [];
+    for (let y = 0; y < 8; y++) {
+        for (let x = 0; x < 8; x++) {
+            const piece = rows[y][x];
+            squares.push(
+                piece
+                    ? {
+                          square: "abcdefgh"[x] + (8 - y),
+                          type: piece.type,
+                          color: piece.color,
+                      }
+                    : null,
+            );
+        }
+    }
+    return {
+        squares,
+        turn: doc.game.turn(),
+        lastMove: doc.lastMove ? { ...doc.lastMove } : null,
+        selectedSquare: doc.selectedSquare,
+        legalMoves: [...doc.legalMoves],
+        checkedKingSquare: doc.getCheckedKingSquare(),
+        arrows: (doc.currentNode.arrows ?? []).map((a) => ({ ...a })),
+        ...extra,
+    };
+}
+
+function notationMove(node, currentNodeId, ply) {
+    return {
+        id: node.id,
+        san: node.move.san,
+        ply,
+        active: node.id === currentNodeId,
+        variations: node.children
+            .slice(1)
+            .map((variation) => notationMove(variation, currentNodeId, ply + 1)),
+        next: node.children[0]
+            ? notationMove(node.children[0], currentNodeId, ply + 1)
+            : null,
+    };
+}
+
+export function createNotationView(root, currentNodeId) {
+    const rows = [];
+    let node = root.children[0] || null;
+    while (node) {
+        const white = node;
+        const black = node.children[0] || null;
+        rows.push({
+            number: rows.length + 1,
+            white: notationMove(white, currentNodeId, rows.length * 2 + 1),
+            black: black
+                ? notationMove(black, currentNodeId, rows.length * 2 + 2)
+                : null,
+        });
+        node = black ? black.children[0] || null : null;
+    }
+    return { rows };
+}
+
+function snapshotNode(node, parentId) {
+    return {
+        id: node.id,
+        parentId,
+        move: node.move ? { ...node.move } : null,
+        children: node.children.map((child) => snapshotNode(child, node.id)),
+    };
+}
+
+export function createRepertoireView(root, currentNodeId) {
+    return {
+        root: snapshotNode(root, null),
+        selectedNodeId: currentNodeId,
+    };
+}
+
+export function createEngineView(engine) {
+    return {
+        enabled: !!engine.stockfish,
+        status: engine.engineStatus,
+        depth: engine.engineInfo.depth,
+        evaluation: engine.engineInfo.evaluation,
+        bestMove: engine.engineInfo.bestMove,
+        pv: [...engine.engineInfo.pv],
+        options: { ...engine.engineOptions },
+    };
+}

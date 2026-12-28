@@ -1,273 +1,366 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
 import "./Explorer.css";
-import { useEffect, useState } from "react";
-import ExplorerButton from "./Components/ExplorerButton";
-import { invoke } from "@tauri-apps/api/core";
-import ExplorerFolder from "./Components/ExplorerFolder";
+import { backend } from "../../Workbench/Services/backend";
 import ContextMenu from "../../ReusableComponents/ContextMenu";
-import ExplorerFile from "./Components/ExplorerFile";
 
-// Callback Object is {
-// analysis_callback: func,
-// repertoire_callback: func
-// }
+const ICONS = {
+    pgn: "♟",
+    rpgn: "❖",
+    dbpgn: "▤",
+};
 
-export default function Explorer({ callbackObj }) {
-    // On Load
-    useEffect(() => {
-        ReloadFiles();
-    }, []);
+function fileIcon(name) {
+    const ext = (name.split(".").pop() || "").toLowerCase();
+    return ICONS[ext] ?? "◇";
+}
 
-    // File Data
-    const [directoryNodeTree, setDirectoryNodeTree] = useState(null);
+function filterTree(node, term) {
+    if (!node.isDirectory) {
+        return node.name.toLowerCase().includes(term) ? node : null;
+    }
+    const children = node.children
+        .map((child) => filterTree(child, term))
+        .filter(Boolean);
+    if (children.length > 0) return { ...node, children };
+    return node.name.toLowerCase().includes(term) ? { ...node, children: [] } : null;
+}
 
-    const handleNewFileHere = (item) => {
-        const dir = item.is_directory
-            ? item.path
-            : item.path.slice(0, item.path.lastIndexOf("/"));
-        plusClick(dir);
-    };
+function collectFilePaths(node, acc = []) {
+    if (!node) return acc;
+    if (node.isDirectory) {
+        for (const child of node.children) collectFilePaths(child, acc);
+    } else {
+        acc.push(node);
+    }
+    return acc;
+}
 
-    // Search Bar
-    const [searchOpen, setSearchOpen] = useState(false);
-    const [searchTerm, setSearchTerm] = useState("");
-    const filteredTree = !searchTerm.trim()
-        ? directoryNodeTree
-        : directoryNodeTree && {
-              ...directoryNodeTree,
-              children: directoryNodeTree.children
-                  .map((child) => filterTree(child, searchTerm))
-                  .filter(Boolean),
-          };
+function classifyName(raw) {
+    const trimmed = raw.trim();
+    const ext = trimmed.includes(".") ? trimmed.split(".").pop().toLowerCase() : "";
+    const fileType =
+        ext === "rpgn" ? "Repertoire" : ext === "dbpgn" ? "Database" : "Analysis";
+    const name =
+        ext === "pgn" || ext === "rpgn" || ext === "dbpgn"
+            ? trimmed.slice(0, -(ext.length + 1))
+            : trimmed;
+    return { name, fileType };
+}
 
-    // Context Menu
+export default function Explorer({ workbench, revision = 0, searchQuery = "" }) {
+    const [directoryTree, setDirectoryTree] = useState(null);
+    const [expanded, setExpanded] = useState(() => new Set());
     const [contextMenu, setContextMenu] = useState(null);
-
-    const handleContextMenu = (e, item) => {
-        e.preventDefault();
-        setContextMenu({ x: e.clientX, y: e.clientY, item });
-    };
-
-    const closeContextMenu = () => {
-        setContextMenu(null);
-    };
-
-    const handleDelete = async (item) => {
-        await invoke("delete_path", { path: item.path });
-        ReloadFiles();
-    };
-
-    // Renaming
     const [renamingPath, setRenamingPath] = useState(null);
     const [renameValue, setRenameValue] = useState("");
-
-    const beginRename = (item) => {
-        setRenamingPath(item.path);
-        setRenameValue(item.name);
-        closeContextMenu();
-    };
-    const cancelRename = () => {
-        setRenamingPath(null);
-        setRenameValue("");
-    };
-    const submitRename = async (item) => {
-        const trimmed = renameValue.trim();
-        if (!trimmed || trimmed === item.name) {
-            cancelRename();
-            return;
-        }
-
-        const parentDir = item.path.slice(0, item.path.lastIndexOf("/"));
-        const newPath = `${parentDir}/${trimmed}`;
-
-        try {
-            await invoke("rename_path", {
-                oldPath: item.path,
-                newPath: newPath,
-            });
-            await ReloadFiles();
-        } catch (err) {
-            console.error("Rename failed:", err);
-        } finally {
-            cancelRename();
-        }
-    };
-
-    const handleRenameKeyDown = (e, item) => {
-        if (e.key === "Enter") {
-            e.preventDefault();
-            submitRename(item);
-        } else if (e.key === "Escape") {
-            e.preventDefault();
-            cancelRename();
-        }
-    };
-
-    // Creating files
-    const [creatingPath, setCreatingPath] = useState(null); // folder path being created in
+    const [creating, setCreating] = useState(null); // { destination, isDirectory }
     const [createValue, setCreateValue] = useState("");
 
-    const plusClick = (path) => {
-        setCreatingPath(path);
-        setCreateValue("");
+    const reload = useCallback(async () => {
+        if (!workbench.workspaceRoot) return;
+        try {
+            const tree = await backend.listDirectory(workbench.workspaceRoot);
+            setDirectoryTree(tree);
+            setExpanded((prev) => (prev.has(tree.path) ? prev : new Set([...prev, tree.path])));
+        } catch (err) {
+            workbench.setStatus(`Cannot list workspace: ${err.message ?? err}`, true);
+        }
+    }, [workbench]);
+
+    useEffect(() => {
+        reload();
+    }, [reload, revision]);
+
+    const term = searchQuery.trim().toLowerCase();
+    const visibleTree = useMemo(() => {
+        if (!directoryTree) return null;
+        return term ? filterTree(directoryTree, term) : directoryTree;
+    }, [directoryTree, term]);
+
+    const allFiles = useMemo(
+        () => collectFilePaths(directoryTree),
+        [directoryTree],
+    );
+
+    const toggleFolder = (path) => {
+        setExpanded((prev) => {
+            const next = new Set(prev);
+            if (next.has(path)) next.delete(path);
+            else next.add(path);
+            return next;
+        });
     };
 
-    const cancelCreate = () => {
-        setCreatingPath(null);
+    const startCreate = (destination, isDirectory = false) => {
+        const root = workbench.workspaceRoot.replace(/\/$/, "");
+        if (destination.startsWith(root)) {
+            const relative = destination.slice(root.length).replace(/^\//, "");
+            const parts = relative.split("/").filter(Boolean);
+            setExpanded((prev) => {
+                const next = new Set(prev);
+                let current = root;
+                for (const part of parts) {
+                    current += "/" + part;
+                    next.add(current);
+                }
+                return next;
+            });
+        }
+        setCreating({ destination, isDirectory });
         setCreateValue("");
     };
 
     const submitCreate = async () => {
-        const trimmed = createValue.trim();
-        if (!trimmed) {
-            cancelCreate();
-            return;
-        }
-        const fileName = trimmed.split(".")[0];
-        const fileExtension = trimmed.split(".")[1];
-
-        try {
-            await invoke("create_file", {
-                destination: creatingPath,
-                name: fileName,
-                fileType: fileExtension,
-                pgn: "",
-            });
-            await ReloadFiles();
-        } catch (err) {
-            console.error("Create failed:", err);
-        } finally {
-            cancelCreate();
+        const state = creating;
+        const value = createValue.trim();
+        setCreating(null);
+        setCreateValue("");
+        if (!state || !value) return;
+        if (state.isDirectory) {
+            await workbench.createDirectory(state.destination, value);
+        } else {
+            const { name, fileType } = classifyName(value);
+            if (!name) return;
+            await workbench.createFile(state.destination, name, fileType);
         }
     };
 
-    const handleCreateKeyDown = (e) => {
-        if (e.key === "Enter") {
-            e.preventDefault();
-            submitCreate();
-        } else if (e.key === "Escape") {
-            e.preventDefault();
-            cancelCreate();
+    const submitRename = async (item) => {
+        const trimmed = renameValue.trim();
+        setRenamingPath(null);
+        setRenameValue("");
+        if (!trimmed || trimmed === item.name) return;
+        const parent = item.path.slice(0, item.path.lastIndexOf("/"));
+        let newName = trimmed;
+        if (!item.isDirectory && !newName.includes(".")) {
+            const ext = item.name.split(".").pop();
+            newName = `${newName}.${ext}`;
         }
+        await workbench.renamePath(item.path, `${parent}/${newName}`);
     };
 
-    // Button Functions
-    const OpenSearch = () => {
-        setSearchOpen((prev) => !prev);
+    const openContextMenu = (e, item) => {
+        e.preventDefault();
+        e.stopPropagation();
+        setContextMenu({ x: e.clientX, y: e.clientY, item });
     };
 
-    const ReloadFiles = async () => {
-        // HARD CODED FOR NOW
-        const response = await invoke("list_directory", {
-            path: "/home/josh/Documents/repos/Node64/ChessData/",
-        });
-        setDirectoryNodeTree(response);
+    const contextItems = contextMenu
+        ? [
+              {
+                  label: "New File...",
+                  onClick: () =>
+                      startCreate(
+                          contextMenu.item.isDirectory
+                              ? contextMenu.item.path
+                              : contextMenu.item.path.slice(
+                                    0,
+                                    contextMenu.item.path.lastIndexOf("/"),
+                                ),
+                      ),
+              },
+              {
+                  label: "New Folder...",
+                  onClick: () =>
+                      startCreate(
+                          contextMenu.item.isDirectory
+                              ? contextMenu.item.path
+                              : contextMenu.item.path.slice(
+                                    0,
+                                    contextMenu.item.path.lastIndexOf("/"),
+                                ),
+                          true,
+                      ),
+              },
+              { divider: true },
+              {
+                  label: "Rename",
+                  onClick: () => {
+                      setRenamingPath(contextMenu.item.path);
+                      setRenameValue(contextMenu.item.name);
+                  },
+              },
+              {
+                  label: "Delete",
+                  danger: true,
+                  onClick: () => workbench.deletePath(contextMenu.item.path),
+              },
+          ]
+        : [];
+
+    const renderNode = (item, level) => {
+        const isExpanded = term ? true : expanded.has(item.path);
+        const isRenaming = renamingPath === item.path;
+        const indent = { paddingLeft: `${8 + level * 12}px` };
+
+        return (
+            <div key={item.path}>
+                <div
+                    className={`tree-row ${item.isDirectory ? "folder" : "file"} ${isRenaming ? "renaming" : ""}`}
+                    style={indent}
+                    onClick={() =>
+                        item.isDirectory ? toggleFolder(item.path) : workbench.openFile(item.path)
+                    }
+                    onContextMenu={(e) => openContextMenu(e, item)}
+                    title={item.path}
+                >
+                    {item.isDirectory ? (
+                        <span className="twisty">{isExpanded ? "▾" : "▸"}</span>
+                    ) : (
+                        <span className="twisty spacer" />
+                    )}
+                    <span className={`tree-icon ${item.isDirectory ? "folder-icon" : ""}`}>
+                        {item.isDirectory
+                            ? isExpanded
+                                ? "▾"
+                                : "▸"
+                            : fileIcon(item.name)}
+                    </span>
+                    {isRenaming ? (
+                        <input
+                            className="tree-input"
+                            autoFocus
+                            value={renameValue}
+                            onChange={(e) => setRenameValue(e.target.value)}
+                            onClick={(e) => e.stopPropagation()}
+                            onBlur={() => submitRename(item)}
+                            onKeyDown={(e) => {
+                                if (e.key === "Enter") e.currentTarget.blur();
+                                if (e.key === "Escape") {
+                                    setRenamingPath(null);
+                                    setRenameValue("");
+                                }
+                            }}
+                        />
+                    ) : (
+                        <span className="tree-label">
+                            {item.isDirectory ? item.name : item.name}
+                        </span>
+                    )}
+                </div>
+                {creating?.destination === item.path && (
+                    <div className="tree-row" style={{ paddingLeft: `${20 + (level + 1) * 12}px` }}>
+                        <span className="tree-icon">{creating.isDirectory ? "▸" : "◇"}</span>
+                        <input
+                            className="tree-input"
+                            autoFocus
+                            placeholder={creating.isDirectory ? "Folder name" : "File name.pgn"}
+                            value={createValue}
+                            onChange={(e) => setCreateValue(e.target.value)}
+                            onClick={(e) => e.stopPropagation()}
+                            onBlur={submitCreate}
+                            onKeyDown={(e) => {
+                                if (e.key === "Enter") e.currentTarget.blur();
+                                if (e.key === "Escape") {
+                                    setCreating(null);
+                                    setCreateValue("");
+                                }
+                            }}
+                        />
+                    </div>
+                )}
+                {isExpanded &&
+                    item.children.map((child) => renderNode(child, level + 1))}
+            </div>
+        );
     };
 
     return (
         <div className="explorer">
-            <div className="explorer-head">
-                <div className="title">Explorer</div>
-                <div className="explorer-buttons-wrapper">
-                    <ExplorerButton content={"⌕"} clickFunction={OpenSearch} />
-                    <ExplorerButton content={"⟳"} clickFunction={ReloadFiles} />
+            {!term && (
+                <div className="explorer-head">
+                    <span className="explorer-title">Explorer</span>
+                    <div className="explorer-buttons-wrapper">
+                        <button
+                            title="New File..."
+                            onClick={() => startCreate(workbench.workspaceRoot)}
+                        >
+                            +
+                        </button>
+                        <button
+                            title="New Folder..."
+                            onClick={() => startCreate(workbench.workspaceRoot, true)}
+                        >
+                            ▤
+                        </button>
+                        <button title="Refresh Explorer" onClick={reload}>
+                            ⟳
+                        </button>
+                        <button
+                            title="Collapse Folders"
+                            onClick={() => setExpanded(new Set())}
+                        >
+                            ⤡
+                        </button>
+                    </div>
                 </div>
-            </div>
-            <div className={`search-container ${searchOpen ? "" : "hidden"}`}>
-                <input
-                    type="text"
-                    id="search-directories"
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                />
-            </div>
+            )}
+            {term && (
+                <div className="explorer-search-info">
+                    {allFiles.filter((f) => f.name.toLowerCase().includes(term)).length}{" "}
+                    matching files
+                </div>
+            )}
+            {creating?.destination === workbench.workspaceRoot && !term && (
+                <div className="tree-row" style={{ paddingLeft: "20px" }}>
+                    <span className="tree-icon">{creating.isDirectory ? "▸" : "◇"}</span>
+                    <input
+                        className="tree-input"
+                        autoFocus
+                        placeholder={creating.isDirectory ? "Folder name" : "File name.pgn"}
+                        value={createValue}
+                        onChange={(e) => setCreateValue(e.target.value)}
+                        onBlur={submitCreate}
+                        onKeyDown={(e) => {
+                            if (e.key === "Enter") submitCreate();
+                            if (e.key === "Escape") setCreating(null);
+                        }}
+                    />
+                </div>
+            )}
             <div className="filetree-content">
-                {filteredTree &&
-                    filteredTree.children.map((item) =>
-                        item.is_directory ? (
-                            <ExplorerFolder
-                                key={item.path}
-                                name={item.name}
-                                path={item.path}
-                                children={item.children}
-                                level={1}
-                                plusClick={plusClick}
-                                openAnalysisCallback={
-                                    callbackObj.analysis_callback
+                {visibleTree ? (
+                    <>
+                        {!term && (
+                            <div
+                                className="workspace-root-row"
+                                onClick={() =>
+                                    setExpanded((prev) => {
+                                        const next = new Set(prev);
+                                        if (next.has(visibleTree.path)) next.delete(visibleTree.path);
+                                        else next.add(visibleTree.path);
+                                        return next;
+                                    })
                                 }
-                                openRepertoireCallback={
-                                    callbackObj.repertoire_callback
-                                }
-                                onContextMenu={handleContextMenu}
-                                renamingPath={renamingPath}
-                                renameValue={renameValue}
-                                setRenameValue={setRenameValue}
-                                onRenameKeyDown={handleRenameKeyDown}
-                                onRenameBlur={cancelRename}
-                                creatingPath={creatingPath}
-                                createValue={createValue}
-                                setCreateValue={setCreateValue}
-                                onCreateKeyDown={handleCreateKeyDown}
-                                onCreateBlur={submitCreate}
-                                forceOpen={!!searchTerm.trim()}
-                            />
-                        ) : (
-                            <ExplorerFile
-                                key={item.path}
-                                itemRef={item}
-                                fileOpenRef={() => {}}
-                                contextMenuRef={handleContextMenu}
-                                isRenaming={renamingPath === item.path}
-                                renameValue={renameValue}
-                                setRenameValue={setRenameValue}
-                                onRenameKeyDown={handleRenameKeyDown}
-                                onRenameBlur={cancelRename}
-                            />
-                        ),
-                    )}
+                            >
+                                <span className="twisty">
+                                    {expanded.has(visibleTree.path) ? "▾" : "▸"}
+                                </span>
+                                <span className="workspace-root-name">
+                                    {visibleTree.name.toUpperCase()}
+                                </span>
+                            </div>
+                        )}
+                        {(term ? visibleTree.children : visibleTree.children)?.map(
+                            (child) =>
+                                renderNode(
+                                    child,
+                                    term || expanded.has(visibleTree.path) ? 1 : 2,
+                                ),
+                        )}
+                    </>
+                ) : (
+                    <div className="explorer-empty">Loading workspace…</div>
+                )}
             </div>
             {contextMenu && (
                 <ContextMenu
                     x={contextMenu.x}
                     y={contextMenu.y}
-                    onClose={closeContextMenu}
-                    items={[
-                        {
-                            label: "New File...",
-                            onClick: () => handleNewFileHere(contextMenu.item),
-                        },
-                        { divider: true },
-                        {
-                            label: "Rename",
-                            onClick: () => beginRename(contextMenu.item),
-                        },
-                        {
-                            label: "Delete",
-                            danger: true,
-                            onClick: () => handleDelete(contextMenu.item),
-                        },
-                    ]}
+                    onClose={() => setContextMenu(null)}
+                    items={contextItems}
                 />
             )}
         </div>
     );
-}
-
-export function filterTree(node, term) {
-    const lowerTerm = term.toLowerCase();
-
-    if (!node.is_directory) {
-        return node.name.toLowerCase().includes(lowerTerm) ? node : null;
-    }
-
-    const filteredChildren = (node.children || [])
-        .map((child) => filterTree(child, term))
-        .filter(Boolean);
-
-    const nameMatches = node.name?.toLowerCase().includes(lowerTerm);
-
-    if (nameMatches || filteredChildren.length > 0) {
-        return { ...node, children: filteredChildren };
-    }
-
-    return null;
 }

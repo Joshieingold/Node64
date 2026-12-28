@@ -1,7 +1,7 @@
 import "./PieceLayer.css";
 import { transformXY, squareToXY } from "../LayerFunctions";
-export default function PieceLayer({ doc, drag, flipped }) {
-    const board = doc.game.board();
+
+export default function PieceLayer({ squares, drag, flipped }) {
     const pieces = [];
     const hiding =
         drag && drag.isDraggablePiece && drag.moved
@@ -10,7 +10,7 @@ export default function PieceLayer({ doc, drag, flipped }) {
 
     for (let y = 0; y < 8; y++) {
         for (let x = 0; x < 8; x++) {
-            const piece = board[y][x];
+            const piece = squares[y * 8 + x];
             if (!piece) continue;
             if (hiding && hiding.x === x && hiding.y === y) continue;
             const t = transformXY(x, y, flipped);

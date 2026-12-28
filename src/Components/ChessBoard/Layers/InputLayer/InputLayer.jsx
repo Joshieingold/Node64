@@ -1,5 +1,12 @@
 import "./InputLayer.css";
-export default function InputLayer({ doc, flipped, boardRef, setDrag }) {
+
+export default function InputLayer({
+    board,
+    flipped,
+    boardRef,
+    setDrag,
+    onSelectSquare,
+}) {
     const handlePointerDown = (e) => {
         if (e.button !== undefined && e.button !== 0) return;
         const rect = boardRef.current.getBoundingClientRect();
@@ -10,17 +17,15 @@ export default function InputLayer({ doc, flipped, boardRef, setDrag }) {
             y = 7 - y;
         }
         const square = "abcdefgh"[x] + (8 - y);
-        const piece = doc.getPiece(square);
-        const isTurnPiece = piece && piece.color === doc.game.turn();
+        const piece = board.squares[y * 8 + x];
+        const isTurnPiece = piece && piece.color === board.turn;
 
         let isDraggablePiece = false;
         if (
             isTurnPiece &&
-            (!doc.selectedSquare || doc.selectedSquare === square)
+            (!board.selectedSquare || board.selectedSquare === square)
         ) {
-            if (!doc.selectedSquare) {
-                doc.selectSquare(square);
-            }
+            if (!board.selectedSquare) onSelectSquare(square);
             isDraggablePiece = true;
         }
 

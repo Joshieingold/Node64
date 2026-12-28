@@ -1,52 +1,36 @@
 import "./AnalysisPage.css";
-import { useState, useEffect } from "react";
 import Notation from "../../Components/Notation/Notation";
 import EvalBar from "../../Components/StockFish/EvalBar";
 import { SaveButton } from "../../ReusableComponents/SaveButton";
-import { AnalysisChessBoard } from "../../Components/ChessBoard/ChessBoard.jsx";
+import ChessBoardView from "../../Components/ChessBoard/ChessBoard";
 import TabPanel from "../../ReusableComponents/TabPanel/TabPanel";
 import SFToggle from "../../Components/StockFish/SFToggle.jsx";
 import PlayerShowcase from "../../Components/PlayerShowcase/PlayerShowcase.jsx";
+import { Commands } from "../../Workbench/Commands";
+import { useBoardActions } from "../../Workbench/useBoardActions";
 
-export default function AnalysisPage({ data }) {
-    const [, setVersion] = useState(0);
-    const [flipped, setFlipped] = useState(false);
-    const update = () => {
-        setVersion((v) => v + 1);
-    };
-    const onFlip = () => {
-        setFlipped((prev) => !prev);
-    };
-    useEffect(() => {
-        data.onChange = update;
-        return () => {
-            if (data.onChange === update) {
-                data.onChange = null;
-            }
-        };
-    }, [data, update]);
+export default function AnalysisPage({ view, workbench, dispatch }) {
+    const boardActions = useBoardActions(dispatch);
+    const flipped = view.board.flipped;
 
     const tabs = [
         {
             key: "ScoreSheet",
-            label: "ScoreSheet",
-            content: <Notation data={data} update={update} />,
-        },
-    ];
-    const actions = [
-        {
-            key: "GameReview",
-            label: "Game Review",
-            onClick: () => {
-                console.log("Hello Game Review");
-            },
-        },
-        {
-            key: "Import",
-            label: "Import",
-            onClick: () => {
-                console.log("Hello Import");
-            },
+            label: "Score Sheet",
+            content: (
+                <Notation
+                    notation={view.notation}
+                    onSelectNode={(nodeId) =>
+                        dispatch(Commands.NOTATION_SELECT, { nodeId })
+                    }
+                    onDeleteVariation={(nodeId) =>
+                        dispatch(Commands.NOTATION_DELETE_VARIATION, { nodeId })
+                    }
+                    onPromoteVariation={(nodeId) =>
+                        dispatch(Commands.NOTATION_PROMOTE_VARIATION, { nodeId })
+                    }
+                />
+            ),
         },
     ];
 
@@ -54,41 +38,34 @@ export default function AnalysisPage({ data }) {
         <div className="analysis-page">
             <div className="content-container">
                 <div className="main-content">
-                    <div
-                        className={`player-info ${flipped === true ? "reverse" : ""}`}
-                    >
+                    <div className={`player-info ${flipped ? "reverse" : ""}`}>
                         <PlayerShowcase
-                            name={data.pgnData.blackName}
-                            elo={data.pgnData.blackElo}
-                            color={"black"}
+                            name={view.players.black.name}
+                            elo={view.players.black.elo}
+                            color="black"
                         />
                         <div className="board-wrapper">
-                            <AnalysisChessBoard
-                                doc={data}
-                                updateCallback={update}
-                                onFlip={onFlip}
-                                inWidth={40}
-                            />
+                            <ChessBoardView board={view.board} {...boardActions} />
                         </div>
                         <PlayerShowcase
-                            name={data.pgnData.whiteName}
-                            elo={data.pgnData.whiteElo}
-                            color={"white"}
+                            name={view.players.white.name}
+                            elo={view.players.white.elo}
+                            color="white"
                         />
                     </div>
-                    <EvalBar data={data} update={update} />
+                    <EvalBar engine={view.engine} />
                 </div>
                 <div className="right-content-container">
-                    <SFToggle data={data} update={update} />
+                    <SFToggle
+                        engine={view.engine}
+                        onToggle={() => dispatch(Commands.ENGINE_TOGGLE)}
+                    />
                     <div className="analysis-tab-panel-container">
                         <TabPanel
                             tabs={tabs}
                             extraControls={
-                                <>
-                                    <SaveButton data={data} />
-                                </>
+                                <SaveButton view={view} workbench={workbench} />
                             }
-                            actions={actions}
                         />
                     </div>
                 </div>

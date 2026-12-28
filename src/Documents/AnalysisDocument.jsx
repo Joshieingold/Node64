@@ -1,12 +1,11 @@
 import { Chess } from "chess.js";
-import { readTextFile } from "@tauri-apps/plugin-fs";
+import { backend } from "../Workbench/Services/backend";
 import StandardDocument from "./StandardDocument";
 import PgnDocument from "./PgnDocument";
 import FileDocument from "./FileDocument";
 import StockFishDocument from "./StockfishDocument";
 import RepertoireTrainer from "./RepertoireTrainer";
 import { createNode } from "./Utils/NodeHelpers";
-import { splitPgnDatabase, parseHeaders } from "./Utils/PgnParsing";
 import {
     formatArrowsComment,
     parseArrowsFromComment,
@@ -122,48 +121,17 @@ export default class AnalysisDocument extends StandardDocument {
         return tokens.join(" ");
     }
 
-    getFullPgn() {
-        return this.pgnData.toPgn(this.createPgnString());
-    }
-
     async loadPgn(path) {
-        const pgnText = await readTextFile(path);
-        this.loadPgnString(pgnText);
+        const record = await backend.loadDocument(path);
+        this.pgnData.setHeaders(record.headers);
+        this.fileData.setLoaded(record);
+        this.loadMovetext(record.movetext);
+        this.title = this.fileData.fileName;
+        return record;
     }
 
-    loadPgnString(pgnText) {
-        const headers = parseHeaders(pgnText);
-        const PGN_TAG_TO_FIELD = {
-            White: "whiteName",
-            Black: "blackName",
-            WhiteElo: "whiteElo",
-            BlackElo: "blackElo",
-            WhiteTitle: "whiteTitle",
-            BlackTitle: "blackTitle",
-            WhiteFideId: "whiteFideId",
-            BlackFideId: "blackFideId",
-            WhiteNA: "whiteNationalId",
-            BlackNA: "blackNationalId",
-            TimeControl: "timeControl",
-            Date: "date",
-            Result: "result",
-            Termination: "termination",
-            Site: "site",
-            Event: "event",
-            Round: "round",
-            Board: "board",
-            Annotator: "annotator",
-            GameId: "gameId",
-        };
-        const mappedHeaders = {};
-        for (const [tag, value] of Object.entries(headers)) {
-            const field = PGN_TAG_TO_FIELD[tag];
-            if (field) mappedHeaders[field] = value;
-        }
-        this.pgnData.setHeaders(mappedHeaders);
-
+    loadMovetext(movetext) {
         this.chessData.resetTree();
-        const movetext = pgnText.replace(/\[[^\]]*\]/g, "").trim();
         this._mergeGameMovetext(movetext, this.chessData.root);
         this.chessData.currentNode = this.chessData.root;
         this.chessData.rebuildBoard();
@@ -255,21 +223,19 @@ export default class AnalysisDocument extends StandardDocument {
     }
 
     async loadPgnDatabase(path) {
-        const text = await readTextFile(path);
-        return this.importPgnDatabase(text);
-    }
-
-    importPgnDatabase(pgnText) {
+        const games = await backend.loadDatabase(path);
+        this.fileData.setPath(path);
+        this.title = this.fileData.fileName;
         this.chessData.resetTree();
-        const gameTexts = splitPgnDatabase(pgnText);
         let imported = 0;
-        for (const gameText of gameTexts) {
-            const headers = parseHeaders(gameText);
-            const movetext = gameText.replace(/\[[^\]]*\]/g, "").trim();
-            if (!movetext) continue;
-            const leaf = this._mergeGameMovetext(movetext, this.chessData.root);
+        for (const game of games) {
+            if (!game.movetext) continue;
+            const leaf = this._mergeGameMovetext(
+                game.movetext,
+                this.chessData.root,
+            );
             if (leaf && leaf !== this.chessData.root) {
-                leaf.games.push(headers);
+                leaf.games.push(game.headers);
             }
             imported++;
         }

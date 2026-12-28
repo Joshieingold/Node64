@@ -18,9 +18,7 @@ function squareToXY(square, flipped) {
     return { x: col * SQUARE + SQUARE / 2, y: row * SQUARE + SQUARE / 2 };
 }
 
-export default function ArrowLayer({ doc, flipped, previewArrow = null }) {
-    const node = doc.chessData.currentNode;
-    const arrows = node?.arrows || [];
+export default function ArrowLayer({ arrows = [], flipped, previewArrow = null }) {
     const allArrows = previewArrow ? [...arrows, previewArrow] : arrows;
     if (allArrows.length === 0) return null;
 
