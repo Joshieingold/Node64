@@ -23,7 +23,11 @@ export default function SideBar({ state, workbench }) {
                 </div>
             </div>
             {view === "explorer" && (
-                <Explorer workbench={workbench} revision={state.explorerRevision} />
+                <Explorer
+                    workbench={workbench}
+                    workspaceRoot={state.workspaceRoot}
+                    revision={state.explorerRevision}
+                />
             )}
             {view === "search" && (
                 <div className="sidebar-search">
@@ -36,6 +40,7 @@ export default function SideBar({ state, workbench }) {
                     />
                     <Explorer
                         workbench={workbench}
+                        workspaceRoot={state.workspaceRoot}
                         revision={state.explorerRevision}
                         searchQuery={query}
                     />

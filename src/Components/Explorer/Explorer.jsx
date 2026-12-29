@@ -47,7 +47,12 @@ function classifyName(raw) {
     return { name, fileType };
 }
 
-export default function Explorer({ workbench, revision = 0, searchQuery = "" }) {
+export default function Explorer({
+    workbench,
+    workspaceRoot = workbench.workspaceRoot,
+    revision = 0,
+    searchQuery = "",
+}) {
     const [directoryTree, setDirectoryTree] = useState(null);
     const [expanded, setExpanded] = useState(() => new Set());
     const [contextMenu, setContextMenu] = useState(null);
@@ -57,15 +62,15 @@ export default function Explorer({ workbench, revision = 0, searchQuery = "" }) 
     const [createValue, setCreateValue] = useState("");
 
     const reload = useCallback(async () => {
-        if (!workbench.workspaceRoot) return;
+        if (!workspaceRoot) return;
         try {
-            const tree = await backend.listDirectory(workbench.workspaceRoot);
+            const tree = await backend.listDirectory(workspaceRoot);
             setDirectoryTree(tree);
             setExpanded((prev) => (prev.has(tree.path) ? prev : new Set([...prev, tree.path])));
         } catch (err) {
             workbench.setStatus(`Cannot list workspace: ${err.message ?? err}`, true);
         }
-    }, [workbench]);
+    }, [workbench, workspaceRoot]);
 
     useEffect(() => {
         reload();
