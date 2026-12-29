@@ -384,14 +384,34 @@ export class Workbench {
         }
     }
 
+    _updateOpenTabPaths(oldPath, newPath) {
+        const normalizedOld = String(oldPath ?? "").replace(/\\/g, "/");
+        const normalizedNew = String(newPath ?? "").replace(/\\/g, "/");
+        for (const tab of this.tabs) {
+            const tabPath = String(tab.path ?? "").replace(/\\/g, "/");
+            if (!tabPath) continue;
+            let updated = null;
+            if (tabPath === normalizedOld) {
+                updated = normalizedNew;
+            } else if (tabPath.startsWith(`${normalizedOld}/`)) {
+                updated = `${normalizedNew}${tabPath.slice(normalizedOld.length)}`;
+            }
+            if (!updated) continue;
+            tab.document.fileData?.setPath?.(updated);
+            tab.title = tab.document.fileData?.fileName || tab.title;
+            tab.emit();
+        }
+    }
+
     async renamePath(oldPath, newPath) {
         try {
             const renamed = await backend.renamePath(oldPath, newPath);
-            this.log(`Renamed ${oldPath} → ${renamed}`);
+            this._updateOpenTabPaths(oldPath, renamed);
+            this.log(`Moved ${oldPath} → ${renamed}`);
             this.refreshExplorer();
             return renamed;
         } catch (err) {
-            await this._handleError("Cannot rename", err);
+            await this._handleError("Cannot move/rename", err);
             return null;
         }
     }

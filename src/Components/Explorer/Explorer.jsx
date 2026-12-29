@@ -60,6 +60,28 @@ function classifyName(raw) {
     return { name, fileType };
 }
 
+function normalizeDirectory(path) {
+    const text = String(path ?? "");
+    if (text.length <= 1) return text;
+    return text.replace(/\/+$/, "");
+}
+
+function joinPath(directory, name) {
+    const base = normalizeDirectory(directory);
+    return base.endsWith("/") ? `${base}${name}` : `${base}/${name}`;
+}
+
+function parentPath(path) {
+    const text = String(path ?? "");
+    const index = text.lastIndexOf("/");
+    return index <= 0 ? "/" : text.slice(0, index);
+}
+
+function pathName(path) {
+    const text = String(path ?? "");
+    return text.slice(text.lastIndexOf("/") + 1);
+}
+
 export default function Explorer({
     workbench,
     workspaceRoot = workbench.workspaceRoot,
@@ -75,6 +97,8 @@ export default function Explorer({
     const [createValue, setCreateValue] = useState("");
     const [selectedPaths, setSelectedPaths] = useState(() => new Set());
     const [pendingConfirm, setPendingConfirm] = useState(null);
+    const [draggingPaths, setDraggingPaths] = useState([]);
+    const [dropTargetPath, setDropTargetPath] = useState(null);
 
     const reload = useCallback(async () => {
         if (!workspaceRoot) return;
@@ -101,6 +125,7 @@ export default function Explorer({
         () => collectFilePaths(directoryTree),
         [directoryTree],
     );
+    const rootPath = normalizeDirectory(directoryTree?.path || workspaceRoot);
 
     const toggleFolder = (path) => {
         setExpanded((prev) => {
@@ -109,6 +134,98 @@ export default function Explorer({
             else next.add(path);
             return next;
         });
+    };
+
+    const canMovePathTo = (sourcePath, targetDir) => {
+        const normalizedTarget = normalizeDirectory(targetDir);
+        const sourceDir = normalizeDirectory(parentPath(sourcePath));
+        if (sourceDir === normalizedTarget) return false;
+        if (
+            normalizedTarget === sourcePath ||
+            normalizedTarget.startsWith(`${sourcePath}/`)
+        ) {
+            return false;
+        }
+        return true;
+    };
+
+    const canDropInto = (targetDir) => {
+        if (draggingPaths.length === 0) return false;
+        return draggingPaths.some((path) => canMovePathTo(path, targetDir));
+    };
+
+    const handleDragStart = (e, item) => {
+        if (renamingPath === item.path) {
+            e.preventDefault();
+            return;
+        }
+        const paths =
+            !item.isDirectory &&
+            selectedPaths.has(item.path) &&
+            selectedPaths.size > 1
+                ? [...selectedPaths]
+                : [item.path];
+        setDraggingPaths(paths);
+        setDropTargetPath(null);
+        if (e.dataTransfer) {
+            e.dataTransfer.effectAllowed = "move";
+            e.dataTransfer.setData("text/plain", paths.join("\n"));
+        }
+    };
+
+    const handleDragEnd = () => {
+        setDraggingPaths([]);
+        setDropTargetPath(null);
+    };
+
+    const handleDragOver = (e, targetDir) => {
+        if (!canDropInto(targetDir)) return;
+        e.preventDefault();
+        e.stopPropagation();
+        if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
+        const normalized = normalizeDirectory(targetDir);
+        if (dropTargetPath !== normalized) setDropTargetPath(normalized);
+    };
+
+    const handleDragLeave = (e, targetDir) => {
+        if (e.currentTarget.contains(e.relatedTarget)) return;
+        const normalized = normalizeDirectory(targetDir);
+        setDropTargetPath((current) =>
+            current === normalized ? null : current,
+        );
+    };
+
+    const handleDrop = async (e, targetDir) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const normalizedTarget = normalizeDirectory(targetDir);
+        let paths = draggingPaths;
+        if (paths.length === 0 && e.dataTransfer) {
+            paths = e.dataTransfer
+                .getData("text/plain")
+                .split(/\r?\n/)
+                .filter(Boolean);
+        }
+        setDraggingPaths([]);
+        setDropTargetPath(null);
+        if (paths.length === 0) return;
+
+        let moved = 0;
+        for (const sourcePath of paths) {
+            if (!canMovePathTo(sourcePath, normalizedTarget)) continue;
+            const newPath = joinPath(normalizedTarget, pathName(sourcePath));
+            if (newPath === sourcePath) continue;
+            const result = await workbench.renamePath(sourcePath, newPath);
+            if (result) moved++;
+        }
+        if (moved > 0) {
+            setSelectedPaths(new Set());
+            setExpanded((prev) => {
+                const next = new Set(prev);
+                next.add(normalizedTarget);
+                return next;
+            });
+        }
     };
 
     const startCreate = (destination, isDirectory = false) => {
@@ -317,13 +434,31 @@ export default function Explorer({
         return (
             <div key={item.path}>
                 <div
-                    className={`tree-row ${item.isDirectory ? "folder" : "file"} ${isRenaming ? "renaming" : ""} ${selectedPaths.has(item.path) ? "selected" : ""}`}
+                    className={`tree-row ${item.isDirectory ? "folder" : "file"} ${isRenaming ? "renaming" : ""} ${selectedPaths.has(item.path) ? "selected" : ""} ${draggingPaths.includes(item.path) ? "dragging" : ""} ${item.isDirectory && dropTargetPath === normalizeDirectory(item.path) ? "drag-over" : ""}`}
                     style={indent}
+                    draggable={!isRenaming}
                     onClick={(e) => handleItemClick(e, item)}
                     onContextMenu={(e) => openContextMenu(e, item)}
+                    onDragStart={(e) => handleDragStart(e, item)}
+                    onDragEnd={handleDragEnd}
+                    onDragOver={
+                        item.isDirectory
+                            ? (e) => handleDragOver(e, item.path)
+                            : undefined
+                    }
+                    onDragLeave={
+                        item.isDirectory
+                            ? (e) => handleDragLeave(e, item.path)
+                            : undefined
+                    }
+                    onDrop={
+                        item.isDirectory
+                            ? (e) => handleDrop(e, item.path)
+                            : undefined
+                    }
                     title={
                         item.isDirectory
-                            ? item.path
+                            ? `${item.path} (drop files here)`
                             : `${item.path} (Ctrl/Cmd-click to multi-select)`
                     }
                 >
@@ -452,12 +587,26 @@ export default function Explorer({
                     />
                 </div>
             )}
-            <div className="filetree-content">
+            <div
+                className={`filetree-content ${dropTargetPath === rootPath ? "drag-over-root" : ""}`}
+                onDragOver={(e) => {
+                    if (e.target !== e.currentTarget) return;
+                    handleDragOver(e, rootPath);
+                }}
+                onDragLeave={(e) => {
+                    if (e.target !== e.currentTarget) return;
+                    handleDragLeave(e, rootPath);
+                }}
+                onDrop={(e) => {
+                    if (e.target !== e.currentTarget) return;
+                    handleDrop(e, rootPath);
+                }}
+            >
                 {visibleTree ? (
                     <>
                         {!term && (
                             <div
-                                className="workspace-root-row"
+                                className={`workspace-root-row ${dropTargetPath === rootPath ? "drag-over" : ""}`}
                                 onClick={() =>
                                     setExpanded((prev) => {
                                         const next = new Set(prev);
@@ -466,6 +615,10 @@ export default function Explorer({
                                         return next;
                                     })
                                 }
+                                onDragOver={(e) => handleDragOver(e, rootPath)}
+                                onDragLeave={(e) => handleDragLeave(e, rootPath)}
+                                onDrop={(e) => handleDrop(e, rootPath)}
+                                title="Drop files here to move them to the workspace root"
                             >
                                 <span className="twisty">
                                     {expanded.has(visibleTree.path) ? "▾" : "▸"}
@@ -546,8 +699,8 @@ export default function Explorer({
                         <p>
                             This splits{" "}
                             <strong>{pendingConfirm?.path}</strong> into
-                            separate single-game PGN files and permanently
-                            deletes the original file.
+                            separate single-game PGN files named after the
+                            players and permanently deletes the original file.
                         </p>
                         <p>
                             Any open tab for the file will be closed. This

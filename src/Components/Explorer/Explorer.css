@@ -79,6 +79,18 @@
     background: var(--selection);
     color: var(--fg-bright);
 }
+.tree-row.dragging {
+    opacity: 0.45;
+}
+.tree-row.drag-over,
+.workspace-root-row.drag-over {
+    background: var(--selection);
+    box-shadow: inset 0 0 0 1px var(--accent-light);
+    color: var(--fg-bright);
+}
+.filetree-content.drag-over-root {
+    box-shadow: inset 0 0 0 1px var(--accent-light);
+}
 .explorer-selection-bar {
     display: flex;
     align-items: center;

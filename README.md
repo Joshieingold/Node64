@@ -12,7 +12,7 @@ Node64 is an open-source, offline-first chess database and analysis desktop app 
 - **Player statistics** with win/loss records, openings played, head-to-head results, and clickable game lists; add other analysis PGN files to the current stats view
 - **Customizable boards** with resizable board size, piece themes, color presets, and custom square colors
 - **Stockfish integration** for engine analysis
-- **Workspace explorer** for managing files and folders inside your Node64 workspace, with copy or destructive combine and decouple actions for PGN files
+- **Workspace explorer** for managing files and folders inside your Node64 workspace, with drag-and-drop moving and copy or destructive combine and decouple actions for PGN files
 
 ## Tech stack
 
@@ -74,7 +74,7 @@ Supported document types:
 
 ## Usage
 
-- **Explorer**: create, open, rename, and delete files and folders in your workspace. `Ctrl`/`Cmd`-click or select a folder to combine PGNs, or right-click a multi-game PGN to decouple it. Both actions offer a copy option and a destructive option guarded by a warning modal.
+- **Explorer**: create, open, rename, and delete files and folders in your workspace. Drag files onto folders or the workspace root to move them. `Ctrl`/`Cmd`-click or select a folder to combine PGNs, or right-click a multi-game PGN to decouple it; decoupled files are named from the players in each game. Both actions offer a copy option and a destructive option guarded by a warning modal.
 - **Analysis tabs**: open PGN files, step through games, add moves and variations, and draw arrows on the board. The **Player Stats** tab aggregates player records, opponents, openings, and games; use **Add files** or **Browse any PGN…** to include other analysis files in the current stats view.
 - **Repertoire tabs**: build and review opening trees with transpositions.
 - **Training tabs**: train a repertoire or PGN line from the current position; adjust training options in the sidebar. Blindfold mode hides the pieces, Type moves lets you enter moves as SAN or coordinates (for example `Nf3` or `g1f3`), and computer replies are animated.
