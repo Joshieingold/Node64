@@ -20,6 +20,14 @@ export class TrainingController extends DocumentController {
             board: createBoardView(trainer, {
                 orientation: this.colorChoice === "b" ? "b" : "w",
                 flipped: this.flipped,
+                animation: trainer.computerAnimation
+                    ? {
+                          id: trainer.computerAnimation.id,
+                          moves: trainer.computerAnimation.moves.map((move) => ({
+                              ...move,
+                          })),
+                      }
+                    : null,
             }),
             training: {
                 status: trainer.status,

@@ -132,6 +132,30 @@ export default class RepertoireTrainer extends StandardDocument {
         return this.chessData.movePiece(from, to, promotion);
     }
 
+    _buildComputerAnimation(move) {
+        const id = ++this._animationId;
+        const moves = [
+            {
+                from: move.from,
+                to: move.to,
+                piece: move.piece,
+                color: move.color,
+            },
+        ];
+        const flags = move.flags ?? "";
+        if (flags.includes("k") || flags.includes("q")) {
+            const rank = move.color === "w" ? "1" : "8";
+            const kingSide = flags.includes("k");
+            moves.push({
+                from: `${kingSide ? "h" : "a"}${rank}`,
+                to: `${kingSide ? "f" : "d"}${rank}`,
+                piece: "r",
+                color: move.color,
+            });
+        }
+        return { id, moves };
+    }
+
     isUserTurn() {
         if (this.userColor === "both") return true;
         return this.chessData.game.turn() === this.userColor;
@@ -148,7 +172,9 @@ export default class RepertoireTrainer extends StandardDocument {
             return;
         }
         const nextAnswer = this.currentLine[this.lineMoveIndex];
-        this._playAnswerMove(nextAnswer);
+        this.computerAnimation = this._buildComputerAnimation(nextAnswer.move);
+        const played = this._playAnswerMove(nextAnswer);
+        if (!played) this.computerAnimation = null;
         this.answerNode = nextAnswer;
         this.lineMoveIndex++;
         this.notify();
@@ -300,6 +326,7 @@ export default class RepertoireTrainer extends StandardDocument {
             return;
         }
         this.typedMoveError = null;
+        this.computerAnimation = null;
 
         const legal = this.chessData.getLegalMoves(from).map((m) => m.to);
         if (!legal.includes(to)) {

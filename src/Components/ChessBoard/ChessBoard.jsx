@@ -221,6 +221,7 @@ export default function ChessBoardView({
                     flipped={flipped}
                     pieceSet={activePieceSet}
                     blindfold={blindfold}
+                    animation={board.animation}
                 />
                 <ArrowLayer
                     arrows={board.arrows}
