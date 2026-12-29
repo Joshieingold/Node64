@@ -6,6 +6,7 @@ import ChessBoardView from "../../Components/ChessBoard/ChessBoard";
 import TabPanel from "../../ReusableComponents/TabPanel/TabPanel";
 import SFToggle from "../../Components/StockFish/SFToggle.jsx";
 import PlayerShowcase from "../../Components/PlayerShowcase/PlayerShowcase.jsx";
+import MaterialDock from "../../Components/MaterialDock/MaterialDock.jsx";
 import { Commands } from "../../Workbench/Commands";
 import { useBoardActions } from "../../Workbench/useBoardActions";
 
@@ -62,6 +63,7 @@ export default function AnalysisPage({ view, workbench, dispatch }) {
                         <div className="board-wrapper">
                             <ChessBoardView board={view.board} {...boardActions} />
                         </div>
+                        <MaterialDock material={view.board.material} />
                         <PlayerShowcase
                             name={view.players.white.name}
                             elo={view.players.white.elo}

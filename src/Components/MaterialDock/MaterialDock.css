@@ -1,0 +1,66 @@
+.material-dock {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    align-self: center;
+    max-width: 100%;
+    min-height: 30px;
+    padding: 3px 10px;
+    background: var(--sidebar-bg);
+    border: 1px solid var(--border);
+    color: var(--fg-muted);
+    font-size: 12px;
+}
+
+.material-dock-label {
+    color: var(--fg-muted);
+    font-size: 10px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.material-dock-pieces {
+    display: flex;
+    align-items: center;
+    gap: 1px;
+    flex-wrap: wrap;
+    min-width: 0;
+    min-height: 22px;
+}
+
+.material-dock-even {
+    color: var(--fg-muted);
+    font-size: 11px;
+    font-style: italic;
+    padding: 0 4px;
+}
+
+.material-piece {
+    width: 22px;
+    height: 22px;
+    flex-shrink: 0;
+    pointer-events: none;
+}
+
+.material-dock-score {
+    min-width: 28px;
+    padding: 1px 6px;
+    border-radius: 3px;
+    background: var(--badge-bg);
+    color: var(--fg-bright);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+}
+
+.material-dock-score.white-advantage {
+    background: rgba(255, 255, 255, 0.18);
+    color: var(--fg-bright);
+}
+
+.material-dock-score.black-advantage {
+    background: rgba(0, 0, 0, 0.4);
+    border: 1px solid var(--border);
+    color: var(--fg-bright);
+}

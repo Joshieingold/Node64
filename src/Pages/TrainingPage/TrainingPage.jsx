@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import "./TrainingPage.css";
 import ChessBoardView from "../../Components/ChessBoard/ChessBoard";
+import MaterialDock from "../../Components/MaterialDock/MaterialDock";
 import { Commands } from "../../Workbench/Commands";
 import { useBoardActions } from "../../Workbench/useBoardActions";
 import { useTrainingPreferences } from "../../Workbench/trainingPreferences";
@@ -154,6 +155,7 @@ export default function TrainingPage({ view, workbench, dispatch }) {
                                 {...boardActions}
                             />
                         </div>
+                        <MaterialDock material={view.board.material} />
                     </div>
                 )}
                 {trainingPreferences.typingMoves && !isComplete && (

@@ -4,9 +4,9 @@ Node64 is an open-source, offline-first chess database and analysis desktop app 
 
 ## Features
 
-- **Chess analysis board** with full legal-move logic, move navigation, variations, and arrows
+- **Chess analysis board** with full legal-move logic, move navigation, variations, arrows, and a material dock showing the piece difference and score
 - **Branching repertoires** with a visual tree, transposition detection, and variation management
-- **Training mode** for drilling repertoire lines, with hints, line shuffling, auto-advance, and progress statistics
+- **Training mode** for drilling repertoire lines, with hints, line shuffling, auto-advance, blindfold mode, typed move entry, animated opponent moves, and progress statistics
 - **Multiple workspace tabs** for working with several games and openings side by side
 - **PGN support** including multi-game PGN files with per-game navigation
 - **Customizable boards** with resizable board size, piece themes, color presets, and custom square colors
@@ -76,7 +76,7 @@ Supported document types:
 - **Explorer**: create, open, rename, and delete files and folders in your workspace.
 - **Analysis tabs**: open PGN files, step through games, add moves and variations, and draw arrows on the board.
 - **Repertoire tabs**: build and review opening trees with transpositions.
-- **Training tabs**: train a repertoire or PGN line from the current position; adjust training options in the sidebar.
+- **Training tabs**: train a repertoire or PGN line from the current position; adjust training options in the sidebar. Blindfold mode hides the pieces, Type moves lets you enter moves as SAN or coordinates (for example `Nf3` or `g1f3`), and computer replies are animated.
 - **Board settings**: open Settings from the activity bar, the File menu, or `Ctrl+,` to change piece themes, board colors, and board size. You can also drag the bottom-right corner of any board to resize it; the size is shared across all tabs and remembered between sessions.
 
 ### Keyboard shortcuts

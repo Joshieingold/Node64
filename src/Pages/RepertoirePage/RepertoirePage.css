@@ -17,9 +17,25 @@
 }
 .repertoire-board-container {
     display: flex;
+    flex-direction: column;
     justify-content: center;
     align-items: center;
+    gap: 8px;
     height: 100%;
     width: 68%;
     min-height: 0;
+}
+.repertoire-board-stage {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 1;
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+}
+.repertoire-board-stage > .board-viewport {
+    position: absolute;
+    inset: 0;
 }

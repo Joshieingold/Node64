@@ -1,3 +1,5 @@
+import { computeMaterial } from "../../Documents/Utils/Material";
+
 /**
  * Pure, serializable view-model builders. UI components receive these plain
  * objects instead of document or chess.js instances.
@@ -28,6 +30,7 @@ export function createBoardView(doc, extra = {}) {
         legalMoves: [...doc.legalMoves],
         checkedKingSquare: doc.getCheckedKingSquare(),
         arrows: (doc.currentNode.arrows ?? []).map((a) => ({ ...a })),
+        material: computeMaterial(squares),
         ...extra,
     };
 }
