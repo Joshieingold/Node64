@@ -211,7 +211,7 @@ export default function ChessBoardView({
                 darkSquare={activeDarkSquare}
                 onResizeStart={handleResizeStart}
             >
-                <SquareLayer isFlipped={flipped} />
+                <SquareLayer flipped={flipped} />
                 <LastMoveLayer lastMove={board.lastMove} flipped={flipped} />
                 <HighlightLayer board={board} flipped={flipped} />
                 <PieceLayer

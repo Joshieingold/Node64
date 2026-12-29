@@ -8,8 +8,8 @@ export default function Frame({
     darkSquare,
     onResizeStart,
 }) {
-    const FILES = "ABCDEFGH";
-    const RANKS = "87654321";
+    const FILES = isFlipped ? "HGFEDCBA" : "ABCDEFGH";
+    const RANKS = isFlipped ? "12345678" : "87654321";
     return (
         <div
             className="frame"
@@ -19,9 +19,7 @@ export default function Frame({
                 ...(darkSquare ? { "--dark-sq-color": darkSquare } : {}),
             }}
         >
-            <div
-                className={`spacer-rank rank-wrap rank-left ${isFlipped ? "flip-rank" : ""}`}
-            >
+            <div className="spacer-rank rank-wrap rank-left">
                 {RANKS.split("").map((char, index) => (
                     <div key={index} className="engraving">
                         {char}
@@ -32,9 +30,7 @@ export default function Frame({
                 {children}
             </div>
             <div className="spacer-rank rank-right" />
-            <div
-                className={`spacer-file file-wrap file-bottom ${isFlipped ? "flip-file" : ""}`}
-            >
+            <div className="spacer-file file-wrap file-bottom">
                 {FILES.split("").map((char, index) => (
                     <div key={index} className="engraving">
                         {char}
