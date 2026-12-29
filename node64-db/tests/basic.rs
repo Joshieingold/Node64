@@ -131,6 +131,51 @@ fn imports_annotated_games_and_does_not_skip_distinct_same_length_games() {
 }
 
 #[test]
+fn opening_legacy_database_rebuilds_position_hashes() {
+    let dir = std::env::temp_dir().join(format!("node64_migration_test_{}", new_uuid_v4()));
+    let path = dir.join("legacy.n64db");
+    db::create_database(&path).unwrap();
+    let conn = rusqlite::Connection::open(&path).unwrap();
+    let pgn = r#"[Event "Game 1"]
+[White "Alpha"]
+[Black "Beta"]
+[Result "1-0"]
+
+1. e4 e5 1-0
+
+[Event "Game 2"]
+[White "Gamma"]
+[Black "Delta"]
+[Result "0-1"]
+
+1. e4 c5 0-1
+"#;
+    import::import_pgn_text(&conn, pgn, "test").unwrap();
+    // Simulate a database written with the old en-passant hash scheme:
+    // no hash_scheme marker and stale position hashes.
+    conn.execute("UPDATE positions SET zobrist_hash = zobrist_hash + 1", [])
+        .unwrap();
+    drop(conn);
+
+    let state = db::DbState::default();
+    state.open(&path).unwrap();
+    let explorer = state
+        .with_conn(|conn| {
+            explorer::explore(
+                conn,
+                Some("rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"),
+            )
+        })
+        .unwrap();
+    assert_eq!(explorer.position_games, 2);
+    assert_eq!(explorer.total_games, 2);
+    assert!(explorer.moves.iter().any(|m| m.san == "e5"));
+    assert!(explorer.moves.iter().any(|m| m.san == "c5"));
+
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
 fn explorer_aggregates_moves_and_reports_position_presence() {
     let dir = std::env::temp_dir().join(format!("node64_explorer_test_{}", new_uuid_v4()));
     let path = dir.join("test.n64db");
@@ -178,6 +223,15 @@ fn explorer_aggregates_moves_and_reports_position_presence() {
     assert_eq!(after_e4.total_games, 2);
     assert!(after_e4.moves.iter().any(|m| m.san == "e5"));
     assert!(after_e4.moves.iter().any(|m| m.san == "c5"));
+
+    // FENs produced by frontends like chess.js omit a non-capturable
+    // en-passant square after 1.e4; the explorer must still match it.
+    let external_e4_fen = "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1";
+    let after_e4_fen = explorer::explore(&conn, Some(external_e4_fen)).unwrap();
+    assert_eq!(after_e4_fen.position_games, 2);
+    assert_eq!(after_e4_fen.total_games, 2);
+    assert!(after_e4_fen.moves.iter().any(|m| m.san == "e5"));
+    assert!(after_e4_fen.moves.iter().any(|m| m.san == "c5"));
 
     let mut board = Board::from_fen(START_FEN).unwrap();
     for san in ["e4", "e5"] {

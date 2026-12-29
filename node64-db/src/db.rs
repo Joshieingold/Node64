@@ -1,8 +1,14 @@
-use rusqlite::Connection;
+use rusqlite::{params, Connection};
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
+use crate::chess::movegen::legal_moves;
+use crate::chess::san::{move_to_san, parse_san};
+use crate::chess::{Board, START_FEN};
 use crate::models::DatabaseInfo;
+use crate::pgn;
+use crate::zobrist::{hash_board, hash_to_i64};
 
 const SCHEMA_SQL: &str = include_str!("../schema.sql");
 pub const DB_EXTENSION: &str = "n64db";
@@ -85,6 +91,108 @@ impl DbState {
 /// `ADD COLUMN IF NOT EXISTS`, so we just ignore "duplicate column" errors.
 fn run_migrations(conn: &Connection) -> Result<(), String> {
     let _ = conn.execute("ALTER TABLE games ADD COLUMN opening_name TEXT", []);
+    ensure_hash_scheme(conn)
+}
+
+const HASH_SCHEME_VERSION: &str = "2";
+
+/// Rebuild position hashes if the database was created with the older
+/// scheme that hashed non-capturable en-passant squares. Rebuilding from the
+/// stored PGNs also merges positions that differed only by an irrelevant
+/// en-passant target.
+fn ensure_hash_scheme(conn: &Connection) -> Result<(), String> {
+    let current: Option<String> = conn
+        .query_row(
+            "SELECT value FROM db_meta WHERE key = 'hash_scheme'",
+            [],
+            |row| row.get(0),
+        )
+        .ok();
+    if current.as_deref() == Some(HASH_SCHEME_VERSION) {
+        return Ok(());
+    }
+
+    conn.execute_batch("BEGIN IMMEDIATE")
+        .map_err(|e| e.to_string())?;
+    let result = (|| -> Result<(), String> {
+        rebuild_position_index(conn)?;
+        conn.execute(
+            "INSERT OR REPLACE INTO db_meta (key, value) VALUES ('hash_scheme', ?1)",
+            params![HASH_SCHEME_VERSION],
+        )
+        .map_err(|e| e.to_string())?;
+        Ok(())
+    })();
+    match result {
+        Ok(()) => conn.execute_batch("COMMIT").map_err(|e| e.to_string()),
+        Err(error) => {
+            let _ = conn.execute_batch("ROLLBACK");
+            Err(error)
+        }
+    }
+}
+
+fn rebuild_position_index(conn: &Connection) -> Result<(), String> {
+    let games: Vec<(i64, String)> = {
+        let mut stmt = conn
+            .prepare("SELECT id, pgn FROM games ORDER BY id")
+            .map_err(|e| e.to_string())?;
+        let rows = stmt
+            .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))
+            .map_err(|e| e.to_string())?;
+        rows.collect::<Result<Vec<_>, _>>()
+            .map_err(|e| e.to_string())?
+    };
+
+    conn.execute("DELETE FROM game_positions", [])
+        .map_err(|e| e.to_string())?;
+    conn.execute("DELETE FROM positions", [])
+        .map_err(|e| e.to_string())?;
+
+    let mut position_ids: HashMap<i64, i64> = HashMap::new();
+    let mut insert_position = conn
+        .prepare("INSERT INTO positions (zobrist_hash, fen) VALUES (?1, ?2)")
+        .map_err(|e| e.to_string())?;
+    let mut insert_game_position = conn
+        .prepare(
+            "INSERT INTO game_positions (game_id, ply, position_id, move_san)
+             VALUES (?1, ?2, ?3, ?4)",
+        )
+        .map_err(|e| e.to_string())?;
+
+    for (game_id, pgn_text) in games {
+        let parsed = pgn::parse_game(&pgn_text)?;
+        let start_fen = parsed.tag("FEN").unwrap_or(START_FEN);
+        let mut board = Board::from_fen(start_fen).map_err(|e| e.to_string())?;
+        let mut boards = vec![board.clone()];
+        let mut sans = Vec::with_capacity(parsed.sans.len());
+
+        for san in &parsed.sans {
+            let mv = parse_san(&board, san).map_err(|e| format!("game {game_id}: {e}"))?;
+            let legal = legal_moves(&board);
+            sans.push(move_to_san(&board, &mv, &legal));
+            board = board.apply(&mv);
+            boards.push(board.clone());
+        }
+
+        for (ply, position_board) in boards.iter().enumerate() {
+            let hash = hash_to_i64(hash_board(position_board));
+            let position_id = match position_ids.get(&hash) {
+                Some(&id) => id,
+                None => {
+                    insert_position
+                        .execute(params![hash, position_board.to_fen()])
+                        .map_err(|e| e.to_string())?;
+                    let id = conn.last_insert_rowid();
+                    position_ids.insert(hash, id);
+                    id
+                }
+            };
+            insert_game_position
+                .execute(params![game_id, ply as i64, position_id, sans.get(ply)])
+                .map_err(|e| e.to_string())?;
+        }
+    }
     Ok(())
 }
 

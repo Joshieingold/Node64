@@ -10,7 +10,7 @@
 //! every position's identity. If the scheme ever needs to change, bump
 //! `db_meta.node64_format` and provide a migration.
 
-use crate::chess::{Board, Castling, Color, PieceType, Square};
+use crate::chess::{Board, Castling, Color, MoveSpec, PieceType, Square};
 use once_cell::sync::Lazy;
 
 const SEED: u64 = 0x4E6F_6465_3634_4442; // ascii "Node64DB"
@@ -90,10 +90,13 @@ pub fn hash_board(board: &Board) -> u64 {
     }
 
     if let Some(ep) = board.en_passant {
-        // Only relevant if an adjacent enemy pawn could actually capture;
-        // for archival/search purposes we hash it unconditionally, matching
-        // how FEN records it. This keeps hash <-> FEN reconstruction exact.
-        h ^= t.en_passant_file[crate::chess::types::file_of(ep) as usize];
+        // Only include the en-passant file when a legal en-passant capture
+        // actually exists. Otherwise the same position reached via a double
+        // pawn push would hash differently from a FEN that omits the
+        // non-capturable target square (as chess.js and PGN tooling do).
+        if has_legal_en_passant(board, ep) {
+            h ^= t.en_passant_file[crate::chess::types::file_of(ep) as usize];
+        }
     }
 
     if board.side_to_move == Color::Black {
@@ -102,6 +105,53 @@ pub fn hash_board(board: &Board) -> u64 {
 
     // SQLite INTEGER is i64; store the hash as a signed 64-bit reinterpretation.
     h
+}
+
+fn has_legal_en_passant(board: &Board, ep: Square) -> bool {
+    if board.piece_at(ep).is_some() {
+        return false;
+    }
+    let color = board.side_to_move;
+    let ep_rank = crate::chess::types::rank_of(ep) as i8;
+    let ep_file = crate::chess::types::file_of(ep) as i8;
+    // White captures onto rank 6 from rank 5; Black captures onto rank 3
+    // from rank 4.
+    let from_rank = if color == Color::White {
+        ep_rank - 1
+    } else {
+        ep_rank + 1
+    };
+    if !(0..8).contains(&from_rank) {
+        return false;
+    }
+    for df in [-1i8, 1] {
+        let file = ep_file + df;
+        if !(0..8).contains(&file) {
+            continue;
+        }
+        let from = crate::chess::types::sq(file as u8, from_rank as u8);
+        let Some(piece) = board.piece_at(from) else {
+            continue;
+        };
+        if piece.color != color || piece.kind != PieceType::Pawn {
+            continue;
+        }
+        let mv = MoveSpec {
+            from,
+            to: ep,
+            piece: PieceType::Pawn,
+            capture: true,
+            promotion: None,
+            is_en_passant: true,
+            is_castle_kingside: false,
+            is_castle_queenside: false,
+        };
+        let after = board.apply(&mv);
+        if !crate::chess::movegen::in_check(&after, color) {
+            return true;
+        }
+    }
+    false
 }
 
 /// Convert a u64 zobrist hash to the i64 used for SQLite storage.
