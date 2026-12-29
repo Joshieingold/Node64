@@ -22,5 +22,8 @@ export const Commands = {
     TRAIN_RESTART_LINE: "train/restartLine",
     TRAIN_HINT: "train/hint",
     TRAIN_SKIP_LINE: "train/skipLine",
+    TRAIN_NEXT_LINE: "train/nextLine",
+    TRAIN_SET_AUTO_ADVANCE: "train/setAutoAdvance",
+    TRAIN_SET_SHUFFLE: "train/setShuffle",
     REQUEST_TRAINING: "document/requestTraining",
 };

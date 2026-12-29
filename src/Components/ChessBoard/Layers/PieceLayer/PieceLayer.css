@@ -1,8 +1,6 @@
 .piece-layer {
     position: absolute;
-    width: 88%;
-    height: 88%;
-    justify-self: center;
     inset: 0;
-    align-self: center;
+    width: 100%;
+    height: 100%;
 }

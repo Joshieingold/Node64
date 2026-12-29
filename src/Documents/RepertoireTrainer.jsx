@@ -8,6 +8,8 @@ export default class RepertoireTrainer extends StandardDocument {
             startNode = null,
             onChange = null,
             sourceTitle = "",
+            shuffle = true,
+            autoAdvance = true,
         } = {},
     ) {
         super();
@@ -17,6 +19,8 @@ export default class RepertoireTrainer extends StandardDocument {
         this.trainStartNode = startNode ?? repertoireRoot;
         this.userColor = userColor;
         this.sourceTitle = sourceTitle;
+        this.shuffle = shuffle;
+        this.autoAdvance = autoAdvance;
 
         this.status = "idle";
         this.hint = null;
@@ -52,7 +56,7 @@ export default class RepertoireTrainer extends StandardDocument {
             linesCompleted: 0,
             totalLines: this.lines.length,
         };
-        this._shuffle(this.lines);
+        if (this.shuffle) this._shuffle(this.lines);
         this.currentLineIndex = 0;
         this.currentLine = null;
         this.hint = null;
@@ -154,10 +158,35 @@ export default class RepertoireTrainer extends StandardDocument {
         this.hint = null;
         this.notify();
         clearTimeout(this._advanceTimer);
+        if (this.autoAdvance) this._scheduleAdvance();
+    }
+
+    _scheduleAdvance() {
+        clearTimeout(this._advanceTimer);
         this._advanceTimer = setTimeout(() => {
-            this.currentLineIndex++;
-            this._startLine();
+            if (this.status === "line-complete") this.nextLine();
         }, 1200);
+    }
+
+    nextLine() {
+        if (this.status !== "line-complete") return;
+        clearTimeout(this._advanceTimer);
+        this.currentLineIndex++;
+        this._startLine();
+    }
+
+    setAutoAdvance(enabled) {
+        this.autoAdvance = !!enabled;
+        clearTimeout(this._advanceTimer);
+        if (this.autoAdvance && this.status === "line-complete") {
+            this._scheduleAdvance();
+        }
+        this.notify();
+    }
+
+    setShuffle(enabled) {
+        this.shuffle = !!enabled;
+        this.notify();
     }
 
     requestHint() {

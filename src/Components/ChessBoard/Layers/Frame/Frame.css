@@ -1,50 +1,61 @@
 .frame {
-    display: flex;
+    display: grid;
+    grid-template-columns: 1.15rem minmax(0, 1fr) 1.15rem;
+    grid-template-rows: 1.15rem minmax(0, 1fr) 1.15rem;
+    grid-template-areas:
+        ". . ."
+        "rank-left board rank-right"
+        ". files .";
     aspect-ratio: 1 / 1;
     user-select: none;
     max-height: 100%;
     max-width: 100%;
     overflow: hidden;
     position: relative;
-    flex-direction: column;
-    padding: 0.75rem;
+    padding: 0.55rem;
     background-color: var(--editor-bg);
+}
+.content-container {
+    grid-area: board;
+    position: relative;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
 }
 .spacer-rank {
     display: flex;
-    width: 3%;
+    flex-direction: column;
+    width: 100%;
     height: 100%;
+    justify-content: space-around;
+    align-items: center;
+}
+.rank-left {
+    grid-area: rank-left;
+}
+.rank-right {
+    grid-area: rank-right;
 }
 .spacer-file {
     display: flex;
     width: 100%;
-    height: 3%;
-}
-.content-container {
-    display: flex;
-    width: 100%;
-    justify-content: center;
-    align-items: center;
     height: 100%;
-}
-.inside-frame {
-    display: flex;
-    height: 100%;
-}
-.file-wrap {
-    display: flex;
-    flex-direction: row;
     align-items: center;
-    width: 100%;
     justify-content: space-evenly;
 }
-.rank-wrap {
+.file-bottom {
+    grid-area: files;
+}
+.rank-wrap,
+.file-wrap {
     display: flex;
+}
+.rank-wrap {
     flex-direction: column;
-    height: 100%;
-    justify-content: space-around;
-    align-items: center;
-    width: 3%;
+}
+.file-wrap {
+    flex-direction: row;
 }
 .engraving {
     color: var(--fg-muted);

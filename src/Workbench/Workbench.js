@@ -6,6 +6,7 @@ import { RepertoireController } from "./Controllers/RepertoireController";
 import { TrainingController } from "./Controllers/TrainingController";
 import { findNode } from "./Controllers/DocumentController";
 import { Commands } from "./Commands";
+import { getTrainingPreferences } from "./trainingPreferences";
 
 const MAX_LOG_ENTRIES = 100;
 
@@ -231,10 +232,13 @@ export class Workbench {
         const startNode = startNodeId
             ? findNode(parent.document.root, startNodeId)
             : parent.document.root;
+        const trainingPrefs = getTrainingPreferences();
         const trainer = new RepertoireTrainer(parent.document.root, {
             userColor: color,
             startNode: startNode ?? parent.document.root,
             sourceTitle: parent.title,
+            shuffle: trainingPrefs.shuffleLines,
+            autoAdvance: trainingPrefs.autoAdvance,
         });
         trainer.startSession();
         const controller = new TrainingController({

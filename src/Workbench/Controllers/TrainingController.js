@@ -35,6 +35,8 @@ export class TrainingController extends DocumentController {
                 lineLength: trainer.currentLine?.length ?? 0,
                 lineMoveIndex: trainer.lineMoveIndex,
                 hint: trainer.hint ? { ...trainer.hint } : null,
+                autoAdvance: trainer.autoAdvance,
+                shuffleLines: trainer.shuffle,
             },
         };
     }
@@ -63,6 +65,15 @@ export class TrainingController extends DocumentController {
                 break;
             case Commands.TRAIN_SKIP_LINE:
                 this.document.skipLine();
+                break;
+            case Commands.TRAIN_NEXT_LINE:
+                this.document.nextLine();
+                break;
+            case Commands.TRAIN_SET_AUTO_ADVANCE:
+                this.document.setAutoAdvance(payload.enabled);
+                break;
+            case Commands.TRAIN_SET_SHUFFLE:
+                this.document.setShuffle(payload.enabled);
                 break;
             case Commands.FLIP_BOARD:
                 this.flipped = !this.flipped;

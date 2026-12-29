@@ -8,6 +8,7 @@ import PieceLayer from "./Layers/PieceLayer/PieceLayer";
 import InputLayer from "./Layers/InputLayer/InputLayer";
 import DragGhostLayer from "./Layers/DragGhostLayer/DragGhostLayer";
 import ArrowLayer from "./Layers/ArrowLayer/ArrowLayer";
+import { useBoardPreferences } from "./boardPreferences";
 
 function squareFromPointer(e, rect, isFlipped) {
     let x = Math.floor((e.clientX - rect.left) / (rect.width / 8));
@@ -41,10 +42,17 @@ export default function ChessBoardView({
     onToggleArrow = () => {},
     onClearArrows = () => {},
     width = 40,
+    pieceSet,
+    lightSquare,
+    darkSquare,
 }) {
     const [drag, setDrag] = useState(null);
     const [arrowDrag, setArrowDrag] = useState(null);
     const boardRef = useRef(null);
+    const { preferences } = useBoardPreferences();
+    const activePieceSet = pieceSet ?? preferences.pieceSet;
+    const activeLightSquare = lightSquare ?? preferences.lightSquare;
+    const activeDarkSquare = darkSquare ?? preferences.darkSquare;
     const flipped = board.flipped;
 
     useEffect(() => {
@@ -141,11 +149,22 @@ export default function ChessBoardView({
     }
 
     return (
-        <Frame isFlipped={flipped} ref={boardRef} width={width}>
+        <Frame
+            isFlipped={flipped}
+            ref={boardRef}
+            width={width}
+            lightSquare={activeLightSquare}
+            darkSquare={activeDarkSquare}
+        >
             <SquareLayer isFlipped={flipped} />
             <LastMoveLayer lastMove={board.lastMove} flipped={flipped} />
             <HighlightLayer board={board} flipped={flipped} />
-            <PieceLayer squares={board.squares} drag={drag} flipped={flipped} />
+            <PieceLayer
+                squares={board.squares}
+                drag={drag}
+                flipped={flipped}
+                pieceSet={activePieceSet}
+            />
             <ArrowLayer
                 arrows={board.arrows}
                 flipped={flipped}
@@ -158,7 +177,7 @@ export default function ChessBoardView({
                 setDrag={setDrag}
                 onSelectSquare={onSelectSquare}
             />
-            <DragGhostLayer drag={drag} />
+            <DragGhostLayer drag={drag} pieceSet={activePieceSet} />
         </Frame>
     );
 }

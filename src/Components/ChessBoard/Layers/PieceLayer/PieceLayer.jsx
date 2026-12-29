@@ -1,7 +1,8 @@
 import "./PieceLayer.css";
 import { transformXY, squareToXY } from "../LayerFunctions";
+import { getPieceSrc } from "../../boardPreferences";
 
-export default function PieceLayer({ squares, drag, flipped }) {
+export default function PieceLayer({ squares, drag, flipped, pieceSet }) {
     const pieces = [];
     const hiding =
         drag && drag.isDraggablePiece && drag.moved
@@ -18,7 +19,7 @@ export default function PieceLayer({ squares, drag, flipped }) {
                 <img
                     key={`${piece.color}${piece.type}-${x}-${y}`}
                     className="piece"
-                    src={`/pieces/${piece.color}${piece.type}.svg`}
+                    src={getPieceSrc(piece, pieceSet)}
                     draggable={false}
                     style={{ left: `${t.x * 12.5}%`, top: `${t.y * 12.5}%` }}
                 />,

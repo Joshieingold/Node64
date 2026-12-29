@@ -1,12 +1,14 @@
 import "./DragGhostLayer.css";
-export default function DragGhostLayer({ drag }) {
+import { getPieceSrc } from "../../boardPreferences";
+
+export default function DragGhostLayer({ drag, pieceSet }) {
     if (!drag || !drag.isDraggablePiece || !drag.moved) return null;
     const { rect, piece, x, y } = drag;
     const squareSize = rect.width / 8;
     return (
         <img
             className="piece dragging-piece"
-            src={`/pieces/${piece.color}${piece.type}.svg`}
+            src={getPieceSrc(piece, pieceSet)}
             alt={`${piece.color}${piece.type}`}
             draggable={false}
             style={{
