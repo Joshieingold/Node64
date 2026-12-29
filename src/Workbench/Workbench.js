@@ -225,7 +225,23 @@ export class Workbench {
         if (type === Commands.REQUEST_TRAINING) {
             this.startTraining(payload);
         }
+        if (type === Commands.OPEN_GAME_AT) {
+            this._openFileAtGame(payload);
+        }
     };
+
+    async _openFileAtGame({ path, index, source }) {
+        if (!path) return null;
+        let controller =
+            source && source.path === path ? source : this._findByPath(path);
+        if (!controller) controller = await this.openFile(path);
+        if (!controller) return null;
+        controller.dispatch(Commands.GAME_SELECT, { index });
+        if (this.activeTabId !== controller.id) {
+            this.activateTab(controller.id);
+        }
+        return controller;
+    }
 
     startTraining({ source, userColor = "w", startNodeId = null } = {}) {
         const parent = source ?? this._activeController();

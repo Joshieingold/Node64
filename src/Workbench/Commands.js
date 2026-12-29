@@ -30,4 +30,9 @@ export const Commands = {
     TRAIN_SET_SHUFFLE: "train/setShuffle",
     TRAIN_TYPED_MOVE: "train/typedMove",
     REQUEST_TRAINING: "document/requestTraining",
+    STATS_ADD_FILES: "stats/addFiles",
+    STATS_REMOVE_FILE: "stats/removeFile",
+    STATS_RELOAD: "stats/reload",
+    STATS_OPEN_GAME: "stats/openGame",
+    OPEN_GAME_AT: "document/openGameAt",
 };

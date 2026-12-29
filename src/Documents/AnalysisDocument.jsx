@@ -181,6 +181,35 @@ export default class AnalysisDocument extends StandardDocument {
         this.goToGame(this.activeGameIndex + 1);
     }
 
+    getGameRecordsForStats() {
+        if (this.pgnGames?.length) {
+            const activeHeaders = this.pgnData.toHeaders();
+            const activeMovetext = this.createPgnString() || "*";
+            return this.pgnGames.map((game, index) => {
+                const isActive = index === this.activeGameIndex;
+                return {
+                    headers: isActive ? activeHeaders : game.headers ?? {},
+                    movetext: isActive
+                        ? activeMovetext
+                        : game.movetext ?? "",
+                    sourceGameIndex: index,
+                };
+            });
+        }
+        const headers = this.pgnData.toHeaders();
+        const hasAnyHeader = Object.values(headers).some(
+            (value) => String(value ?? "").trim().length > 0,
+        );
+        if (!hasAnyHeader) return [];
+        return [
+            {
+                headers,
+                movetext: this.createPgnString() || "*",
+                sourceGameIndex: 0,
+            },
+        ];
+    }
+
     getGameSummaries() {
         if (!this.pgnGames?.length) {
             return { index: 0, total: 1, items: [] };

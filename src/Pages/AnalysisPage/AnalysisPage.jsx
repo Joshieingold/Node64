@@ -7,6 +7,7 @@ import TabPanel from "../../ReusableComponents/TabPanel/TabPanel";
 import SFToggle from "../../Components/StockFish/SFToggle.jsx";
 import PlayerShowcase from "../../Components/PlayerShowcase/PlayerShowcase.jsx";
 import MaterialDock from "../../Components/MaterialDock/MaterialDock.jsx";
+import PlayerStats from "../../Components/PlayerStats/PlayerStats.jsx";
 import { Commands } from "../../Workbench/Commands";
 import { useBoardActions } from "../../Workbench/useBoardActions";
 
@@ -45,6 +46,17 @@ export default function AnalysisPage({ view, workbench, dispatch }) {
                                 view.board?.orientation === "b" ? "b" : "w",
                         })
                     }
+                />
+            ),
+        },
+        {
+            key: "PlayerStats",
+            label: "Player Stats",
+            content: (
+                <PlayerStats
+                    stats={view.stats}
+                    dispatch={dispatch}
+                    workbench={workbench}
                 />
             ),
         },
