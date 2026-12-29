@@ -21,6 +21,9 @@ export default class PgnDocument {
         this.board = "";
         this.annotator = "";
         this.gameId = "";
+        this.eco = "";
+        this.opening = "";
+        this.variation = "";
     }
 
     clone() {

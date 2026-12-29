@@ -72,6 +72,9 @@ pub struct PgnHeaders {
     pub board: String,
     pub annotator: String,
     pub game_id: String,
+    pub eco: String,
+    pub opening: String,
+    pub variation: String,
 }
 
 const TAG_FIELDS: &[(&str, &str)] = &[
@@ -95,6 +98,9 @@ const TAG_FIELDS: &[(&str, &str)] = &[
     ("Board", "board"),
     ("Annotator", "annotator"),
     ("GameId", "gameId"),
+    ("ECO", "eco"),
+    ("Opening", "opening"),
+    ("Variation", "variation"),
 ];
 
 impl PgnHeaders {
@@ -202,6 +208,9 @@ impl PgnHeaders {
             "Board" => &self.board,
             "Annotator" => &self.annotator,
             "GameId" => &self.game_id,
+            "ECO" => &self.eco,
+            "Opening" => &self.opening,
+            "Variation" => &self.variation,
             _ => "",
         }
     }
@@ -228,6 +237,9 @@ impl PgnHeaders {
             "board" => Some(&mut self.board),
             "annotator" => Some(&mut self.annotator),
             "gameId" => Some(&mut self.game_id),
+            "eco" => Some(&mut self.eco),
+            "opening" => Some(&mut self.opening),
+            "variation" => Some(&mut self.variation),
             _ => None,
         }
     }
@@ -387,21 +399,27 @@ mod tests {
 
     #[test]
     fn parses_headers_and_round_trips_pgn() {
-        let pgn = "[Event \"Test Cup\"]\n[Site \"Online\"]\n[Date \"2026.01.02\"]\n[Round \"1\"]\n[White \"Alice\"]\n[Black \"Bob\"]\n[Result \"1-0\"]\n[WhiteElo \"2400\"]\n\n1. e4 e5 2. Nf3 {[%cal Ge2e4]} *\n";
+        let pgn = "[Event \"Test Cup\"]\n[Site \"Online\"]\n[Date \"2026.01.02\"]\n[Round \"1\"]\n[White \"Alice\"]\n[Black \"Bob\"]\n[Result \"1-0\"]\n[WhiteElo \"2400\"]\n[ECO \"C50\"]\n[Opening \"Italian Game\"]\n[Variation \"Giuoco Piano\"]\n\n1. e4 e5 2. Nf3 {[%cal Ge2e4]} *\n";
         let headers = parse_headers(pgn);
         assert_eq!(headers.white_name, "Alice");
         assert_eq!(headers.white_elo, "2400");
         assert_eq!(headers.event, "Test Cup");
+        assert_eq!(headers.eco, "C50");
+        assert_eq!(headers.opening, "Italian Game");
+        assert_eq!(headers.variation, "Giuoco Piano");
         assert_eq!(strip_movetext(pgn), "1. e4 e5 2. Nf3 {[%cal Ge2e4]} *");
 
         let rebuilt = headers.to_pgn("1. e4 e5 2. Nf3 {[%cal Ge2e4]} *");
         assert!(rebuilt.contains("[White \"Alice\"]"));
         assert!(rebuilt.contains("[WhiteElo \"2400\"]"));
+        assert!(rebuilt.contains("[Opening \"Italian Game\"]"));
         assert!(!rebuilt.contains("[BlackElo"));
         let reparsed = parse_headers(&rebuilt);
         assert_eq!(reparsed.white_name, headers.white_name);
         assert_eq!(reparsed.white_elo, headers.white_elo);
         assert_eq!(reparsed.event, headers.event);
+        assert_eq!(reparsed.opening, headers.opening);
+        assert_eq!(reparsed.variation, headers.variation);
     }
 
     #[test]
