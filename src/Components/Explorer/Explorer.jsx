@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import "./Explorer.css";
 import { backend } from "../../Workbench/Services/backend";
 import ContextMenu from "../../ReusableComponents/ContextMenu";
+import Modal from "../../Components/OptionsBar/Modal";
 
 const ICONS = {
     pgn: "♟",
@@ -9,8 +10,20 @@ const ICONS = {
     dbpgn: "▤",
 };
 
+function fileExtension(name) {
+    return (name.split(".").pop() || "").toLowerCase();
+}
+
+function isChessFile(name) {
+    return ["pgn", "rpgn", "dbpgn"].includes(fileExtension(name));
+}
+
+function isPgnFile(name) {
+    return ["pgn", "dbpgn"].includes(fileExtension(name));
+}
+
 function fileIcon(name) {
-    const ext = (name.split(".").pop() || "").toLowerCase();
+    const ext = fileExtension(name);
     return ICONS[ext] ?? "◇";
 }
 
@@ -60,6 +73,8 @@ export default function Explorer({
     const [renameValue, setRenameValue] = useState("");
     const [creating, setCreating] = useState(null); // { destination, isDirectory }
     const [createValue, setCreateValue] = useState("");
+    const [selectedPaths, setSelectedPaths] = useState(() => new Set());
+    const [pendingConfirm, setPendingConfirm] = useState(null);
 
     const reload = useCallback(async () => {
         if (!workspaceRoot) return;
@@ -144,76 +159,155 @@ export default function Explorer({
         await workbench.renamePath(item.path, `${parent}/${newName}`);
     };
 
+    const handleItemClick = (e, item) => {
+        if (item.isDirectory) {
+            toggleFolder(item.path);
+            return;
+        }
+        if (e.ctrlKey || e.metaKey) {
+            e.preventDefault();
+            setSelectedPaths((prev) => {
+                const next = new Set(prev);
+                if (next.has(item.path)) next.delete(item.path);
+                else next.add(item.path);
+                return next;
+            });
+            return;
+        }
+        setSelectedPaths(new Set());
+        workbench.openFile(item.path);
+    };
+
     const openContextMenu = (e, item) => {
         e.preventDefault();
         e.stopPropagation();
-        setContextMenu({ x: e.clientX, y: e.clientY, item });
+        let targetPaths = [item.path];
+        if (!item.isDirectory && selectedPaths.has(item.path)) {
+            targetPaths = [...selectedPaths];
+        } else if (!item.isDirectory && selectedPaths.size > 0) {
+            setSelectedPaths(new Set());
+        }
+        setContextMenu({ x: e.clientX, y: e.clientY, item, targetPaths });
     };
 
-    const contextItems = contextMenu
-        ? [
-              ...(!contextMenu.item.isDirectory &&
-              ["pgn", "rpgn", "dbpgn"].includes(
-                  (contextMenu.item.name.split(".").pop() || "").toLowerCase(),
-              )
-                  ? [
-                        {
-                            label: "Train",
-                            onClick: async () => {
-                                const controller = await workbench.openFile(
-                                    contextMenu.item.path,
-                                );
-                                if (controller) {
-                                    workbench.startTraining({
-                                        source: controller,
-                                        userColor: "w",
-                                    });
-                                }
-                            },
-                        },
-                        { divider: true },
-                    ]
-                  : []),
-              {
-                  label: "New File...",
-                  onClick: () =>
-                      startCreate(
-                          contextMenu.item.isDirectory
-                              ? contextMenu.item.path
-                              : contextMenu.item.path.slice(
-                                    0,
-                                    contextMenu.item.path.lastIndexOf("/"),
-                                ),
-                      ),
-              },
-              {
-                  label: "New Folder...",
-                  onClick: () =>
-                      startCreate(
-                          contextMenu.item.isDirectory
-                              ? contextMenu.item.path
-                              : contextMenu.item.path.slice(
-                                    0,
-                                    contextMenu.item.path.lastIndexOf("/"),
-                                ),
-                          true,
-                      ),
-              },
-              { divider: true },
-              {
-                  label: "Rename",
-                  onClick: () => {
-                      setRenamingPath(contextMenu.item.path);
-                      setRenameValue(contextMenu.item.name);
-                  },
-              },
-              {
-                  label: "Delete",
-                  danger: true,
-                  onClick: () => workbench.deletePath(contextMenu.item.path),
-              },
-          ]
-        : [];
+    const confirmDestructiveAction = async () => {
+        const pending = pendingConfirm;
+        setPendingConfirm(null);
+        if (!pending) return;
+        setSelectedPaths(new Set());
+        if (pending.type === "combine") {
+            await workbench.combinePgnFiles(pending.paths, {
+                deleteSources: true,
+            });
+        } else if (pending.type === "decouple") {
+            await workbench.decouplePgnFile(pending.path, {
+                deleteSource: true,
+            });
+        }
+    };
+
+    const buildContextItems = () => {
+        if (!contextMenu) return [];
+        const item = contextMenu.item;
+        const items = [];
+        const targetPgnPaths = contextMenu.targetPaths.filter((path) =>
+            isPgnFile(path),
+        );
+        const folderPgnPaths = item.isDirectory
+            ? collectFilePaths(item)
+                  .filter((child) => isPgnFile(child.name))
+                  .map((child) => child.path)
+            : [];
+        const combinePaths = item.isDirectory
+            ? folderPgnPaths
+            : targetPgnPaths;
+
+        if (!item.isDirectory && isChessFile(item.name)) {
+            items.push({
+                label: "Train",
+                onClick: async () => {
+                    const controller = await workbench.openFile(item.path);
+                    if (controller) {
+                        workbench.startTraining({
+                            source: controller,
+                            userColor: "w",
+                        });
+                    }
+                },
+            });
+            items.push({ divider: true });
+        }
+
+        if (combinePaths.length > 1) {
+            items.push({
+                label: `Combine ${combinePaths.length} PGNs (Copy)`,
+                onClick: () =>
+                    workbench.combinePgnFiles(combinePaths, {
+                        deleteSources: false,
+                    }),
+            });
+            items.push({
+                label: `Combine ${combinePaths.length} PGNs (Move Originals)…`,
+                danger: true,
+                onClick: () =>
+                    setPendingConfirm({
+                        type: "combine",
+                        paths: combinePaths,
+                    }),
+            });
+            items.push({ divider: true });
+        }
+
+        if (!item.isDirectory && isPgnFile(item.name)) {
+            items.push({
+                label: "Decouple PGN (Copy)",
+                onClick: () =>
+                    workbench.decouplePgnFile(item.path, {
+                        deleteSource: false,
+                    }),
+            });
+            items.push({
+                label: "Decouple PGN (Delete Original)…",
+                danger: true,
+                onClick: () =>
+                    setPendingConfirm({
+                        type: "decouple",
+                        path: item.path,
+                    }),
+            });
+            items.push({ divider: true });
+        }
+
+        const destination = item.isDirectory
+            ? item.path
+            : item.path.slice(0, item.path.lastIndexOf("/"));
+        items.push(
+            {
+                label: "New File...",
+                onClick: () => startCreate(destination),
+            },
+            {
+                label: "New Folder...",
+                onClick: () => startCreate(destination, true),
+            },
+            { divider: true },
+            {
+                label: "Rename",
+                onClick: () => {
+                    setRenamingPath(item.path);
+                    setRenameValue(item.name);
+                },
+            },
+            {
+                label: "Delete",
+                danger: true,
+                onClick: () => workbench.deletePath(item.path),
+            },
+        );
+        return items;
+    };
+
+    const contextItems = buildContextItems();
 
     const renderNode = (item, level) => {
         const isExpanded = term ? true : expanded.has(item.path);
@@ -223,13 +317,15 @@ export default function Explorer({
         return (
             <div key={item.path}>
                 <div
-                    className={`tree-row ${item.isDirectory ? "folder" : "file"} ${isRenaming ? "renaming" : ""}`}
+                    className={`tree-row ${item.isDirectory ? "folder" : "file"} ${isRenaming ? "renaming" : ""} ${selectedPaths.has(item.path) ? "selected" : ""}`}
                     style={indent}
-                    onClick={() =>
-                        item.isDirectory ? toggleFolder(item.path) : workbench.openFile(item.path)
-                    }
+                    onClick={(e) => handleItemClick(e, item)}
                     onContextMenu={(e) => openContextMenu(e, item)}
-                    title={item.path}
+                    title={
+                        item.isDirectory
+                            ? item.path
+                            : `${item.path} (Ctrl/Cmd-click to multi-select)`
+                    }
                 >
                     {item.isDirectory ? (
                         <span className="twisty">{isExpanded ? "▾" : "▸"}</span>
@@ -328,6 +424,17 @@ export default function Explorer({
                     matching files
                 </div>
             )}
+            {selectedPaths.size > 1 && !term && (
+                <div className="explorer-selection-bar">
+                    <span>{selectedPaths.size} selected</span>
+                    <button
+                        type="button"
+                        onClick={() => setSelectedPaths(new Set())}
+                    >
+                        Clear
+                    </button>
+                </div>
+            )}
             {creating?.destination === workbench.workspaceRoot && !term && (
                 <div className="tree-row" style={{ paddingLeft: "20px" }}>
                     <span className="tree-icon">{creating.isDirectory ? "▸" : "◇"}</span>
@@ -388,6 +495,67 @@ export default function Explorer({
                     items={contextItems}
                 />
             )}
+            <Modal
+                open={!!pendingConfirm}
+                onClose={() => setPendingConfirm(null)}
+                title={
+                    pendingConfirm?.type === "combine"
+                        ? "Combine PGNs and delete originals?"
+                        : "Decouple PGN and delete original?"
+                }
+                footer={
+                    <div className="confirm-modal-actions">
+                        <button
+                            type="button"
+                            className="modal-btn secondary"
+                            onClick={() => setPendingConfirm(null)}
+                        >
+                            Cancel
+                        </button>
+                        <button
+                            type="button"
+                            className="modal-btn danger"
+                            onClick={confirmDestructiveAction}
+                        >
+                            {pendingConfirm?.type === "combine"
+                                ? "Combine & Delete Originals"
+                                : "Decouple & Delete Original"}
+                        </button>
+                    </div>
+                }
+            >
+                {pendingConfirm?.type === "combine" ? (
+                    <div className="confirm-warning">
+                        <p>
+                            This creates one combined PGN in the same folder and
+                            permanently deletes these{" "}
+                            {pendingConfirm.paths.length} original files:
+                        </p>
+                        <ul className="confirm-file-list">
+                            {pendingConfirm.paths.map((path) => (
+                                <li key={path}>{path}</li>
+                            ))}
+                        </ul>
+                        <p>
+                            Any open tabs for those files will be closed. This
+                            cannot be undone.
+                        </p>
+                    </div>
+                ) : (
+                    <div className="confirm-warning">
+                        <p>
+                            This splits{" "}
+                            <strong>{pendingConfirm?.path}</strong> into
+                            separate single-game PGN files and permanently
+                            deletes the original file.
+                        </p>
+                        <p>
+                            Any open tab for the file will be closed. This
+                            cannot be undone.
+                        </p>
+                    </div>
+                )}
+            </Modal>
         </div>
     );
 }

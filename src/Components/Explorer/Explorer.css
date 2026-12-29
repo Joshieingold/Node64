@@ -74,8 +74,55 @@
     color: var(--fg);
     white-space: nowrap;
 }
-.tree-row.renaming {
+.tree-row.renaming,
+.tree-row.selected {
     background: var(--selection);
+    color: var(--fg-bright);
+}
+.explorer-selection-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 3px 8px 3px 12px;
+    border-top: 1px solid var(--border-subtle);
+    border-bottom: 1px solid var(--border-subtle);
+    color: var(--accent-light);
+    font-size: 11px;
+}
+.explorer-selection-bar button {
+    padding: 1px 6px;
+    font-size: 10px;
+    background: transparent;
+    color: var(--fg-muted);
+}
+.explorer-selection-bar button:hover {
+    background: var(--hover);
+    color: var(--fg-bright);
+}
+.confirm-warning {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-width: min(520px, 80vw);
+    color: var(--fg);
+    font-size: 12px;
+    line-height: 1.5;
+}
+.confirm-file-list {
+    margin: 0;
+    padding: 6px 8px 6px 24px;
+    max-height: 180px;
+    overflow-y: auto;
+    background: var(--editor-bg);
+    border: 1px solid var(--border);
+    color: var(--fg-muted);
+    font-size: 11px;
+}
+.confirm-modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 6px;
 }
 .twisty {
     width: 12px;

@@ -14,6 +14,7 @@
     font-size: 13px;
     color: #eee;
     cursor: pointer;
+    white-space: nowrap;
 }
 
 .context-menu-item:hover {

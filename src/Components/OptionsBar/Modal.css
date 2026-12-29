@@ -79,3 +79,12 @@
     background-color: var(--accent-light);
     border-color: var(--accent-light);
 }
+.modal-btn.danger {
+    background-color: var(--error);
+    border-color: var(--error);
+    color: var(--fg-bright);
+}
+.modal-btn.danger:hover {
+    background-color: #ff6b6b;
+    border-color: #ff6b6b;
+}
