@@ -357,8 +357,8 @@ pub fn decouple_pgn_file(
     delete_source: bool,
 ) -> Result<Vec<String>, String> {
     let source = PathBuf::from(&path);
-    let text = fs::read_to_string(&source)
-        .map_err(|e| io_err(&format!("Cannot read {}", path), e))?;
+    let text =
+        fs::read_to_string(&source).map_err(|e| io_err(&format!("Cannot read {}", path), e))?;
     let games = split_database(&text);
     if games.len() < 2 {
         return Err("PGN contains fewer than two games; nothing to decouple".into());
@@ -387,17 +387,13 @@ pub fn decouple_pgn_file(
             for path in &created {
                 let _ = fs::remove_file(path);
             }
-            return Err(io_err(
-                &format!("Cannot write {}", target.display()),
-                err,
-            ));
+            return Err(io_err(&format!("Cannot write {}", target.display()), err));
         }
         created.push(target);
     }
 
     if delete_source {
-        fs::remove_file(&source)
-            .map_err(|e| io_err(&format!("Cannot delete {}", path), e))?;
+        fs::remove_file(&source).map_err(|e| io_err(&format!("Cannot delete {}", path), e))?;
     }
 
     Ok(created
@@ -595,24 +591,16 @@ mod tests {
             "[Event \"Round 1\"]\n[White \"Alice\"]\n[Black \"Bob\"]\n[Result \"1-0\"]\n\n1. e4 *\n\n[Event \"Round 2\"]\n[White \"Carol\"]\n[Black \"Dave\"]\n[Result \"0-1\"]\n\n1. d4 *\n",
         )
         .unwrap();
-        let copy_outputs = decouple_pgn_file(
-            source.to_string_lossy().to_string(),
-            None,
-            false,
-        )
-        .unwrap();
+        let copy_outputs =
+            decouple_pgn_file(source.to_string_lossy().to_string(), None, false).unwrap();
         assert_eq!(copy_outputs.len(), 2);
         assert!(source.exists());
         for output in &copy_outputs {
             assert_eq!(load_database(output.clone()).unwrap().len(), 1);
         }
 
-        let moved_outputs = decouple_pgn_file(
-            source.to_string_lossy().to_string(),
-            None,
-            true,
-        )
-        .unwrap();
+        let moved_outputs =
+            decouple_pgn_file(source.to_string_lossy().to_string(), None, true).unwrap();
         assert_eq!(moved_outputs.len(), 2);
         assert!(!source.exists());
         assert_eq!(load_database(moved_outputs[0].clone()).unwrap().len(), 1);

@@ -440,7 +440,10 @@ mod tests {
         assert_eq!(games.len(), 1);
         assert_eq!(games[0].headers.event, "My Repertoire: Morra");
         assert_eq!(games[0].headers.date, "2026.06.18");
-        assert_eq!(games[0].headers.annotator, "https://lichess.org/@/JoshieInGold");
+        assert_eq!(
+            games[0].headers.annotator,
+            "https://lichess.org/@/JoshieInGold"
+        );
         assert!(games[0].movetext.contains("6. Bc4 d6 (6... Nf6) 7. O-O *"));
         let saved = games[0].headers.to_pgn(&games[0].movetext);
         let reparsed = split_database(&saved);

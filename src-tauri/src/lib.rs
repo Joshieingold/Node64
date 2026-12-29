@@ -3,8 +3,8 @@ mod workspace;
 
 use workspace::{
     combine_pgn_files, create_directory, create_file, decouple_pgn_file, delete_path,
-    get_workspace_root, list_directory, load_database, load_document, read_text_file,
-    rename_path, save_document, write_text_file,
+    get_workspace_root, list_directory, load_database, load_document, read_text_file, rename_path,
+    save_document, write_text_file,
 };
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
