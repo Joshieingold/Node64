@@ -41,6 +41,42 @@
     min-height: 0;
     width: 100%;
 }
+.game-nav {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    padding: 6px 8px;
+    background: var(--sidebar-bg);
+    border: 1px solid var(--border);
+    border-bottom: none;
+}
+.game-nav-button {
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    font-size: 16px;
+    line-height: 1;
+    background: var(--badge-bg);
+    color: var(--fg);
+    flex-shrink: 0;
+}
+.game-nav-button:disabled {
+    opacity: 0.35;
+    cursor: default;
+}
+.game-nav-select {
+    flex: 1;
+    min-width: 0;
+    height: 24px;
+    padding: 0 6px;
+    font-size: 12px;
+}
+.game-nav-count {
+    color: var(--fg-muted);
+    font-size: 11px;
+    white-space: nowrap;
+}
 .player-info {
     display: flex;
     flex-direction: column;

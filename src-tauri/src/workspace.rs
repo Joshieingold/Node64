@@ -29,6 +29,8 @@ pub struct SaveDocumentPayload {
     pub file_type: Option<String>,
     pub headers: PgnHeaders,
     pub movetext: String,
+    #[serde(default)]
+    pub games: Option<Vec<PgnGame>>,
 }
 
 fn io_err(context: &str, err: impl std::fmt::Display) -> String {
@@ -272,7 +274,14 @@ pub fn load_database(path: String) -> Result<Vec<PgnGame>, String> {
 
 #[tauri::command]
 pub fn save_document(payload: SaveDocumentPayload) -> Result<String, String> {
-    let contents = payload.headers.to_pgn(&payload.movetext);
+    let contents = match payload.games.as_ref().filter(|games| !games.is_empty()) {
+        Some(games) => games
+            .iter()
+            .map(|game| game.headers.to_pgn(&game.movetext))
+            .collect::<Vec<_>>()
+            .join("\n"),
+        None => payload.headers.to_pgn(&payload.movetext),
+    };
     let target = if let Some(path) = payload.path.filter(|p| !p.is_empty()) {
         PathBuf::from(path)
     } else {
@@ -347,6 +356,7 @@ mod tests {
             file_type: None,
             headers: headers.clone(),
             movetext: "1. e4 e5 *".into(),
+            games: None,
         })
         .unwrap();
         let record = load_document(path).unwrap();
@@ -354,6 +364,41 @@ mod tests {
         assert_eq!(record.headers.white_name, "Alice");
         assert_eq!(record.headers.black_name, "Bob");
         assert_eq!(record.movetext, "1. e4 e5 *");
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn save_and_load_multi_game_document() {
+        let root = temp_dir("multisave");
+        let mut first = PgnHeaders::default();
+        first.white_name = "Alice".into();
+        let mut second = PgnHeaders::default();
+        second.white_name = "Carol".into();
+        let target = root.join("games.pgn");
+        let path = save_document(SaveDocumentPayload {
+            path: Some(target.to_string_lossy().to_string()),
+            destination: None,
+            name: None,
+            file_type: None,
+            headers: PgnHeaders::default(),
+            movetext: String::new(),
+            games: Some(vec![
+                PgnGame {
+                    headers: first,
+                    movetext: "1. e4 *".into(),
+                },
+                PgnGame {
+                    headers: second,
+                    movetext: "1. d4 *".into(),
+                },
+            ]),
+        })
+        .unwrap();
+        let games = load_database(path).unwrap();
+        assert_eq!(games.len(), 2);
+        assert_eq!(games[0].headers.white_name, "Alice");
+        assert_eq!(games[1].headers.white_name, "Carol");
+        assert_eq!(games[1].movetext, "1. d4 *");
         fs::remove_dir_all(root).unwrap();
     }
 

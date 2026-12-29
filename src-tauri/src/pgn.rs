@@ -327,14 +327,27 @@ pub fn strip_movetext(text: &str) -> String {
         .to_string()
 }
 
-/// Split a multi-game PGN database at each `[Event ` tag line.
+/// Split a multi-game PGN database into individual games. A new game starts at
+/// an `[Event ...]` tag or at the first tag block after previous movetext.
 pub fn split_database(text: &str) -> Vec<PgnGame> {
     let text = text.trim_start_matches('\u{feff}');
     let mut starts = Vec::new();
+    let mut seen_movetext = false;
     let mut offset = 0;
     for line in text.split_inclusive('\n') {
-        if line.trim_start().starts_with("[Event ") || line.trim_start() == "[Event" {
+        let trimmed = line.trim_start();
+        let is_tag = trimmed.starts_with('[') && trimmed.contains('"');
+        let is_event = trimmed.starts_with("[Event ") || trimmed.trim_end() == "[Event";
+        if is_tag && (starts.is_empty() || is_event || seen_movetext) {
             starts.push(offset);
+            seen_movetext = false;
+        } else if !starts.is_empty()
+            && !is_tag
+            && !trimmed.trim().is_empty()
+            && !trimmed.starts_with(';')
+            && !trimmed.starts_with('%')
+        {
+            seen_movetext = true;
         }
         offset += line.len();
     }
@@ -400,6 +413,15 @@ mod tests {
         assert_eq!(games[0].movetext, "1. e4 *");
         assert_eq!(games[1].headers.white_name, "B");
         assert_eq!(games[1].movetext, "1. d4 *");
+    }
+
+    #[test]
+    fn splits_database_without_event_tags() {
+        let db = "[White \"A\"]\n\n1. e4 *\n\n[White \"B\"]\n\n1. d4 *\n";
+        let games = split_database(db);
+        assert_eq!(games.len(), 2);
+        assert_eq!(games[0].headers.white_name, "A");
+        assert_eq!(games[1].headers.white_name, "B");
     }
 
     #[test]

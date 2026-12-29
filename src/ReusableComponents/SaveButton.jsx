@@ -159,9 +159,9 @@ export function SaveButton({ view, workbench, mode = "save" }) {
         setPgn(doc);
         setFileName(view?.file?.fileName || view?.title || "Untitled");
         setSelectedFileType(view?.file?.fileType || "Analysis");
-        // Only re-sync the form when switching to a different document.
+        // Re-sync the form when switching documents or games within a PGN.
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [view?.id]);
+    }, [view?.id, view?.games?.index]);
 
     const set = (field) => (value) =>
         setPgn((prev) => {

@@ -9,9 +9,17 @@ import PlayerShowcase from "../../Components/PlayerShowcase/PlayerShowcase.jsx";
 import { Commands } from "../../Workbench/Commands";
 import { useBoardActions } from "../../Workbench/useBoardActions";
 
+function gameLabel(game) {
+    const result =
+        game.result && game.result !== "*" ? ` (${game.result})` : "";
+    const event = game.event ? ` · ${game.event}` : "";
+    return `${game.index + 1}. ${game.white} vs ${game.black}${result}${event}`;
+}
+
 export default function AnalysisPage({ view, workbench, dispatch }) {
     const boardActions = useBoardActions(dispatch);
     const flipped = view.board.flipped;
+    const games = view.games;
 
     const tabs = [
         {
@@ -63,6 +71,52 @@ export default function AnalysisPage({ view, workbench, dispatch }) {
                     <EvalBar engine={view.engine} />
                 </div>
                 <div className="right-content-container">
+                    {games?.total > 1 && (
+                        <div className="game-nav">
+                            <button
+                                type="button"
+                                className="game-nav-button"
+                                title="Previous game"
+                                disabled={games.index <= 0}
+                                onClick={() =>
+                                    dispatch(Commands.GAME_PREVIOUS)
+                                }
+                            >
+                                ‹
+                            </button>
+                            <select
+                                className="game-nav-select"
+                                aria-label="Select game"
+                                value={games.index}
+                                onChange={(e) =>
+                                    dispatch(Commands.GAME_SELECT, {
+                                        index: Number(e.target.value),
+                                    })
+                                }
+                            >
+                                {games.items.map((game) => (
+                                    <option
+                                        key={game.index}
+                                        value={game.index}
+                                    >
+                                        {gameLabel(game)}
+                                    </option>
+                                ))}
+                            </select>
+                            <span className="game-nav-count">
+                                {games.index + 1}/{games.total}
+                            </span>
+                            <button
+                                type="button"
+                                className="game-nav-button"
+                                title="Next game"
+                                disabled={games.index >= games.total - 1}
+                                onClick={() => dispatch(Commands.GAME_NEXT)}
+                            >
+                                ›
+                            </button>
+                        </div>
+                    )}
                     <SFToggle
                         engine={view.engine}
                         onToggle={() => dispatch(Commands.ENGINE_TOGGLE)}

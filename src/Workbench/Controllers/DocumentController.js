@@ -31,9 +31,10 @@ export class DocumentController {
         this.listeners = new Set();
         this.flipped = false;
         this.dirty = false;
+        this.suppressDirty = false;
 
         this.unsubscribeDocument = document.subscribe(() => {
-            this.dirty = true;
+            if (!this.suppressDirty) this.dirty = true;
             this.emit();
         });
     }
@@ -77,6 +78,9 @@ export class DocumentController {
             engine: doc.stockfishData ? createEngineView(doc.stockfishData) : null,
             file: { ...doc.fileData },
             headers: doc.pgnData ? doc.pgnData.toHeaders() : {},
+            games: doc.getGameSummaries
+                ? doc.getGameSummaries()
+                : { index: 0, total: 1, items: [] },
         };
     }
 
@@ -145,6 +149,25 @@ export class DocumentController {
                 if (node) doc.goToNode(node);
                 break;
             }
+            case Commands.GAME_PREVIOUS:
+            case Commands.GAME_NEXT:
+            case Commands.GAME_SELECT: {
+                if (typeof doc.goToGame !== "function") break;
+                const wasSuppressed = this.suppressDirty;
+                this.suppressDirty = true;
+                try {
+                    if (type === Commands.GAME_SELECT) {
+                        doc.goToGame(payload.index);
+                    } else if (type === Commands.GAME_PREVIOUS) {
+                        doc.previousGame();
+                    } else {
+                        doc.nextGame();
+                    }
+                } finally {
+                    this.suppressDirty = wasSuppressed;
+                }
+                break;
+            }
             case Commands.NOTATION_DELETE_VARIATION: {
                 const node = findNode(doc.root, payload.nodeId);
                 if (node) doc.deleteVariation(node);
@@ -192,13 +215,18 @@ export class DocumentController {
             destination ||
             doc.fileData.fileLocation ||
             (await backend.getWorkspaceRoot());
+        doc.syncActiveGame?.();
+        const multiGame = doc.pgnGames?.length > 1 ? doc.pgnGames : null;
         const payload = {
             path: path ?? (asNew ? "" : doc.fileData.path),
             destination: dir,
             name: savedName,
             fileType: savedType,
             headers: doc.pgnData.toHeaders(),
-            movetext: doc.createPgnString() || "*",
+            movetext: multiGame
+                ? doc.pgnGames[doc.activeGameIndex]?.movetext || "*"
+                : doc.createPgnString() || "*",
+            ...(multiGame ? { games: multiGame } : {}),
         };
 
         const savedPath = await backend.saveDocument(payload);

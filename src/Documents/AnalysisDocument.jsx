@@ -23,6 +23,8 @@ export default class AnalysisDocument extends StandardDocument {
             () => this._getCurrentFen(),
         );
         this.Orientation = "w";
+        this.pgnGames = [];
+        this.activeGameIndex = 0;
 
         this.chessData.onChange = () => {
             this.notify();
@@ -122,12 +124,84 @@ export default class AnalysisDocument extends StandardDocument {
     }
 
     async loadPgn(path) {
-        const record = await backend.loadDocument(path);
-        this.pgnData.setHeaders(record.headers);
-        this.fileData.setLoaded(record);
-        this.loadMovetext(record.movetext);
+        const games = await backend.loadDatabase(path);
+        this.fileData.setPath(path);
         this.title = this.fileData.fileName;
-        return record;
+        const records = (games ?? []).map((game) => ({
+            headers: game.headers ?? {},
+            movetext: game.movetext ?? "",
+        }));
+        this.pgnGames = records.length
+            ? records
+            : [{ headers: {}, movetext: "" }];
+        this.activeGameIndex = 0;
+        this._applyGame(this.pgnGames[0]);
+        return this.pgnGames;
+    }
+
+    _applyGame(game) {
+        this.pgnData.setHeaders(game.headers ?? {});
+        this.loadMovetext(game.movetext ?? "");
+    }
+
+    syncActiveGame() {
+        const game = this.pgnGames?.[this.activeGameIndex];
+        if (!game) return;
+        game.headers = this.pgnData.toHeaders();
+        try {
+            game.movetext = this.createPgnString() || "*";
+        } catch {
+            // Keep the last valid movetext if serialization fails.
+        }
+    }
+
+    goToGame(index) {
+        if (!this.pgnGames?.length) return;
+        const numeric = Number(index);
+        const clamped = Math.max(
+            0,
+            Math.min(
+                this.pgnGames.length - 1,
+                Number.isFinite(numeric) ? Math.trunc(numeric) : 0,
+            ),
+        );
+        if (clamped === this.activeGameIndex) return;
+        this.syncActiveGame();
+        this.activeGameIndex = clamped;
+        this._applyGame(this.pgnGames[clamped]);
+    }
+
+    previousGame() {
+        this.goToGame(this.activeGameIndex - 1);
+    }
+
+    nextGame() {
+        this.goToGame(this.activeGameIndex + 1);
+    }
+
+    getGameSummaries() {
+        if (!this.pgnGames?.length) {
+            return { index: 0, total: 1, items: [] };
+        }
+        const activeHeaders = this.pgnData.toHeaders();
+        return {
+            index: this.activeGameIndex,
+            total: this.pgnGames.length,
+            items: this.pgnGames.map((game, index) => {
+                const headers =
+                    index === this.activeGameIndex
+                        ? activeHeaders
+                        : game.headers ?? {};
+                return {
+                    index,
+                    white: headers.whiteName || "?",
+                    black: headers.blackName || "?",
+                    event: headers.event || "",
+                    date: headers.date || "",
+                    result: headers.result || "",
+                };
+            }),
+        };
     }
 
     loadMovetext(movetext) {
@@ -226,6 +300,8 @@ export default class AnalysisDocument extends StandardDocument {
         const games = await backend.loadDatabase(path);
         this.fileData.setPath(path);
         this.title = this.fileData.fileName;
+        this.pgnGames = [];
+        this.activeGameIndex = 0;
         this.chessData.resetTree();
         let imported = 0;
         for (const game of games) {
