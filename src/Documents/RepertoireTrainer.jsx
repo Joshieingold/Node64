@@ -1,3 +1,4 @@
+import { Chess } from "chess.js";
 import StandardDocument from "./StandardDocument";
 
 export default class RepertoireTrainer extends StandardDocument {
@@ -24,6 +25,9 @@ export default class RepertoireTrainer extends StandardDocument {
 
         this.status = "idle";
         this.hint = null;
+        this.typedMoveError = null;
+        this.computerAnimation = null;
+        this._animationId = 0;
         this.stats = {
             correct: 0,
             incorrect: 0,
@@ -60,6 +64,8 @@ export default class RepertoireTrainer extends StandardDocument {
         this.currentLineIndex = 0;
         this.currentLine = null;
         this.hint = null;
+        this.typedMoveError = null;
+        this.computerAnimation = null;
         this.status = "idle";
         this._startLine();
     }
@@ -86,6 +92,8 @@ export default class RepertoireTrainer extends StandardDocument {
         clearTimeout(this._advanceTimer);
         clearTimeout(this._wrongMoveTimer);
         this.hint = null;
+        this.typedMoveError = null;
+        this.computerAnimation = null;
 
         if (this.currentLineIndex >= this.lines.length) {
             this.currentLine = null;
@@ -121,7 +129,7 @@ export default class RepertoireTrainer extends StandardDocument {
 
     _playAnswerMove(node) {
         const { from, to, promotion } = node.move;
-        this.chessData.movePiece(from, to, promotion);
+        return this.chessData.movePiece(from, to, promotion);
     }
 
     isUserTurn() {
@@ -189,6 +197,57 @@ export default class RepertoireTrainer extends StandardDocument {
         this.notify();
     }
 
+    _parseTypedMove(input) {
+        const raw = String(input ?? "").trim();
+        if (!raw) return { error: "Enter a move, for example Nf3 or g1f3" };
+        const cleaned = raw
+            .replace(/^\s*\d+\.+\s*/, "")
+            .replace(/[?!]+$/g, "")
+            .trim();
+        if (!cleaned) return { error: `Invalid move: ${raw}` };
+
+        const probe = new Chess(this.chessData.game.fen());
+        const tryMove = (candidate) => {
+            try {
+                return probe.move(candidate);
+            } catch {
+                return null;
+            }
+        };
+
+        let parsed = tryMove(cleaned);
+        if (!parsed) {
+            const coordinate = cleaned.match(
+                /^([a-h][1-8])[-x]?([a-h][1-8])([qrbnQRBN])?$/,
+            );
+            if (coordinate) {
+                parsed = tryMove({
+                    from: coordinate[1],
+                    to: coordinate[2],
+                    promotion: coordinate[3]?.toLowerCase(),
+                });
+            }
+        }
+        if (!parsed && /^[a-z]/i.test(cleaned)) {
+            parsed = tryMove(cleaned[0].toUpperCase() + cleaned.slice(1));
+        }
+        if (!parsed) return { error: `Illegal move: ${raw}` };
+        return { move: parsed };
+    }
+
+    submitTypedMove(input) {
+        if (this.status !== "awaiting-user" || !this.isUserTurn()) return false;
+        const result = this._parseTypedMove(input);
+        if (result.error) {
+            this.typedMoveError = result.error;
+            this.notify();
+            return false;
+        }
+        this.typedMoveError = null;
+        this.movePiece(result.move.from, result.move.to);
+        return true;
+    }
+
     requestHint() {
         if (this.status !== "awaiting-user" || !this.currentLine) return;
         const expected = this.currentLine[this.lineMoveIndex];
@@ -207,6 +266,7 @@ export default class RepertoireTrainer extends StandardDocument {
         clearTimeout(this._advanceTimer);
         clearTimeout(this._wrongMoveTimer);
         this.hint = null;
+        this.typedMoveError = null;
         this.stats.skipped++;
         this.currentLineIndex++;
         this._startLine();
@@ -217,6 +277,7 @@ export default class RepertoireTrainer extends StandardDocument {
         clearTimeout(this._advanceTimer);
         clearTimeout(this._wrongMoveTimer);
         this.hint = null;
+        this.typedMoveError = null;
         this._startLine();
     }
 
@@ -238,6 +299,7 @@ export default class RepertoireTrainer extends StandardDocument {
         ) {
             return;
         }
+        this.typedMoveError = null;
 
         const legal = this.chessData.getLegalMoves(from).map((m) => m.to);
         if (!legal.includes(to)) {

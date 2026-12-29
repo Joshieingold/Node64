@@ -117,17 +117,17 @@ export default class ChessData {
 
     movePiece(from, to, promotion) {
         const piece = this.getPiece(from);
-        if (!piece) return;
+        if (!piece) return null;
         const legal = this.getLegalMoves(from).map((m) => m.to);
         if (!legal.includes(to)) {
             this.clearSelection();
             this._emit();
-            return;
+            return null;
         }
         const move = { from, to };
         if (promotion) move.promotion = promotion;
         const result = this.game.move(move);
-        if (!result) return;
+        if (!result) return null;
         let child = this.currentNode.children.find(
             (c) =>
                 c.move.from === result.from &&
@@ -144,6 +144,7 @@ export default class ChessData {
         this.lastMove = result;
         this.clearSelection();
         this._emit();
+        return result;
     }
 
     undo() {

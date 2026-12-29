@@ -2,7 +2,9 @@ import "./PieceLayer.css";
 import { transformXY, squareToXY } from "../LayerFunctions";
 import { getPieceSrc } from "../../boardPreferences";
 
-export default function PieceLayer({ squares, drag, flipped, pieceSet }) {
+export default function PieceLayer({ squares, drag, flipped, pieceSet, blindfold }) {
+    if (blindfold) return <div className="piece-layer" />;
+
     const pieces = [];
     const hiding =
         drag && drag.isDraggablePiece && drag.moved

@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import "./TrainingPage.css";
 import ChessBoardView from "../../Components/ChessBoard/ChessBoard";
 import { Commands } from "../../Workbench/Commands";
@@ -38,9 +38,11 @@ export default function TrainingPage({ view, workbench, dispatch }) {
         lineLength,
         lineMoveIndex,
         hint,
+        typedMoveError,
         autoAdvance,
         shuffleLines,
     } = view.training;
+    const [typedMove, setTypedMove] = useState("");
 
     const isComplete = status === "session-complete";
     const linesProgress =
@@ -89,6 +91,14 @@ export default function TrainingPage({ view, workbench, dispatch }) {
 
     const handleHintArrowChange = (event) => {
         updateTrainingPreferences({ hintArrow: event.target.checked });
+    };
+
+    const handleTypedMoveSubmit = (event) => {
+        event.preventDefault();
+        const move = typedMove.trim();
+        if (!move || !awaitingUser) return;
+        dispatch(Commands.TRAIN_TYPED_MOVE, { move });
+        setTypedMove("");
     };
 
     return (
@@ -140,9 +150,44 @@ export default function TrainingPage({ view, workbench, dispatch }) {
                         <div className="training-board-stage">
                             <ChessBoardView
                                 board={displayBoard}
+                                blindfold={trainingPreferences.blindfold}
                                 {...boardActions}
                             />
                         </div>
+                    </div>
+                )}
+                {trainingPreferences.typingMoves && !isComplete && (
+                    <form
+                        className="training-typed-move"
+                        onSubmit={handleTypedMoveSubmit}
+                    >
+                        <input
+                            type="text"
+                            aria-label="Type a move"
+                            value={typedMove}
+                            onChange={(event) =>
+                                setTypedMove(event.target.value)
+                            }
+                            placeholder={
+                                awaitingUser
+                                    ? "Type move (e.g. Nf3 or g1f3)"
+                                    : "Wait for your turn"
+                            }
+                            disabled={!awaitingUser}
+                            autoComplete="off"
+                            spellCheck={false}
+                        />
+                        <button
+                            type="submit"
+                            disabled={!awaitingUser || !typedMove.trim()}
+                        >
+                            Play
+                        </button>
+                    </form>
+                )}
+                {typedMoveError && !isComplete && (
+                    <div className="training-typed-error" role="alert">
+                        {typedMoveError}
                     </div>
                 )}
             </div>
@@ -268,6 +313,36 @@ export default function TrainingPage({ view, workbench, dispatch }) {
                             />
                             <span>Show hint arrow</span>
                         </label>
+                        <label
+                            className="training-toggle"
+                            title="Hide all pieces from the board"
+                        >
+                            <input
+                                type="checkbox"
+                                checked={trainingPreferences.blindfold}
+                                onChange={(event) =>
+                                    updateTrainingPreferences({
+                                        blindfold: event.target.checked,
+                                    })
+                                }
+                            />
+                            <span>Blindfold mode</span>
+                        </label>
+                        <label
+                            className="training-toggle"
+                            title="Enter moves by typing SAN or coordinates instead of moving pieces"
+                        >
+                            <input
+                                type="checkbox"
+                                checked={trainingPreferences.typingMoves}
+                                onChange={(event) =>
+                                    updateTrainingPreferences({
+                                        typingMoves: event.target.checked,
+                                    })
+                                }
+                            />
+                            <span>Type moves</span>
+                        </label>
                     </div>
                     <div className="training-button-row">
                         <button
@@ -331,9 +406,10 @@ export default function TrainingPage({ view, workbench, dispatch }) {
                 )}
                 <div className="training-help">
                     Play the moves from the loaded PGN or repertoire line on the
-                    board. Opponent moves are played automatically unless
-                    training both sides. Use Hint for the next move and F to
-                    flip the board.
+                    board, or enable Type moves to enter SAN/coordinates.
+                    Opponent moves are played automatically unless training
+                    both sides. Blindfold mode hides the pieces. Use Hint for the
+                    next move and F to flip the board.
                 </div>
             </aside>
         </div>

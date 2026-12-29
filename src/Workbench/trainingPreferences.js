@@ -6,23 +6,22 @@ export const DEFAULT_TRAINING_PREFERENCES = {
     autoAdvance: true,
     shuffleLines: true,
     hintArrow: true,
+    blindfold: false,
+    typingMoves: false,
 };
 
 function normalizePreferences(raw) {
     const input = raw && typeof raw === "object" ? raw : {};
+    const bool = (key) =>
+        typeof input[key] === "boolean"
+            ? input[key]
+            : DEFAULT_TRAINING_PREFERENCES[key];
     return {
-        autoAdvance:
-            typeof input.autoAdvance === "boolean"
-                ? input.autoAdvance
-                : DEFAULT_TRAINING_PREFERENCES.autoAdvance,
-        shuffleLines:
-            typeof input.shuffleLines === "boolean"
-                ? input.shuffleLines
-                : DEFAULT_TRAINING_PREFERENCES.shuffleLines,
-        hintArrow:
-            typeof input.hintArrow === "boolean"
-                ? input.hintArrow
-                : DEFAULT_TRAINING_PREFERENCES.hintArrow,
+        autoAdvance: bool("autoAdvance"),
+        shuffleLines: bool("shuffleLines"),
+        hintArrow: bool("hintArrow"),
+        blindfold: bool("blindfold"),
+        typingMoves: bool("typingMoves"),
     };
 }
 

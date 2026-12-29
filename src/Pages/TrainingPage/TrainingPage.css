@@ -100,6 +100,29 @@
     inset: 0;
 }
 
+.training-typed-move {
+    display: flex;
+    gap: 6px;
+    align-self: stretch;
+    justify-content: center;
+}
+
+.training-typed-move input {
+    flex: 1;
+    max-width: 320px;
+    min-width: 0;
+}
+
+.training-typed-move button {
+    flex-shrink: 0;
+}
+
+.training-typed-error {
+    color: var(--error);
+    font-size: 12px;
+    text-align: center;
+}
+
 .training-complete-screen {
     display: flex;
     flex-direction: column;

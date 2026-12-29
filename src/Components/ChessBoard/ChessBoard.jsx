@@ -48,6 +48,7 @@ export default function ChessBoardView({
     pieceSet,
     lightSquare,
     darkSquare,
+    blindfold = false,
 }) {
     const [drag, setDrag] = useState(null);
     const [arrowDrag, setArrowDrag] = useState(null);
@@ -219,6 +220,7 @@ export default function ChessBoardView({
                     drag={drag}
                     flipped={flipped}
                     pieceSet={activePieceSet}
+                    blindfold={blindfold}
                 />
                 <ArrowLayer
                     arrows={board.arrows}
@@ -232,7 +234,9 @@ export default function ChessBoardView({
                     setDrag={setDrag}
                     onSelectSquare={onSelectSquare}
                 />
-                <DragGhostLayer drag={drag} pieceSet={activePieceSet} />
+                {!blindfold && (
+                    <DragGhostLayer drag={drag} pieceSet={activePieceSet} />
+                )}
             </Frame>
         </div>
     );

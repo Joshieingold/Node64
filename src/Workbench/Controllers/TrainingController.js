@@ -35,6 +35,7 @@ export class TrainingController extends DocumentController {
                 lineLength: trainer.currentLine?.length ?? 0,
                 lineMoveIndex: trainer.lineMoveIndex,
                 hint: trainer.hint ? { ...trainer.hint } : null,
+                typedMoveError: trainer.typedMoveError ?? null,
                 autoAdvance: trainer.autoAdvance,
                 shuffleLines: trainer.shuffle,
             },
@@ -74,6 +75,9 @@ export class TrainingController extends DocumentController {
                 break;
             case Commands.TRAIN_SET_SHUFFLE:
                 this.document.setShuffle(payload.enabled);
+                break;
+            case Commands.TRAIN_TYPED_MOVE:
+                this.document.submitTypedMove(payload.move);
                 break;
             case Commands.FLIP_BOARD:
                 this.flipped = !this.flipped;

@@ -28,5 +28,6 @@ export const Commands = {
     TRAIN_NEXT_LINE: "train/nextLine",
     TRAIN_SET_AUTO_ADVANCE: "train/setAutoAdvance",
     TRAIN_SET_SHUFFLE: "train/setShuffle",
+    TRAIN_TYPED_MOVE: "train/typedMove",
     REQUEST_TRAINING: "document/requestTraining",
 };
