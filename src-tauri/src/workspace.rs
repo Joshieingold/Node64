@@ -272,6 +272,140 @@ pub fn load_database(path: String) -> Result<Vec<PgnGame>, String> {
     Ok(split_database(&text))
 }
 
+fn unique_target_path(dir: &Path, stem: &str, extension: &str) -> PathBuf {
+    let first = dir.join(format!("{}.{}", stem, extension));
+    if !first.exists() {
+        return first;
+    }
+    let mut suffix = 2;
+    loop {
+        let candidate = dir.join(format!("{}-{}.{}", stem, suffix, extension));
+        if !candidate.exists() {
+            return candidate;
+        }
+        suffix += 1;
+    }
+}
+
+/// Concatenate two or more PGN files into a new multi-game PGN. With
+/// `delete_sources` the source files are removed only after the combined file
+/// has been written successfully.
+#[tauri::command]
+pub fn combine_pgn_files(
+    paths: Vec<String>,
+    destination: Option<String>,
+    name: Option<String>,
+    delete_sources: bool,
+) -> Result<String, String> {
+    if paths.len() < 2 {
+        return Err("Select at least two PGN files to combine".into());
+    }
+
+    let mut combined = String::new();
+    for (index, raw_path) in paths.iter().enumerate() {
+        let text = fs::read_to_string(raw_path)
+            .map_err(|e| io_err(&format!("Cannot read {}", raw_path), e))?;
+        if index > 0 {
+            combined.push('\n');
+        }
+        combined.push_str(text.trim_end());
+        combined.push('\n');
+    }
+
+    let dest = match destination.filter(|value| !value.trim().is_empty()) {
+        Some(value) => PathBuf::from(value),
+        None => Path::new(&paths[0])
+            .parent()
+            .map(PathBuf::from)
+            .ok_or("Cannot determine destination directory")?,
+    };
+    ensure_parent_dir(&dest)?;
+
+    let requested_name = name
+        .filter(|value| !value.trim().is_empty())
+        .unwrap_or_else(|| "combined".to_string());
+    let validated = validate_name(&requested_name)?;
+    let stem = if validated.to_ascii_lowercase().ends_with(".pgn") {
+        validated[..validated.len() - 4].to_string()
+    } else {
+        validated
+    };
+    let target = unique_target_path(&dest, &stem, "pgn");
+    fs::write(&target, combined)
+        .map_err(|e| io_err(&format!("Cannot write {}", target.display()), e))?;
+
+    if delete_sources {
+        for raw_path in &paths {
+            let source = Path::new(raw_path);
+            if source != target.as_path() {
+                fs::remove_file(source)
+                    .map_err(|e| io_err(&format!("Cannot delete {}", raw_path), e))?;
+            }
+        }
+    }
+
+    Ok(target.to_string_lossy().to_string())
+}
+
+/// Split a multi-game PGN into one file per game. Returns the new paths. With
+/// `delete_source` the original file is removed after every split file has been
+/// written.
+#[tauri::command]
+pub fn decouple_pgn_file(
+    path: String,
+    destination: Option<String>,
+    delete_source: bool,
+) -> Result<Vec<String>, String> {
+    let source = PathBuf::from(&path);
+    let text = fs::read_to_string(&source)
+        .map_err(|e| io_err(&format!("Cannot read {}", path), e))?;
+    let games = split_database(&text);
+    if games.len() < 2 {
+        return Err("PGN contains fewer than two games; nothing to decouple".into());
+    }
+
+    let dest_dir = match destination.filter(|value| !value.trim().is_empty()) {
+        Some(value) => PathBuf::from(value),
+        None => source
+            .parent()
+            .map(PathBuf::from)
+            .unwrap_or_else(|| PathBuf::from(".")),
+    };
+    ensure_parent_dir(&dest_dir)?;
+
+    let stem = source
+        .file_stem()
+        .and_then(|value| value.to_str())
+        .filter(|value| !value.trim().is_empty())
+        .unwrap_or("game");
+    let mut created: Vec<PathBuf> = Vec::new();
+    for (index, game) in games.iter().enumerate() {
+        let base = format!("{} - {}", stem, index + 1);
+        let target = unique_target_path(&dest_dir, &base, "pgn");
+        let contents = game.headers.to_pgn(&game.movetext);
+        if let Err(err) = fs::write(&target, contents) {
+            for path in &created {
+                let _ = fs::remove_file(path);
+            }
+            return Err(io_err(
+                &format!("Cannot write {}", target.display()),
+                err,
+            ));
+        }
+        created.push(target);
+    }
+
+    if delete_source {
+        fs::remove_file(&source)
+            .map_err(|e| io_err(&format!("Cannot delete {}", path), e))?;
+    }
+
+    Ok(created
+        .into_iter()
+        .map(|path| path.to_string_lossy().to_string())
+        .collect())
+}
+
 #[tauri::command]
 pub fn save_document(payload: SaveDocumentPayload) -> Result<String, String> {
     let contents = match payload.games.as_ref().filter(|games| !games.is_empty()) {
@@ -399,6 +533,93 @@ mod tests {
         assert_eq!(games[0].headers.white_name, "Alice");
         assert_eq!(games[1].headers.white_name, "Carol");
         assert_eq!(games[1].movetext, "1. d4 *");
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn combines_pgn_files_as_copy_then_destructive() {
+        let root = temp_dir("combine");
+        let first = root.join("first.pgn");
+        let second = root.join("second.pgn");
+        fs::write(
+            &first,
+            "[Event \"First\"]\n[White \"Alice\"]\n[Black \"Bob\"]\n[Result \"1-0\"]\n\n1. e4 e5 2. Nf3 *\n",
+        )
+        .unwrap();
+        fs::write(
+            &second,
+            "[Event \"Second\"]\n[White \"Carol\"]\n[Black \"Dave\"]\n[Result \"0-1\"]\n\n1. d4 d5 *\n",
+        )
+        .unwrap();
+
+        let copy = combine_pgn_files(
+            vec![
+                first.to_string_lossy().to_string(),
+                second.to_string_lossy().to_string(),
+            ],
+            Some(root.to_string_lossy().to_string()),
+            Some("combined".into()),
+            false,
+        )
+        .unwrap();
+        assert!(copy.ends_with("combined.pgn"));
+        assert!(first.exists() && second.exists());
+        let games = load_database(copy.clone()).unwrap();
+        assert_eq!(games.len(), 2);
+        assert_eq!(games[0].headers.white_name, "Alice");
+        assert_eq!(games[1].headers.white_name, "Carol");
+
+        let moved = combine_pgn_files(
+            vec![
+                first.to_string_lossy().to_string(),
+                second.to_string_lossy().to_string(),
+            ],
+            Some(root.to_string_lossy().to_string()),
+            Some("combined".into()),
+            true,
+        )
+        .unwrap();
+        assert!(moved.ends_with("combined-2.pgn"));
+        assert!(!first.exists() && !second.exists());
+        assert!(Path::new(&copy).exists());
+        assert_eq!(load_database(moved).unwrap().len(), 2);
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn decouples_multi_game_pgn_as_copy_then_destructive() {
+        let root = temp_dir("decouple");
+        let source = root.join("tournament.pgn");
+        fs::write(
+            &source,
+            "[Event \"Round 1\"]\n[White \"Alice\"]\n[Black \"Bob\"]\n[Result \"1-0\"]\n\n1. e4 *\n\n[Event \"Round 2\"]\n[White \"Carol\"]\n[Black \"Dave\"]\n[Result \"0-1\"]\n\n1. d4 *\n",
+        )
+        .unwrap();
+        let copy_outputs = decouple_pgn_file(
+            source.to_string_lossy().to_string(),
+            None,
+            false,
+        )
+        .unwrap();
+        assert_eq!(copy_outputs.len(), 2);
+        assert!(source.exists());
+        for output in &copy_outputs {
+            assert_eq!(load_database(output.clone()).unwrap().len(), 1);
+        }
+
+        let moved_outputs = decouple_pgn_file(
+            source.to_string_lossy().to_string(),
+            None,
+            true,
+        )
+        .unwrap();
+        assert_eq!(moved_outputs.len(), 2);
+        assert!(!source.exists());
+        assert_eq!(load_database(moved_outputs[0].clone()).unwrap().len(), 1);
+
+        let single = root.join("single.pgn");
+        fs::write(&single, "[Event \"One\"]\n\n1. e4 *\n").unwrap();
+        assert!(decouple_pgn_file(single.to_string_lossy().to_string(), None, false).is_err());
         fs::remove_dir_all(root).unwrap();
     }
 

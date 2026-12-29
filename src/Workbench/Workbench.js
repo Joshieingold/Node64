@@ -1,4 +1,9 @@
-import { backend, baseName, kindFromFileName } from "./Services/backend";
+import {
+    backend,
+    baseName,
+    kindFromFileName,
+    parentDirectory,
+} from "./Services/backend";
 import AnalysisDocument from "../Documents/AnalysisDocument";
 import RepertoireTrainer from "../Documents/RepertoireTrainer";
 import { AnalysisController } from "./Controllers/AnalysisController";
@@ -387,6 +392,72 @@ export class Workbench {
             return renamed;
         } catch (err) {
             await this._handleError("Cannot rename", err);
+            return null;
+        }
+    }
+
+    _closeTabsForPaths(paths) {
+        const targets = new Set(
+            (paths ?? []).map((path) => String(path).replace(/\\/g, "/")),
+        );
+        for (const tab of [...this.tabs]) {
+            const tabPath = String(tab.path ?? "").replace(/\\/g, "/");
+            if (tabPath && targets.has(tabPath)) this.closeTab(tab.id);
+        }
+    }
+
+    async combinePgnFiles(paths, { deleteSources = false } = {}) {
+        const uniquePaths = [
+            ...new Set((paths ?? []).filter(Boolean)),
+        ];
+        if (uniquePaths.length < 2) {
+            this.setStatus(
+                "Select at least two PGN files to combine",
+                true,
+            );
+            return null;
+        }
+        try {
+            const destination = parentDirectory(uniquePaths[0]);
+            const name = `${baseName(uniquePaths[0])}-combined`;
+            const target = await backend.combinePgnFiles(
+                uniquePaths,
+                destination,
+                name,
+                deleteSources,
+            );
+            if (deleteSources) this._closeTabsForPaths(uniquePaths);
+            const message = deleteSources
+                ? `Combined ${uniquePaths.length} PGNs into ${baseName(target)} and removed originals`
+                : `Combined ${uniquePaths.length} PGNs into ${baseName(target)}`;
+            this.log(message);
+            this.setStatus(message);
+            this.refreshExplorer();
+            return target;
+        } catch (err) {
+            await this._handleError("Cannot combine PGN files", err);
+            return null;
+        }
+    }
+
+    async decouplePgnFile(path, { deleteSource = false } = {}) {
+        if (!path) return null;
+        try {
+            const outputs = await backend.decouplePgnFile(
+                path,
+                null,
+                deleteSource,
+            );
+            if (deleteSource) this._closeTabsForPaths([path]);
+            const message = deleteSource
+                ? `Decoupled ${baseName(path)} into ${outputs.length} files and deleted original`
+                : `Decoupled ${baseName(path)} into ${outputs.length} files`;
+            this.log(message);
+            this.setStatus(message);
+            this.refreshExplorer();
+            return outputs;
+        } catch (err) {
+            await this._handleError("Cannot decouple PGN", err);
             return null;
         }
     }

@@ -20,6 +20,19 @@ export const backend = {
     loadDocument: (path) => invoke("load_document", { path }),
     loadDatabase: (path) => invoke("load_database", { path }),
     saveDocument: (payload) => invoke("save_document", { payload }),
+    combinePgnFiles: (paths, destination, name, deleteSources = false) =>
+        invoke("combine_pgn_files", {
+            paths,
+            destination,
+            name,
+            deleteSources,
+        }),
+    decouplePgnFile: (path, destination = null, deleteSource = false) =>
+        invoke("decouple_pgn_file", {
+            path,
+            destination,
+            deleteSource,
+        }),
 };
 
 export function kindFromFileName(fileName) {
