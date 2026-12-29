@@ -70,3 +70,25 @@
 .flip-rank {
     flex-direction: column-reverse;
 }
+.board-resize-handle {
+    position: absolute;
+    right: 4px;
+    bottom: 4px;
+    width: 18px;
+    height: 18px;
+    z-index: 200;
+    cursor: nwse-resize;
+    touch-action: none;
+    opacity: 0.5;
+    background: linear-gradient(
+        135deg,
+        transparent 0 42%,
+        var(--fg-muted) 42% 50%,
+        transparent 50% 60%,
+        var(--fg-muted) 60% 68%,
+        transparent 68%
+    );
+}
+.board-resize-handle:hover {
+    opacity: 1;
+}

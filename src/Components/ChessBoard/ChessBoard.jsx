@@ -8,7 +8,11 @@ import PieceLayer from "./Layers/PieceLayer/PieceLayer";
 import InputLayer from "./Layers/InputLayer/InputLayer";
 import DragGhostLayer from "./Layers/DragGhostLayer/DragGhostLayer";
 import ArrowLayer from "./Layers/ArrowLayer/ArrowLayer";
-import { useBoardPreferences } from "./boardPreferences";
+import {
+    BOARD_SIZE_MAX,
+    BOARD_SIZE_MIN,
+    useBoardPreferences,
+} from "./boardPreferences";
 
 function squareFromPointer(e, rect, isFlipped) {
     let x = Math.floor((e.clientX - rect.left) / (rect.width / 8));
@@ -41,19 +45,68 @@ export default function ChessBoardView({
     onMove = () => {},
     onToggleArrow = () => {},
     onClearArrows = () => {},
-    width = 40,
     pieceSet,
     lightSquare,
     darkSquare,
 }) {
     const [drag, setDrag] = useState(null);
     const [arrowDrag, setArrowDrag] = useState(null);
+    const [availableSize, setAvailableSize] = useState(null);
+    const viewportRef = useRef(null);
     const boardRef = useRef(null);
-    const { preferences } = useBoardPreferences();
+    const { preferences, updatePreferences } = useBoardPreferences();
     const activePieceSet = pieceSet ?? preferences.pieceSet;
     const activeLightSquare = lightSquare ?? preferences.lightSquare;
     const activeDarkSquare = darkSquare ?? preferences.darkSquare;
     const flipped = board.flipped;
+    const fittedSize =
+        availableSize && availableSize > 0
+            ? Math.min(preferences.size, availableSize)
+            : preferences.size;
+
+    useEffect(() => {
+        const viewport = viewportRef.current;
+        if (!viewport) return;
+        const measure = () => {
+            const rect = viewport.getBoundingClientRect();
+            const next = Math.floor(Math.min(rect.width, rect.height));
+            if (next <= 0) return;
+            setAvailableSize((previous) =>
+                previous === next ? previous : next,
+            );
+        };
+        measure();
+        const observer = new ResizeObserver(measure);
+        observer.observe(viewport);
+        return () => observer.disconnect();
+    }, []);
+
+    const handleResizeStart = (event) => {
+        if (event.button !== undefined && event.button !== 0) return;
+        event.preventDefault();
+        event.stopPropagation();
+        const startX = event.clientX;
+        const startY = event.clientY;
+        const startSize = Math.round(fittedSize);
+        const handleMove = (moveEvent) => {
+            const dx = moveEvent.clientX - startX;
+            const dy = moveEvent.clientY - startY;
+            const delta = Math.abs(dx) >= Math.abs(dy) ? dx : dy;
+            const next = Math.min(
+                BOARD_SIZE_MAX,
+                Math.max(BOARD_SIZE_MIN, Math.round(startSize + delta)),
+            );
+            updatePreferences({ size: next });
+        };
+        const handleUp = () => {
+            window.removeEventListener("pointermove", handleMove);
+            window.removeEventListener("pointerup", handleUp);
+            window.removeEventListener("pointercancel", handleUp);
+        };
+        window.addEventListener("pointermove", handleMove);
+        window.addEventListener("pointerup", handleUp);
+        window.addEventListener("pointercancel", handleUp);
+    };
 
     useEffect(() => {
         if (!drag) return;
@@ -149,35 +202,38 @@ export default function ChessBoardView({
     }
 
     return (
-        <Frame
-            isFlipped={flipped}
-            ref={boardRef}
-            width={width}
-            lightSquare={activeLightSquare}
-            darkSquare={activeDarkSquare}
-        >
-            <SquareLayer isFlipped={flipped} />
-            <LastMoveLayer lastMove={board.lastMove} flipped={flipped} />
-            <HighlightLayer board={board} flipped={flipped} />
-            <PieceLayer
-                squares={board.squares}
-                drag={drag}
-                flipped={flipped}
-                pieceSet={activePieceSet}
-            />
-            <ArrowLayer
-                arrows={board.arrows}
-                flipped={flipped}
-                previewArrow={previewArrow}
-            />
-            <InputLayer
-                board={board}
-                flipped={flipped}
-                boardRef={boardRef}
-                setDrag={setDrag}
-                onSelectSquare={onSelectSquare}
-            />
-            <DragGhostLayer drag={drag} pieceSet={activePieceSet} />
-        </Frame>
+        <div className="board-viewport" ref={viewportRef}>
+            <Frame
+                isFlipped={flipped}
+                ref={boardRef}
+                width={fittedSize / 16}
+                lightSquare={activeLightSquare}
+                darkSquare={activeDarkSquare}
+                onResizeStart={handleResizeStart}
+            >
+                <SquareLayer isFlipped={flipped} />
+                <LastMoveLayer lastMove={board.lastMove} flipped={flipped} />
+                <HighlightLayer board={board} flipped={flipped} />
+                <PieceLayer
+                    squares={board.squares}
+                    drag={drag}
+                    flipped={flipped}
+                    pieceSet={activePieceSet}
+                />
+                <ArrowLayer
+                    arrows={board.arrows}
+                    flipped={flipped}
+                    previewArrow={previewArrow}
+                />
+                <InputLayer
+                    board={board}
+                    flipped={flipped}
+                    boardRef={boardRef}
+                    setDrag={setDrag}
+                    onSelectSquare={onSelectSquare}
+                />
+                <DragGhostLayer drag={drag} pieceSet={activePieceSet} />
+            </Frame>
+        </div>
     );
 }

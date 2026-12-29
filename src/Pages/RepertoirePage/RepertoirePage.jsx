@@ -77,7 +77,7 @@ export default function RepertoirePage({ view, workbench, dispatch }) {
     return (
         <div className="repertoire-page">
             <div className="repertoire-board-container">
-                <ChessBoardView board={view.board} {...boardActions} width={32} />
+                <ChessBoardView board={view.board} {...boardActions} />
             </div>
             <div className="tab-panel-container">
                 <TabPanel

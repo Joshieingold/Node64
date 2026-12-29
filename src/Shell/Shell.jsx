@@ -7,6 +7,7 @@ import EditorArea from "./EditorArea";
 import BottomPanel from "./BottomPanel";
 import StatusBar from "./StatusBar";
 import QuickOpen from "./QuickOpen";
+import SettingsModal from "../ReusableComponents/SettingsModal/SettingsModal";
 
 export default function Shell() {
     const state = useWorkbench();
@@ -35,6 +36,10 @@ export default function Shell() {
             {state.quickOpen && (
                 <QuickOpen state={state} workbench={workbench} />
             )}
+            <SettingsModal
+                open={state.settingsOpen}
+                onClose={() => workbench.setSettingsOpen(false)}
+            />
         </div>
     );
 }

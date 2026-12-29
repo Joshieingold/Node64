@@ -14,6 +14,7 @@ export function useWorkbenchShortcuts(workbench) {
 
             if (event.key === "Escape") {
                 if (workbench.quickOpen) workbench.setQuickOpen(false);
+                if (workbench.settingsOpen) workbench.setSettingsOpen(false);
                 return;
             }
             if (isEditing) return;
@@ -41,6 +42,11 @@ export function useWorkbenchShortcuts(workbench) {
             if (mod && key === "j") {
                 event.preventDefault();
                 workbench.togglePanel();
+                return;
+            }
+            if (mod && key === ",") {
+                event.preventDefault();
+                workbench.setSettingsOpen(true);
                 return;
             }
             if (mod && key === "z") {

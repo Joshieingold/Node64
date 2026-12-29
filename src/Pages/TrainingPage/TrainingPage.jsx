@@ -1,16 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo } from "react";
 import "./TrainingPage.css";
 import ChessBoardView from "../../Components/ChessBoard/ChessBoard";
-import {
-    BOARD_COLOR_PRESETS,
-    BOARD_SIZE_MAX,
-    BOARD_SIZE_MIN,
-    BOARD_SIZE_STEP,
-    PIECE_THEMES,
-    findBoardColorPreset,
-    getPieceSrc,
-    useBoardPreferences,
-} from "../../Components/ChessBoard/boardPreferences";
 import { Commands } from "../../Workbench/Commands";
 import { useBoardActions } from "../../Workbench/useBoardActions";
 import { useTrainingPreferences } from "../../Workbench/trainingPreferences";
@@ -30,50 +20,8 @@ const COLOR_LABELS = {
     both: "Both sides",
 };
 
-function TrainingBoard({ board, boardActions, preferredSize }) {
-    const stageRef = useRef(null);
-    const [size, setSize] = useState(preferredSize);
-
-    useEffect(() => {
-        const stage = stageRef.current;
-        if (!stage) return;
-
-        const measure = () => {
-            const rect = stage.getBoundingClientRect();
-            const available = Math.min(rect.width, rect.height);
-            const next =
-                available > 0
-                    ? Math.max(160, Math.min(preferredSize, available))
-                    : preferredSize;
-            setSize((previous) =>
-                Math.abs(previous - next) < 0.5 ? previous : next,
-            );
-        };
-
-        measure();
-        const observer = new ResizeObserver(measure);
-        observer.observe(stage);
-        return () => observer.disconnect();
-    }, [preferredSize]);
-
-    return (
-        <div className="training-board-stage" ref={stageRef}>
-            <ChessBoardView
-                board={board}
-                {...boardActions}
-                width={size / 16}
-            />
-        </div>
-    );
-}
-
-export default function TrainingPage({ view, dispatch }) {
+export default function TrainingPage({ view, workbench, dispatch }) {
     const boardActions = useBoardActions(dispatch);
-    const {
-        preferences: boardPreferences,
-        updatePreferences: updateBoardPreferences,
-        resetPreferences: resetBoardPreferences,
-    } = useBoardPreferences();
     const {
         preferences: trainingPreferences,
         updatePreferences: updateTrainingPreferences,
@@ -114,12 +62,6 @@ export default function TrainingPage({ view, dispatch }) {
         status === "line-complete" && !autoAdvance
             ? "Line complete ✓ — next line when ready"
             : STATUS_LABELS[status] ?? "";
-    const colorPreset = findBoardColorPreset(
-        boardPreferences.lightSquare,
-        boardPreferences.darkSquare,
-    );
-    const colorPresetValue = colorPreset?.id ?? "custom";
-
     const displayBoard = useMemo(() => {
         if (!hint || !awaitingUser || !trainingPreferences.hintArrow) {
             return view.board;
@@ -132,17 +74,6 @@ export default function TrainingPage({ view, dispatch }) {
             arrows: [...arrows, { from: hint.from, to: hint.to, color: "B" }],
         };
     }, [view.board, hint, awaitingUser, trainingPreferences.hintArrow]);
-
-    const handleColorPresetChange = (event) => {
-        const preset = BOARD_COLOR_PRESETS.find(
-            (item) => item.id === event.target.value,
-        );
-        if (!preset) return;
-        updateBoardPreferences({
-            lightSquare: preset.light,
-            darkSquare: preset.dark,
-        });
-    };
 
     const handleAutoAdvanceChange = (event) => {
         const enabled = event.target.checked;
@@ -206,11 +137,12 @@ export default function TrainingPage({ view, dispatch }) {
                     </div>
                 ) : (
                     <div className="training-board-container">
-                        <TrainingBoard
-                            board={displayBoard}
-                            boardActions={boardActions}
-                            preferredSize={boardPreferences.size}
-                        />
+                        <div className="training-board-stage">
+                            <ChessBoardView
+                                board={displayBoard}
+                                {...boardActions}
+                            />
+                        </div>
                     </div>
                 )}
             </div>
@@ -382,122 +314,12 @@ export default function TrainingPage({ view, dispatch }) {
                             Restart session
                         </button>
                     </div>
-                </section>
-
-                <section className="training-panel-section">
-                    <h3>Board Appearance</h3>
-                    <div className="training-setting">
-                        <label htmlFor="training-board-size">
-                            <span>Board size</span>
-                            <span className="training-setting-value">
-                                {boardPreferences.size}px
-                            </span>
-                        </label>
-                        <input
-                            id="training-board-size"
-                            type="range"
-                            min={BOARD_SIZE_MIN}
-                            max={BOARD_SIZE_MAX}
-                            step={BOARD_SIZE_STEP}
-                            value={boardPreferences.size}
-                            title="The board shrinks to fit if the window is too small"
-                            onChange={(e) =>
-                                updateBoardPreferences({
-                                    size: Number(e.target.value),
-                                })
-                            }
-                        />
-                    </div>
-                    <div className="training-color-picker">
-                        <label htmlFor="training-piece-set">Pieces</label>
-                        <div className="training-piece-select">
-                            <img
-                                src={getPieceSrc(
-                                    { color: "w", type: "n" },
-                                    boardPreferences.pieceSet,
-                                )}
-                                alt=""
-                            />
-                            <img
-                                src={getPieceSrc(
-                                    { color: "b", type: "k" },
-                                    boardPreferences.pieceSet,
-                                )}
-                                alt=""
-                            />
-                            <select
-                                id="training-piece-set"
-                                value={boardPreferences.pieceSet}
-                                onChange={(e) =>
-                                    updateBoardPreferences({
-                                        pieceSet: e.target.value,
-                                    })
-                                }
-                            >
-                                {PIECE_THEMES.map((theme) => (
-                                    <option key={theme.id} value={theme.id}>
-                                        {theme.label}
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
-                    </div>
-                    <div className="training-color-picker">
-                        <label htmlFor="training-board-colors">
-                            Board colors
-                        </label>
-                        <select
-                            id="training-board-colors"
-                            value={colorPresetValue}
-                            onChange={handleColorPresetChange}
-                        >
-                            {BOARD_COLOR_PRESETS.map((preset) => (
-                                <option key={preset.id} value={preset.id}>
-                                    {preset.label}
-                                </option>
-                            ))}
-                            <option
-                                value="custom"
-                                disabled={colorPresetValue !== "custom"}
-                            >
-                                Custom
-                            </option>
-                        </select>
-                    </div>
-                    <div className="training-color-inputs">
-                        <label htmlFor="training-light-square">
-                            <span>Light</span>
-                            <input
-                                id="training-light-square"
-                                type="color"
-                                value={boardPreferences.lightSquare}
-                                onChange={(e) =>
-                                    updateBoardPreferences({
-                                        lightSquare: e.target.value,
-                                    })
-                                }
-                            />
-                        </label>
-                        <label htmlFor="training-dark-square">
-                            <span>Dark</span>
-                            <input
-                                id="training-dark-square"
-                                type="color"
-                                value={boardPreferences.darkSquare}
-                                onChange={(e) =>
-                                    updateBoardPreferences({
-                                        darkSquare: e.target.value,
-                                    })
-                                }
-                            />
-                        </label>
-                    </div>
                     <button
                         type="button"
-                        className="training-reset-appearance"
-                        onClick={resetBoardPreferences}
+                        className="training-open-settings"
+                        onClick={() => workbench?.setSettingsOpen(true)}
                     >
-                        Reset appearance
+                        Board appearance & size…
                     </button>
                 </section>
 

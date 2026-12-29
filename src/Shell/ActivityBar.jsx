@@ -40,6 +40,13 @@ export default function ActivityBar({ state, workbench }) {
                 >
                     <Icon name="search" size={22} />
                 </div>
+                <div
+                    className="activity-item"
+                    title="Board Settings (Ctrl+,)"
+                    onClick={() => workbench.setSettingsOpen(true)}
+                >
+                    <Icon name="settings" size={22} />
+                </div>
             </div>
         </div>
     );

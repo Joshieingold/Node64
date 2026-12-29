@@ -33,6 +33,8 @@ export default function TitleBar({ state, workbench, dispatch }) {
                 { label: "Save", shortcut: "Ctrl+S", action: () => workbench.saveActive(), disabled: !state.view?.board },
                 { label: "Save As...", shortcut: "", action: () => workbench.saveAsWithDialog(), disabled: !state.view?.board },
                 { divider: true },
+                { label: "Board Settings...", shortcut: "Ctrl+,", action: () => workbench.setSettingsOpen(true) },
+                { divider: true },
                 {
                     label: "Close Editor",
                     shortcut: "Ctrl+W",

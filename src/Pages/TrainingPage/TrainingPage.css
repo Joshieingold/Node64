@@ -364,6 +364,19 @@
     cursor: default;
 }
 
+.training-open-settings {
+    align-self: flex-start;
+    padding: 5px 10px;
+    font-size: 12px;
+    background: var(--badge-bg);
+    color: var(--fg);
+}
+
+.training-open-settings:hover {
+    background: var(--accent);
+    color: var(--fg-bright);
+}
+
 .training-hint {
     padding: 8px 10px;
     background: rgba(0, 122, 204, 0.12);

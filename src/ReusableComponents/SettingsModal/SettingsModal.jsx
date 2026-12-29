@@ -1,0 +1,170 @@
+import Modal from "../../Components/OptionsBar/Modal";
+import {
+    BOARD_COLOR_PRESETS,
+    BOARD_SIZE_MAX,
+    BOARD_SIZE_MIN,
+    BOARD_SIZE_STEP,
+    PIECE_THEMES,
+    findBoardColorPreset,
+    getPieceSrc,
+    useBoardPreferences,
+} from "../../Components/ChessBoard/boardPreferences";
+import "./SettingsModal.css";
+
+const PIECE_PREVIEWS = [
+    { color: "w", type: "k" },
+    { color: "w", type: "q" },
+    { color: "w", type: "n" },
+    { color: "b", type: "k" },
+    { color: "b", type: "q" },
+    { color: "b", type: "n" },
+];
+
+export default function SettingsModal({ open, onClose }) {
+    const { preferences, updatePreferences, resetPreferences } =
+        useBoardPreferences();
+    const colorPreset = findBoardColorPreset(
+        preferences.lightSquare,
+        preferences.darkSquare,
+    );
+
+    return (
+        <Modal open={open} onClose={onClose} title="Board Settings">
+            <div className="settings-panel">
+                <section className="settings-section">
+                    <h4>Board Size</h4>
+                    <div className="settings-size-row">
+                        <input
+                            id="settings-board-size"
+                            type="range"
+                            min={BOARD_SIZE_MIN}
+                            max={BOARD_SIZE_MAX}
+                            step={BOARD_SIZE_STEP}
+                            value={preferences.size}
+                            onChange={(e) =>
+                                updatePreferences({
+                                    size: Number(e.target.value),
+                                })
+                            }
+                        />
+                        <span className="settings-size-value">
+                            {preferences.size}px
+                        </span>
+                    </div>
+                    <p className="settings-hint">
+                        Drag the bottom-right corner of any board to resize it.
+                        The size is shared across all tabs and remembered
+                        between sessions.
+                    </p>
+                </section>
+
+                <section className="settings-section">
+                    <h4>Pieces</h4>
+                    <div className="settings-piece-row">
+                        <div className="settings-piece-preview">
+                            {PIECE_PREVIEWS.map((piece) => (
+                                <img
+                                    key={`${piece.color}${piece.type}`}
+                                    src={getPieceSrc(
+                                        piece,
+                                        preferences.pieceSet,
+                                    )}
+                                    alt=""
+                                />
+                            ))}
+                        </div>
+                        <select
+                            aria-label="Piece set"
+                            value={preferences.pieceSet}
+                            onChange={(e) =>
+                                updatePreferences({
+                                    pieceSet: e.target.value,
+                                })
+                            }
+                        >
+                            {PIECE_THEMES.map((theme) => (
+                                <option key={theme.id} value={theme.id}>
+                                    {theme.label}
+                                </option>
+                            ))}
+                        </select>
+                    </div>
+                </section>
+
+                <section className="settings-section">
+                    <h4>Board Colors</h4>
+                    <div className="settings-preset-grid">
+                        {BOARD_COLOR_PRESETS.map((preset) => (
+                            <button
+                                key={preset.id}
+                                type="button"
+                                className={`settings-color-preset ${
+                                    colorPreset?.id === preset.id ? "active" : ""
+                                }`}
+                                onClick={() =>
+                                    updatePreferences({
+                                        lightSquare: preset.light,
+                                        darkSquare: preset.dark,
+                                    })
+                                }
+                            >
+                                <span className="settings-swatch">
+                                    <span
+                                        style={{ background: preset.light }}
+                                    />
+                                    <span style={{ background: preset.dark }} />
+                                </span>
+                                <span>{preset.label}</span>
+                            </button>
+                        ))}
+                    </div>
+                    <div className="settings-color-inputs">
+                        <label htmlFor="settings-light-square">
+                            <span>Light square</span>
+                            <input
+                                id="settings-light-square"
+                                type="color"
+                                value={preferences.lightSquare}
+                                onChange={(e) =>
+                                    updatePreferences({
+                                        lightSquare: e.target.value,
+                                    })
+                                }
+                            />
+                        </label>
+                        <label htmlFor="settings-dark-square">
+                            <span>Dark square</span>
+                            <input
+                                id="settings-dark-square"
+                                type="color"
+                                value={preferences.darkSquare}
+                                onChange={(e) =>
+                                    updatePreferences({
+                                        darkSquare: e.target.value,
+                                    })
+                                }
+                            />
+                        </label>
+                    </div>
+                </section>
+
+                <div className="settings-actions">
+                    <button
+                        type="button"
+                        className="settings-reset"
+                        onClick={resetPreferences}
+                    >
+                        Reset to defaults
+                    </button>
+                    <button
+                        type="button"
+                        className="settings-done"
+                        onClick={onClose}
+                    >
+                        Done
+                    </button>
+                </div>
+            </div>
+        </Modal>
+    );
+}

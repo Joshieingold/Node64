@@ -6,6 +6,7 @@ export default function Frame({
     width = 45,
     lightSquare,
     darkSquare,
+    onResizeStart,
 }) {
     const FILES = "ABCDEFGH";
     const RANKS = "87654321";
@@ -40,6 +41,14 @@ export default function Frame({
                     </div>
                 ))}
             </div>
+            {onResizeStart && (
+                <div
+                    className="board-resize-handle"
+                    title="Drag to resize board"
+                    onPointerDown={onResizeStart}
+                    onContextMenu={(e) => e.preventDefault()}
+                />
+            )}
         </div>
     );
 }

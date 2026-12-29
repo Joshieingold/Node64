@@ -33,7 +33,11 @@ export default function EditorArea({ state, workbench, dispatch }) {
                 );
             case "training":
                 return (
-                    <TrainingPage view={active} dispatch={dispatch} />
+                    <TrainingPage
+                        view={active}
+                        workbench={workbench}
+                        dispatch={dispatch}
+                    />
                 );
             default:
                 return null;

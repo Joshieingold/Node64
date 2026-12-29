@@ -25,6 +25,7 @@ export class Workbench {
         this.workspaceRoot = "";
         this.explorerRevision = 0;
         this.quickOpen = false;
+        this.settingsOpen = false;
         this.logs = [];
         this.listeners = new Set();
         this.controllerUnsubscribes = new Map();
@@ -60,6 +61,7 @@ export class Workbench {
             workspaceRoot: this.workspaceRoot,
             explorerRevision: this.explorerRevision,
             quickOpen: this.quickOpen,
+            settingsOpen: this.settingsOpen,
             view: active ? active.getView() : null,
         };
     }
@@ -309,6 +311,12 @@ export class Workbench {
 
     setQuickOpen(open) {
         this.quickOpen = open;
+        this._notify();
+    }
+
+    setSettingsOpen(open) {
+        if (this.settingsOpen === open) return;
+        this.settingsOpen = open;
         this._notify();
     }
 
