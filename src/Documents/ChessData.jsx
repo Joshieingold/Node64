@@ -115,7 +115,7 @@ export default class ChessData {
         this.rebuildBoard();
     }
 
-    movePiece(from, to) {
+    movePiece(from, to, promotion) {
         const piece = this.getPiece(from);
         if (!piece) return;
         const legal = this.getLegalMoves(from).map((m) => m.to);
@@ -124,7 +124,9 @@ export default class ChessData {
             this._emit();
             return;
         }
-        const result = this.game.move({ from, to });
+        const move = { from, to };
+        if (promotion) move.promotion = promotion;
+        const result = this.game.move(move);
         if (!result) return;
         let child = this.currentNode.children.find(
             (c) =>

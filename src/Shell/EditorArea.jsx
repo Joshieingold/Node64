@@ -1,6 +1,7 @@
 import AnalysisPage from "../Pages/AnalysisPage/AnalysisPage";
 import RepertoirePage from "../Pages/RepertoirePage/RepertoirePage";
 import TrainingPage from "../Pages/TrainingPage/TrainingPage";
+import { Commands } from "../Workbench/Commands";
 import Icon from "./Icons";
 
 function tabIcon(type) {
@@ -70,7 +71,25 @@ export default function EditorArea({ state, workbench, dispatch }) {
                     ))}
                 </div>
                 <div className="editor-tabs-actions">
-                    {active?.board && (
+                    {active?.board && active.type !== "training" && (
+                        <div
+                            className="editor-action"
+                            title="Train this document"
+                            onClick={() =>
+                                dispatch(Commands.REQUEST_TRAINING, {
+                                    userColor:
+                                        active.type === "repertoire"
+                                            ? active.colorChoice ?? "w"
+                                            : active.board?.orientation === "b"
+                                              ? "b"
+                                              : "w",
+                                })
+                            }
+                        >
+                            <Icon name="terminal" size={15} />
+                        </div>
+                    )}
+                    {active?.board && active.type !== "training" && (
                         <div
                             className="editor-action"
                             title="Save (Ctrl+S)"
@@ -118,6 +137,9 @@ function EmptyEditor({ workbench }) {
                 </button>
                 <button onClick={() => workbench.openWithDialog()}>
                     Open File...
+                </button>
+                <button onClick={() => workbench.startTrainingFromDialog()}>
+                    Train from File...
                 </button>
                 <button onClick={() => workbench.setQuickOpen(true)}>
                     Quick Open (Ctrl+P)

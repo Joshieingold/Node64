@@ -5,7 +5,8 @@ import { DocumentController } from "./DocumentController";
 export class TrainingController extends DocumentController {
     constructor(options) {
         super({ ...options, type: "training", title: options.title ?? "Training" });
-        this.colorChoice = this.document.userColor;
+        this.colorChoice = this.document.userColor ?? "w";
+        this.flipped = this.colorChoice === "b";
     }
 
     getView() {
@@ -17,7 +18,7 @@ export class TrainingController extends DocumentController {
             path: "",
             dirty: false,
             board: createBoardView(trainer, {
-                orientation: this.colorChoice,
+                orientation: this.colorChoice === "b" ? "b" : "w",
                 flipped: this.flipped,
             }),
             training: {
@@ -25,19 +26,43 @@ export class TrainingController extends DocumentController {
                 stats: { ...trainer.stats },
                 userColor: trainer.userColor,
                 colorChoice: this.colorChoice,
+                sourceTitle: trainer.sourceTitle ?? "",
+                currentLineNumber: Math.min(
+                    trainer.currentLineIndex + 1,
+                    trainer.stats.totalLines,
+                ),
+                totalLines: trainer.stats.totalLines,
+                lineLength: trainer.currentLine?.length ?? 0,
+                lineMoveIndex: trainer.lineMoveIndex,
+                hint: trainer.hint ? { ...trainer.hint } : null,
             },
         };
     }
 
     dispatch(type, payload = {}) {
         switch (type) {
-            case Commands.TRAIN_SET_COLOR:
-                this.colorChoice = payload.color === "b" ? "b" : "w";
-                this.emit();
+            case Commands.TRAIN_SET_COLOR: {
+                const color = ["w", "b", "both"].includes(payload.color)
+                    ? payload.color
+                    : "w";
+                this.colorChoice = color;
+                this.flipped = color === "b";
+                this.document.userColor = color;
+                this.document.startSession();
                 break;
+            }
             case Commands.TRAIN_RESTART:
                 this.document.userColor = this.colorChoice;
                 this.document.startSession();
+                break;
+            case Commands.TRAIN_RESTART_LINE:
+                this.document.restartLine();
+                break;
+            case Commands.TRAIN_HINT:
+                this.document.requestHint();
+                break;
+            case Commands.TRAIN_SKIP_LINE:
+                this.document.skipLine();
                 break;
             case Commands.FLIP_BOARD:
                 this.flipped = !this.flipped;

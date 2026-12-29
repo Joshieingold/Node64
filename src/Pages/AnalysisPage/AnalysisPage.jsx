@@ -29,6 +29,13 @@ export default function AnalysisPage({ view, workbench, dispatch }) {
                     onPromoteVariation={(nodeId) =>
                         dispatch(Commands.NOTATION_PROMOTE_VARIATION, { nodeId })
                     }
+                    onTrainFromNode={(nodeId) =>
+                        dispatch(Commands.REQUEST_TRAINING, {
+                            startNodeId: nodeId,
+                            userColor:
+                                view.board?.orientation === "b" ? "b" : "w",
+                        })
+                    }
                 />
             ),
         },
@@ -64,7 +71,26 @@ export default function AnalysisPage({ view, workbench, dispatch }) {
                         <TabPanel
                             tabs={tabs}
                             extraControls={
-                                <SaveButton view={view} workbench={workbench} />
+                                <>
+                                    <div
+                                        className="option"
+                                        onClick={() =>
+                                            dispatch(Commands.REQUEST_TRAINING, {
+                                                userColor:
+                                                    view.board?.orientation ===
+                                                    "b"
+                                                        ? "b"
+                                                        : "w",
+                                            })
+                                        }
+                                    >
+                                        Train
+                                    </div>
+                                    <SaveButton
+                                        view={view}
+                                        workbench={workbench}
+                                    />
+                                </>
                             }
                         />
                     </div>

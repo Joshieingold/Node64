@@ -50,7 +50,7 @@ export class Workbench {
                 type: c.type,
                 title: c.title,
                 path: c.path,
-                dirty: c.dirty,
+                dirty: c.type === "training" ? false : c.dirty,
             })),
             activeTabId: this.activeTabId,
             sidebar: { ...this.sidebar },
@@ -190,7 +190,13 @@ export class Workbench {
 
     async saveTab(id, options = {}) {
         const controller = this.tabs.find((tab) => tab.id === id);
-        if (!controller || typeof controller.save !== "function") return null;
+        if (
+            !controller ||
+            controller.type === "training" ||
+            typeof controller.save !== "function"
+        ) {
+            return null;
+        }
         try {
             const saved = await controller.save(options);
             this.setStatus(`Saved ${saved}`);
@@ -220,13 +226,15 @@ export class Workbench {
 
     startTraining({ source, userColor = "w", startNodeId = null } = {}) {
         const parent = source ?? this._activeController();
-        if (!parent) return null;
+        if (!parent || parent.type === "training") return null;
+        const color = ["w", "b", "both"].includes(userColor) ? userColor : "w";
         const startNode = startNodeId
             ? findNode(parent.document.root, startNodeId)
             : parent.document.root;
         const trainer = new RepertoireTrainer(parent.document.root, {
-            userColor,
+            userColor: color,
             startNode: startNode ?? parent.document.root,
+            sourceTitle: parent.title,
         });
         trainer.startSession();
         const controller = new TrainingController({
@@ -234,8 +242,32 @@ export class Workbench {
             title: `Train: ${parent.title}`,
             document: trainer,
         });
-        this.log(`Started training ${parent.title} (${userColor === "w" ? "White" : "Black"})`);
+        const colorLabel =
+            color === "both" ? "Both sides" : color === "w" ? "White" : "Black";
+        this.log(`Started training ${parent.title} (${colorLabel})`);
         return this._addTab(controller);
+    }
+
+    async startTrainingFromDialog() {
+        try {
+            const { open } = await import("@tauri-apps/plugin-dialog");
+            const selection = await open({
+                multiple: false,
+                filters: [
+                    {
+                        name: "Chess Documents",
+                        extensions: ["pgn", "rpgn", "dbpgn"],
+                    },
+                ],
+            });
+            if (!selection) return null;
+            const parent = await this.openFile(selection);
+            if (!parent) return null;
+            return this.startTraining({ source: parent, userColor: "w" });
+        } catch (err) {
+            await this._handleError("Cannot start training", err);
+            return null;
+        }
     }
 
     // -- Layout -----------------------------------------------------------

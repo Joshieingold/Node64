@@ -3,7 +3,12 @@ import StandardDocument from "./StandardDocument";
 export default class RepertoireTrainer extends StandardDocument {
     constructor(
         repertoireRoot,
-        { userColor = "w", startNode = null, onChange = null } = {},
+        {
+            userColor = "w",
+            startNode = null,
+            onChange = null,
+            sourceTitle = "",
+        } = {},
     ) {
         super();
         if (onChange) this.listeners.add(onChange);
@@ -11,11 +16,15 @@ export default class RepertoireTrainer extends StandardDocument {
         this.repertoireRoot = repertoireRoot;
         this.trainStartNode = startNode ?? repertoireRoot;
         this.userColor = userColor;
+        this.sourceTitle = sourceTitle;
 
         this.status = "idle";
+        this.hint = null;
         this.stats = {
             correct: 0,
             incorrect: 0,
+            hints: 0,
+            skipped: 0,
             linesCompleted: 0,
             totalLines: 0,
         };
@@ -31,16 +40,23 @@ export default class RepertoireTrainer extends StandardDocument {
     }
 
     startSession() {
+        clearTimeout(this._advanceTimer);
+        clearTimeout(this._wrongMoveTimer);
         this.lines = [];
         this._collectLines(this.trainStartNode, []);
         this.stats = {
             correct: 0,
             incorrect: 0,
+            hints: 0,
+            skipped: 0,
             linesCompleted: 0,
             totalLines: this.lines.length,
         };
         this._shuffle(this.lines);
         this.currentLineIndex = 0;
+        this.currentLine = null;
+        this.hint = null;
+        this.status = "idle";
         this._startLine();
     }
 
@@ -65,8 +81,10 @@ export default class RepertoireTrainer extends StandardDocument {
     _startLine() {
         clearTimeout(this._advanceTimer);
         clearTimeout(this._wrongMoveTimer);
+        this.hint = null;
 
         if (this.currentLineIndex >= this.lines.length) {
+            this.currentLine = null;
             this.status = "session-complete";
             this.notify();
             return;
@@ -98,22 +116,26 @@ export default class RepertoireTrainer extends StandardDocument {
     }
 
     _playAnswerMove(node) {
-        const { from, to } = node.move;
-        this.chessData.movePiece(from, to);
+        const { from, to, promotion } = node.move;
+        this.chessData.movePiece(from, to, promotion);
     }
+
+    isUserTurn() {
+        if (this.userColor === "both") return true;
+        return this.chessData.game.turn() === this.userColor;
+    }
+
     _maybePlayOpponentMove() {
+        if (!this.currentLine || this.lineMoveIndex >= this.currentLine.length) {
+            this._completeLine();
+            return;
+        }
+        if (this.isUserTurn()) {
+            this.status = "awaiting-user";
+            this.notify();
+            return;
+        }
         const nextAnswer = this.currentLine[this.lineMoveIndex];
-        if (!nextAnswer) {
-            this.status = "awaiting-user";
-            this.notify();
-            return;
-        }
-        const isUserTurn = this.chessData.game.turn() === this.userColor;
-        if (isUserTurn) {
-            this.status = "awaiting-user";
-            this.notify();
-            return;
-        }
         this._playAnswerMove(nextAnswer);
         this.answerNode = nextAnswer;
         this.lineMoveIndex++;
@@ -129,6 +151,7 @@ export default class RepertoireTrainer extends StandardDocument {
     _completeLine() {
         this.stats.linesCompleted++;
         this.status = "line-complete";
+        this.hint = null;
         this.notify();
         clearTimeout(this._advanceTimer);
         this._advanceTimer = setTimeout(() => {
@@ -137,9 +160,55 @@ export default class RepertoireTrainer extends StandardDocument {
         }, 1200);
     }
 
+    requestHint() {
+        if (this.status !== "awaiting-user" || !this.currentLine) return;
+        const expected = this.currentLine[this.lineMoveIndex];
+        if (!expected) return;
+        if (!this.hint) this.stats.hints++;
+        this.hint = {
+            san: expected.move.san,
+            from: expected.move.from,
+            to: expected.move.to,
+        };
+        this.notify();
+    }
+
+    skipLine() {
+        if (this.status === "session-complete" || !this.currentLine) return;
+        clearTimeout(this._advanceTimer);
+        clearTimeout(this._wrongMoveTimer);
+        this.hint = null;
+        this.stats.skipped++;
+        this.currentLineIndex++;
+        this._startLine();
+    }
+
+    restartLine() {
+        if (!this.currentLine) return;
+        clearTimeout(this._advanceTimer);
+        clearTimeout(this._wrongMoveTimer);
+        this.hint = null;
+        this._startLine();
+    }
+
+    selectSquare(square) {
+        if (this.status !== "awaiting-user" || !this.isUserTurn()) return;
+        const piece = this.chessData.getPiece(square);
+        if (!piece) return;
+        if (piece.color !== this.chessData.game.turn()) return;
+        if (this.userColor !== "both" && piece.color !== this.userColor) return;
+        this.chessData.selectSquare(square);
+    }
+
     movePiece(from, to) {
         if (this.status !== "awaiting-user") return;
-        if (this.chessData.game.turn() !== this.userColor) return;
+        if (!this.isUserTurn()) return;
+        if (
+            this.userColor !== "both" &&
+            this.chessData.game.turn() !== this.userColor
+        ) {
+            return;
+        }
 
         const legal = this.chessData.getLegalMoves(from).map((m) => m.to);
         if (!legal.includes(to)) {
@@ -160,12 +229,15 @@ export default class RepertoireTrainer extends StandardDocument {
 
             clearTimeout(this._wrongMoveTimer);
             this._wrongMoveTimer = setTimeout(() => {
-                this.status = "awaiting-user";
-                this.notify();
+                if (this.status === "wrong-move") {
+                    this.status = "awaiting-user";
+                    this.notify();
+                }
             }, 600);
             return;
         }
 
+        this.hint = null;
         this._playAnswerMove(expected);
         this.answerNode = expected;
         this.lineMoveIndex++;
@@ -181,11 +253,19 @@ export default class RepertoireTrainer extends StandardDocument {
     }
 
     handleSquareClick(square) {
-        if (this.chessData.selectedSquare) {
-            this.movePiece(this.chessData.selectedSquare, square);
-        } else {
-            this.chessData.selectSquare(square);
+        if (this.status !== "awaiting-user") return;
+        const selected = this.chessData.selectedSquare;
+        if (!selected) {
+            this.selectSquare(square);
+            return;
         }
+        if (selected === square) return;
+        const piece = this.chessData.getPiece(square);
+        if (piece && piece.color === this.chessData.game.turn()) {
+            this.selectSquare(square);
+            return;
+        }
+        this.movePiece(selected, square);
     }
 
     dispose() {

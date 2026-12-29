@@ -19,5 +19,8 @@ export const Commands = {
     UPDATE_HEADERS: "document/updateHeaders",
     TRAIN_SET_COLOR: "train/setColor",
     TRAIN_RESTART: "train/restart",
+    TRAIN_RESTART_LINE: "train/restartLine",
+    TRAIN_HINT: "train/hint",
+    TRAIN_SKIP_LINE: "train/skipLine",
     REQUEST_TRAINING: "document/requestTraining",
 };

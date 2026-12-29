@@ -147,6 +147,28 @@ export default function Explorer({ workbench, revision = 0, searchQuery = "" }) 
 
     const contextItems = contextMenu
         ? [
+              ...(!contextMenu.item.isDirectory &&
+              ["pgn", "rpgn", "dbpgn"].includes(
+                  (contextMenu.item.name.split(".").pop() || "").toLowerCase(),
+              )
+                  ? [
+                        {
+                            label: "Train",
+                            onClick: async () => {
+                                const controller = await workbench.openFile(
+                                    contextMenu.item.path,
+                                );
+                                if (controller) {
+                                    workbench.startTraining({
+                                        source: controller,
+                                        userColor: "w",
+                                    });
+                                }
+                            },
+                        },
+                        { divider: true },
+                    ]
+                  : []),
               {
                   label: "New File...",
                   onClick: () =>

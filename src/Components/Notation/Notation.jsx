@@ -7,6 +7,7 @@ export default function Notation({
     onSelectNode,
     onDeleteVariation,
     onPromoteVariation,
+    onTrainFromNode,
 }) {
     const [contextMenu, setContextMenu] = useState(null);
 
@@ -24,6 +25,16 @@ export default function Notation({
                     y={contextMenu.y}
                     onClose={closeContextMenu}
                     items={[
+                        ...(onTrainFromNode
+                            ? [
+                                  {
+                                      label: "Train from here",
+                                      onClick: () =>
+                                          onTrainFromNode(contextMenu.nodeId),
+                                  },
+                                  { divider: true },
+                              ]
+                            : []),
                         {
                             label: "Delete from here",
                             onClick: () => onDeleteVariation(contextMenu.nodeId),
