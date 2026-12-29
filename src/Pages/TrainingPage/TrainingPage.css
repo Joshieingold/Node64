@@ -86,6 +86,7 @@
 }
 
 .training-board-stage {
+    position: relative;
     flex: 1;
     min-width: 0;
     min-height: 0;
@@ -94,8 +95,9 @@
     justify-content: center;
 }
 
-.training-board-stage .frame {
-    flex: 0 0 auto;
+.training-board-stage > .board-viewport {
+    position: absolute;
+    inset: 0;
 }
 
 .training-complete-screen {

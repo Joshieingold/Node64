@@ -15,6 +15,7 @@
     width: 100%;
 }
 .board-wrapper {
+    position: relative;
     display: flex;
     justify-content: center;
     align-items: center;
@@ -22,6 +23,10 @@
     min-height: 0;
     min-width: 0;
     width: 100%;
+}
+.board-wrapper > .board-viewport {
+    position: absolute;
+    inset: 0;
 }
 .right-content-container {
     height: 100%;
