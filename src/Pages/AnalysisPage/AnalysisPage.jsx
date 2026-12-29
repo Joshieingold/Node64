@@ -8,6 +8,7 @@ import SFToggle from "../../Components/StockFish/SFToggle.jsx";
 import PlayerShowcase from "../../Components/PlayerShowcase/PlayerShowcase.jsx";
 import MaterialDock from "../../Components/MaterialDock/MaterialDock.jsx";
 import PlayerStats from "../../Components/PlayerStats/PlayerStats.jsx";
+import OpeningExplorer from "../../Components/OpeningExplorer/OpeningExplorer.jsx";
 import { Commands } from "../../Workbench/Commands";
 import { useBoardActions } from "../../Workbench/useBoardActions";
 
@@ -46,6 +47,17 @@ export default function AnalysisPage({ view, workbench, dispatch }) {
                                 view.board?.orientation === "b" ? "b" : "w",
                         })
                     }
+                />
+            ),
+        },
+        {
+            key: "OpeningExplorer",
+            label: "Explorer",
+            content: (
+                <OpeningExplorer
+                    fen={view.fen}
+                    workbench={workbench}
+                    dispatch={dispatch}
                 />
             ),
         },

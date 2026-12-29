@@ -68,6 +68,7 @@ export class DocumentController {
             title: this.title,
             path: this.path,
             dirty: this.dirty,
+            fen: doc._getCurrentFen?.() ?? doc.game.fen(),
             board: createBoardView(doc, {
                 orientation: doc.Orientation ?? "w",
                 flipped: this.flipped,
@@ -109,7 +110,7 @@ export class DocumentController {
                 break;
             }
             case Commands.MOVE_PIECE:
-                doc.movePiece(payload.from, payload.to);
+                doc.movePiece(payload.from, payload.to, payload.promotion);
                 break;
             case Commands.FLIP_BOARD:
                 this.flipped = !this.flipped;

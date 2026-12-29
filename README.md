@@ -10,6 +10,7 @@ Node64 is an open-source, offline-first chess database and analysis desktop app 
 - **Multiple workspace tabs** for working with several games and openings side by side
 - **PGN support** including multi-game PGN files with per-game navigation
 - **Player statistics** with win/loss records, openings played, head-to-head results, and clickable game lists; add other analysis PGN files to the current stats view
+- **Persistent chess databases** with SQLite-backed game storage, PGN import, and a Lichess-style opening explorer in analysis and repertoire views showing position presence, next-move statistics, and clickable source games
 - **Customizable boards** with resizable board size, piece themes, color presets, and custom square colors
 - **Stockfish integration** for engine analysis
 - **Workspace explorer** for managing files and folders inside your Node64 workspace, with drag-and-drop moving and copy or destructive combine and decouple actions for PGN files
@@ -52,8 +53,8 @@ npm run tauri build  # build the desktop application
 ### Tests
 
 ```bash
-cd src-tauri
-cargo test
+cargo test --manifest-path src-tauri/Cargo.toml
+cargo test --manifest-path node64-db/Cargo.toml
 ```
 
 ## Workspace
@@ -109,6 +110,9 @@ src/
 src-tauri/
   src/pgn.rs       PGN parsing and serialization
   src/workspace.rs Filesystem and document commands
+  src/database.rs  Tauri wrappers for the database crate commands
+node64-db/
+  src/             SQLite database schema, PGN import, search, and explorer
 public/
   pieces/          Piece SVG themes
 ```

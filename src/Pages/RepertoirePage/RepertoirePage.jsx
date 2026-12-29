@@ -6,6 +6,7 @@ import { SaveButton } from "../../ReusableComponents/SaveButton";
 import TabPanel from "../../ReusableComponents/TabPanel/TabPanel";
 import ChessBoardView from "../../Components/ChessBoard/ChessBoard";
 import MaterialDock from "../../Components/MaterialDock/MaterialDock";
+import OpeningExplorer from "../../Components/OpeningExplorer/OpeningExplorer";
 import { Commands } from "../../Workbench/Commands";
 import { useBoardActions } from "../../Workbench/useBoardActions";
 
@@ -34,6 +35,17 @@ export default function RepertoirePage({ view, workbench, dispatch }) {
                             userColor: view.colorChoice ?? "w",
                         })
                     }
+                />
+            ),
+        },
+        {
+            key: "OpeningExplorer",
+            label: "Explorer",
+            content: (
+                <OpeningExplorer
+                    fen={view.fen}
+                    workbench={workbench}
+                    dispatch={dispatch}
                 />
             ),
         },
