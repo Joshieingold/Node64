@@ -158,12 +158,29 @@ fn default_workspace_root() -> Result<PathBuf, String> {
     Ok(PathBuf::from(home).join("Documents").join("Node64"))
 }
 
+pub fn default_databases_dir(workspace_root: &Path) -> PathBuf {
+    workspace_root.join(".node64").join("databases")
+}
+
 #[tauri::command]
 pub fn get_workspace_root() -> Result<String, String> {
     let root = default_workspace_root()?;
     fs::create_dir_all(&root)
         .map_err(|e| io_err(&format!("Cannot create workspace {}", root.display()), e))?;
     Ok(root.to_string_lossy().to_string())
+}
+
+#[tauri::command]
+pub fn get_databases_dir() -> Result<String, String> {
+    let root = default_workspace_root()?;
+    let dir = default_databases_dir(&root);
+    fs::create_dir_all(&dir).map_err(|e| {
+        io_err(
+            &format!("Cannot create database directory {}", dir.display()),
+            e,
+        )
+    })?;
+    Ok(dir.to_string_lossy().to_string())
 }
 
 #[tauri::command]
@@ -511,6 +528,16 @@ mod tests {
         assert!(validate_name("a/b").is_err());
         assert!(validate_name(".hidden").is_err());
         assert!(validate_name("  ").is_err());
+    }
+
+    #[test]
+    fn databases_dir_is_hidden_under_workspace() {
+        let root = temp_dir("databases-dir");
+        assert_eq!(
+            default_databases_dir(&root),
+            root.join(".node64").join("databases")
+        );
+        fs::remove_dir_all(root).unwrap();
     }
 
     #[test]
