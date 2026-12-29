@@ -272,6 +272,61 @@ pub fn load_database(path: String) -> Result<Vec<PgnGame>, String> {
     Ok(split_database(&text))
 }
 
+fn sanitize_file_component(value: &str) -> Option<String> {
+    let cleaned: String = value
+        .trim()
+        .chars()
+        .map(|c| {
+            if c.is_control() || matches!(c, '/' | '\\' | ':' | '<' | '>' | '"' | '|' | '?' | '*') {
+                ' '
+            } else {
+                c
+            }
+        })
+        .collect();
+    let collapsed = cleaned.split_whitespace().collect::<Vec<_>>().join(" ");
+    let mut trimmed = collapsed
+        .trim_matches(|c: char| c == '.' || c == ' ')
+        .to_string();
+    if trimmed.chars().count() > 80 {
+        trimmed = trimmed.chars().take(80).collect::<String>();
+        trimmed = trimmed
+            .trim_end_matches(|c: char| c == '.' || c == ' ')
+            .to_string();
+    }
+    if trimmed.is_empty() || trimmed == "-" {
+        None
+    } else {
+        Some(trimmed)
+    }
+}
+
+fn player_name_component(raw: &str) -> Option<String> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty()
+        || trimmed == "?"
+        || trimmed == "-"
+        || trimmed.eq_ignore_ascii_case("unknown")
+    {
+        None
+    } else {
+        sanitize_file_component(trimmed)
+    }
+}
+
+fn decoupled_game_stem(stem: &str, game: &PgnGame, index: usize) -> String {
+    let source = sanitize_file_component(stem).unwrap_or_else(|| "game".to_string());
+    let white = player_name_component(&game.headers.white_name);
+    let black = player_name_component(&game.headers.black_name);
+    let pairing = match (white, black) {
+        (Some(white), Some(black)) => format!("{} vs {}", white, black),
+        (Some(white), None) => format!("{} vs Unknown", white),
+        (None, Some(black)) => format!("Unknown vs {}", black),
+        (None, None) => format!("Game {}", index + 1),
+    };
+    format!("{} - {}", source, pairing)
+}
+
 fn unique_target_path(dir: &Path, stem: &str, extension: &str) -> PathBuf {
     let first = dir.join(format!("{}.{}", stem, extension));
     if !first.exists() {
@@ -380,7 +435,7 @@ pub fn decouple_pgn_file(
         .unwrap_or("game");
     let mut created: Vec<PathBuf> = Vec::new();
     for (index, game) in games.iter().enumerate() {
-        let base = format!("{} - {}", stem, index + 1);
+        let base = decoupled_game_stem(stem, game, index);
         let target = unique_target_path(&dest_dir, &base, "pgn");
         let contents = game.headers.to_pgn(&game.movetext);
         if let Err(err) = fs::write(&target, contents) {
@@ -594,6 +649,8 @@ mod tests {
         let copy_outputs =
             decouple_pgn_file(source.to_string_lossy().to_string(), None, false).unwrap();
         assert_eq!(copy_outputs.len(), 2);
+        assert!(copy_outputs[0].ends_with("tournament - Alice vs Bob.pgn"));
+        assert!(copy_outputs[1].ends_with("tournament - Carol vs Dave.pgn"));
         assert!(source.exists());
         for output in &copy_outputs {
             assert_eq!(load_database(output.clone()).unwrap().len(), 1);
@@ -608,6 +665,22 @@ mod tests {
         let single = root.join("single.pgn");
         fs::write(&single, "[Event \"One\"]\n\n1. e4 *\n").unwrap();
         assert!(decouple_pgn_file(single.to_string_lossy().to_string(), None, false).is_err());
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn decoupled_names_are_sanitized_and_have_fallbacks() {
+        let root = temp_dir("decouple-names");
+        let source = root.join("games.pgn");
+        fs::write(
+            &source,
+            "[Event \"Round 1\"]\n[White \"Alice / Bob\"]\n[Black \"Carol: Dave\"]\n\n1. e4 *\n\n[Event \"Round 2\"]\n[White \"?\"]\n[Black \"?\"]\n\n1. d4 *\n",
+        )
+        .unwrap();
+        let outputs = decouple_pgn_file(source.to_string_lossy().to_string(), None, false).unwrap();
+        assert_eq!(outputs.len(), 2);
+        assert!(outputs[0].ends_with("games - Alice Bob vs Carol Dave.pgn"));
+        assert!(outputs[1].ends_with("games - Game 2.pgn"));
         fs::remove_dir_all(root).unwrap();
     }
 
