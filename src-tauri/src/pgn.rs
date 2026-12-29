@@ -416,6 +416,21 @@ mod tests {
     }
 
     #[test]
+    fn preserves_headers_and_transposition_movetext() {
+        let rpgn = "[Event \"My Repertoire: Morra\"]\n[Site \"?\"]\n[Date \"2026.06.18\"]\n[Round \"?\"]\n[White \"?\"]\n[Black \"?\"]\n[Result \"*\"]\n[Annotator \"https://lichess.org/@/JoshieInGold\"]\n\n1. e4 c5 2. d4 cxd4 3. c3 dxc3 4. Nxc3 Nc6 5. Nf3 e6 (5... Nf6 6. Bc4 e6) 6. Bc4 d6 (6... Nf6) 7. O-O *\n";
+        let games = split_database(rpgn);
+        assert_eq!(games.len(), 1);
+        assert_eq!(games[0].headers.event, "My Repertoire: Morra");
+        assert_eq!(games[0].headers.date, "2026.06.18");
+        assert_eq!(games[0].headers.annotator, "https://lichess.org/@/JoshieInGold");
+        assert!(games[0].movetext.contains("6. Bc4 d6 (6... Nf6) 7. O-O *"));
+        let saved = games[0].headers.to_pgn(&games[0].movetext);
+        let reparsed = split_database(&saved);
+        assert_eq!(reparsed[0].headers, games[0].headers);
+        assert_eq!(reparsed[0].movetext, games[0].movetext);
+    }
+
+    #[test]
     fn splits_database_without_event_tags() {
         let db = "[White \"A\"]\n\n1. e4 *\n\n[White \"B\"]\n\n1. d4 *\n";
         let games = split_database(db);

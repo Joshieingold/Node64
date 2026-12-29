@@ -93,7 +93,9 @@ export default class AnalysisDocument extends StandardDocument {
                 const varTokens = [];
                 const siblingIsWhite = varGame.turn() === "w";
                 varTokens.push(
-                    `${formatMoveNumber(ply)}.${siblingIsWhite ? "" : "..."}`,
+                    siblingIsWhite
+                        ? `${formatMoveNumber(ply)}.`
+                        : `${formatMoveNumber(ply)}...`,
                 );
                 const varMoveResult = varGame.move({
                     from: sibling.move.from,
@@ -222,9 +224,9 @@ export default class AnalysisDocument extends StandardDocument {
             .replace(/\(/g, " ( ")
             .replace(/\)/g, " ) ");
         const tokens = text.split(/\s+/).filter(Boolean);
-        const moveNumberRe = /^\d+\.(\.\.)?$/;
+        const moveNumberRe = /^\d+\.+$/;
         const resultRe = /^(1-0|0-1|1\/2-1\/2|\*)$/;
-        const gluedMoveNumberRe = /^\d+\.(\.\.)?/;
+        const gluedMoveNumberRe = /^\d+\.+/;
         const commentTokenRe = /^@@C(\d+)@@$/;
         let game = new Chess(startNode.move ? startNode.move.after : undefined);
         let currentNode = startNode;
@@ -302,6 +304,7 @@ export default class AnalysisDocument extends StandardDocument {
         this.title = this.fileData.fileName;
         this.pgnGames = [];
         this.activeGameIndex = 0;
+        this.pgnData.setHeaders(games[0]?.headers ?? {});
         this.chessData.resetTree();
         let imported = 0;
         for (const game of games) {
