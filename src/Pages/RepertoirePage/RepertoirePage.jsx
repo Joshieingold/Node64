@@ -1,5 +1,6 @@
 import "./RepertoirePage.css";
 import RepertoireGraph from "../../Components/RepertoireGraph/RepertoireGraph";
+import TranspositionsPanel from "../../Components/RepertoireGraph/TranspositionsPanel";
 import Notation from "../../Components/Notation/Notation";
 import { SaveButton } from "../../ReusableComponents/SaveButton";
 import TabPanel from "../../ReusableComponents/TabPanel/TabPanel";
@@ -26,6 +27,24 @@ export default function RepertoirePage({ view, workbench, dispatch }) {
                     onPromoteVariation={(nodeId) =>
                         dispatch(Commands.NOTATION_PROMOTE_VARIATION, { nodeId })
                     }
+                    onTrainFromNode={(nodeId) =>
+                        dispatch(Commands.REQUEST_TRAINING, {
+                            startNodeId: nodeId,
+                            userColor: view.colorChoice ?? "w",
+                        })
+                    }
+                />
+            ),
+        },
+        {
+            key: "Transpositions",
+            label: "Transpositions",
+            content: (
+                <TranspositionsPanel
+                    repertoire={view.repertoire}
+                    onSelectNode={(nodeId) =>
+                        dispatch(Commands.GRAPH_SELECT_NODE, { nodeId })
+                    }
                 />
             ),
         },
@@ -44,6 +63,12 @@ export default function RepertoirePage({ view, workbench, dispatch }) {
                     onPromoteVariation={(nodeId) =>
                         dispatch(Commands.NOTATION_PROMOTE_VARIATION, { nodeId })
                     }
+                    onTrainFromNode={(nodeId) =>
+                        dispatch(Commands.REQUEST_TRAINING, {
+                            startNodeId: nodeId,
+                            userColor: view.colorChoice ?? "w",
+                        })
+                    }
                 />
             ),
         },
@@ -59,6 +84,16 @@ export default function RepertoirePage({ view, workbench, dispatch }) {
                     tabs={tabs}
                     extraControls={
                         <>
+                            <div
+                                className="option"
+                                onClick={() =>
+                                    dispatch(Commands.REQUEST_TRAINING, {
+                                        userColor: view.colorChoice ?? "w",
+                                    })
+                                }
+                            >
+                                Train
+                            </div>
                             <SaveButton
                                 view={view}
                                 workbench={workbench}
