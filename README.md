@@ -1,17 +1,117 @@
 # Node64
 
-An Open source chess database software that aims to be the go to offline chess tool.
-
-Currently taking a break from the project as I'm a little burned out on it.
+Node64 is an open-source, offline-first chess database and analysis desktop app built with Tauri, React, and Rust.
 
 ## Features
 
-- Working Chess Logic
-- Complete Branching notation and repertoire building
-- Training tab for memorizing openings
-- Multiple tabs allowing for viewing of multiple games and openings
-- Stockfish integration
+- **Chess analysis board** with full legal-move logic, move navigation, variations, and arrows
+- **Branching repertoires** with a visual tree, transposition detection, and variation management
+- **Training mode** for drilling repertoire lines, with hints, line shuffling, auto-advance, and progress statistics
+- **Multiple workspace tabs** for working with several games and openings side by side
+- **PGN support** including multi-game PGN files with per-game navigation
+- **Customizable boards** with resizable board size, piece themes, color presets, and custom square colors
+- **Stockfish integration** for engine analysis
+- **Workspace explorer** for managing files and folders inside your Node64 workspace
 
-## To Be Implemented
+## Tech stack
 
-- Working databases
+- [Tauri 2](https://tauri.app/) for the desktop shell and filesystem access
+- [React 19](https://react.dev/) + [Vite](https://vite.dev/) for the interface
+- [chess.js](https://github.com/jhlywa/chess.js) for chess rules
+- Rust for PGN parsing, file management, and backend commands
+
+## Getting started
+
+### Prerequisites
+
+- [Node.js](https://nodejs.org/) (with npm)
+- [Rust](https://www.rust-lang.org/tools/install)
+- [Tauri prerequisites](https://tauri.app/start/prerequisites/) for your operating system
+
+### Run in development
+
+```bash
+npm install
+npm run tauri dev
+```
+
+To run only the frontend in a browser (filesystem features require the Tauri shell):
+
+```bash
+npm run dev
+```
+
+### Build
+
+```bash
+npm run build        # build the frontend bundle
+npm run tauri build  # build the desktop application
+```
+
+### Tests
+
+```bash
+cd src-tauri
+cargo test
+```
+
+## Workspace
+
+Node64 stores and browses your documents in a local workspace folder. By default this is:
+
+```text
+~/Documents/Node64
+```
+
+You can point Node64 at a different folder by setting the `NODE64_WORKSPACE` environment variable before launching the app.
+
+Supported document types:
+
+- `.pgn` — analysis games and multi-game PGN files
+- `.rpgn` — branching repertoires
+- `.dbpgn` — chess databases
+
+## Usage
+
+- **Explorer**: create, open, rename, and delete files and folders in your workspace.
+- **Analysis tabs**: open PGN files, step through games, add moves and variations, and draw arrows on the board.
+- **Repertoire tabs**: build and review opening trees with transpositions.
+- **Training tabs**: train a repertoire or PGN line from the current position; adjust training options in the sidebar.
+- **Board settings**: open Settings from the activity bar, the File menu, or `Ctrl+,` to change piece themes, board colors, and board size. You can also drag the bottom-right corner of any board to resize it; the size is shared across all tabs and remembered between sessions.
+
+### Keyboard shortcuts
+
+| Shortcut | Action |
+| --- | --- |
+| `Ctrl+P` | Quick Open |
+| `Ctrl+S` | Save |
+| `Ctrl+W` | Close tab |
+| `Ctrl+B` | Toggle sidebar |
+| `Ctrl+J` | Toggle output panel |
+| `Ctrl+,` | Open board settings |
+| `Ctrl+Z` | Undo move |
+| `←` / `→` | Previous / next move |
+| `↑` / `↓` | Cycle variations |
+| `Home` / `End` | Start / end of game |
+| `F` | Flip board |
+
+## Project structure
+
+```text
+src/
+  Components/      Chess board layers, explorer, notation, engine widgets, settings
+  Documents/       Chess data, PGN documents, repertoire trainer
+  Pages/           Analysis, repertoire, and training pages
+  ReusableComponents/  Shared UI such as modals, tab panels, save dialog
+  Shell/           Desktop shell: title bar, tabs, sidebar, panels
+  Workbench/       Application state, commands, controllers, backend bridge
+src-tauri/
+  src/pgn.rs       PGN parsing and serialization
+  src/workspace.rs Filesystem and document commands
+public/
+  pieces/          Piece SVG themes
+```
+
+## Status
+
+Node64 is under active development. Database features are still being expanded.
