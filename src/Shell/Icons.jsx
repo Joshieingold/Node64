@@ -13,6 +13,8 @@ const PATHS = {
     plus: "M8 3v10M3 8h10",
     refresh: "M12.5 8a4.5 4.5 0 1 1-1.3-3.2M12.5 3v2.5H10",
     gear: "M8 5a3 3 0 1 0 0 6 3 3 0 0 0 0-6z",
+    database:
+        "M3 3.5h10v9H3v-9zm0 3h10M3 9.5h10M6.5 2v12M9.5 2v12",
 };
 
 export default function Icon({ name, size = 16, className = "" }) {

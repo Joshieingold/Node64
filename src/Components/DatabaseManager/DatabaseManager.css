@@ -1,0 +1,194 @@
+.db-manager {
+    width: min(640px, 82vw);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.db-manager-hint {
+    margin: 0;
+    color: var(--fg-muted);
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+.db-manager-create {
+    display: flex;
+    gap: 6px;
+}
+
+.db-manager-create input {
+    flex: 1;
+    min-width: 0;
+}
+
+.db-manager-create button,
+.db-manager-actions button,
+.db-manager-footer button {
+    padding: 4px 10px;
+    font-size: 11px;
+    background: var(--badge-bg);
+    color: var(--fg);
+    border: 1px solid var(--border);
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.db-manager-create button:hover:not(:disabled),
+.db-manager-actions button:hover:not(:disabled),
+.db-manager-footer button:hover {
+    background: var(--hover);
+    color: var(--fg-bright);
+}
+
+.db-manager-create button:disabled,
+.db-manager-actions button:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+
+.db-manager-create button {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--fg-bright);
+}
+
+.db-manager-create button:hover:not(:disabled) {
+    background: var(--accent-light);
+    border-color: var(--accent-light);
+}
+
+.db-manager-actions button.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--fg-bright);
+}
+
+.db-manager-actions button.danger {
+    background: var(--error);
+    border-color: var(--error);
+    color: var(--fg-bright);
+}
+
+.db-manager-actions button.danger-outline {
+    color: var(--error);
+    border-color: rgba(244, 71, 71, 0.5);
+}
+
+.db-manager-error {
+    padding: 7px 9px;
+    border: 1px solid var(--error);
+    background: rgba(244, 71, 71, 0.12);
+    color: var(--error);
+    font-size: 11px;
+    line-height: 1.4;
+}
+
+.db-manager-note {
+    padding: 6px 8px;
+    border: 1px solid var(--border);
+    background: var(--sidebar-bg);
+    color: var(--fg-muted);
+    font-size: 11px;
+}
+
+.db-manager-empty {
+    padding: 18px;
+    border: 1px dashed var(--border);
+    color: var(--fg-muted);
+    font-size: 12px;
+    line-height: 1.5;
+    text-align: center;
+}
+
+.db-manager-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 360px;
+    overflow-y: auto;
+}
+
+.db-manager-row {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 8px 10px;
+    background: var(--editor-bg);
+    border: 1px solid var(--border);
+}
+
+.db-manager-row.active {
+    border-color: var(--accent);
+}
+
+.db-manager-row-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-width: 0;
+}
+
+.db-manager-name {
+    color: var(--fg-bright);
+    font-size: 13px;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.db-manager-rename {
+    flex: 1;
+    min-width: 0;
+    height: 22px;
+    padding: 0 5px;
+    font-size: 12px;
+}
+
+.db-manager-badge {
+    padding: 1px 6px;
+    border: 1px solid var(--accent);
+    color: var(--accent-light);
+    font-size: 9px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    flex-shrink: 0;
+}
+
+.db-manager-meta {
+    color: var(--fg-muted);
+    font-size: 10px;
+    font-variant-numeric: tabular-nums;
+}
+
+.db-manager-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    align-items: center;
+}
+
+.db-manager-confirm {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-top: 4px;
+    color: var(--fg);
+    font-size: 11px;
+}
+
+.db-manager-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+    color: var(--fg-muted);
+    font-size: 11px;
+    line-height: 1.4;
+}

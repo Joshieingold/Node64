@@ -42,7 +42,14 @@ export default function ActivityBar({ state, workbench }) {
                 </div>
                 <div
                     className="activity-item"
-                    title="Board Settings (Ctrl+,)"
+                    title="Chess Databases"
+                    onClick={() => workbench.setDatabaseManagerOpen(true)}
+                >
+                    <Icon name="database" size={22} />
+                </div>
+                <div
+                    className="activity-item"
+                    title="Settings (Ctrl+,)"
                     onClick={() => workbench.setSettingsOpen(true)}
                 >
                     <Icon name="settings" size={22} />

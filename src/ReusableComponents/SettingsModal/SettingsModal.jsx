@@ -20,7 +20,13 @@ const PIECE_PREVIEWS = [
     { color: "b", type: "n" },
 ];
 
-export default function SettingsModal({ open, onClose }) {
+export default function SettingsModal({
+    open,
+    onClose,
+    workbench,
+    databases = [],
+    selectedDatabase = "",
+}) {
     const { preferences, updatePreferences, resetPreferences } =
         useBoardPreferences();
     const colorPreset = findBoardColorPreset(
@@ -29,8 +35,46 @@ export default function SettingsModal({ open, onClose }) {
     );
 
     return (
-        <Modal open={open} onClose={onClose} title="Board Settings">
+        <Modal open={open} onClose={onClose} title="Settings">
             <div className="settings-panel">
+                <section className="settings-section">
+                    <h4>Default Database</h4>
+                    <div className="settings-database-row">
+                        <select
+                            aria-label="Default chess database"
+                            value={selectedDatabase}
+                            onChange={(event) =>
+                                workbench?.setDefaultDatabase(
+                                    event.target.value,
+                                )
+                            }
+                        >
+                            <option value="">None</option>
+                            {databases.map((database) => (
+                                <option
+                                    key={database.name}
+                                    value={database.name}
+                                >
+                                    {database.name} ({database.gameCount ?? 0}{" "}
+                                    games)
+                                </option>
+                            ))}
+                        </select>
+                        <button
+                            type="button"
+                            onClick={() =>
+                                workbench?.setDatabaseManagerOpen(true)
+                            }
+                        >
+                            Manage…
+                        </button>
+                    </div>
+                    <p className="settings-hint">
+                        Used by the opening explorer in analysis and repertoire
+                        views. The selection is remembered between sessions.
+                    </p>
+                </section>
+
                 <section className="settings-section">
                     <h4>Board Size</h4>
                     <div className="settings-size-row">

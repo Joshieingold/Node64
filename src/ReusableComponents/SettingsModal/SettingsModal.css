@@ -22,6 +22,32 @@
     text-transform: uppercase;
 }
 
+.settings-database-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.settings-database-row select {
+    flex: 1;
+    min-width: 0;
+}
+
+.settings-database-row button {
+    padding: 4px 9px;
+    font-size: 11px;
+    background: var(--badge-bg);
+    color: var(--fg);
+    border: 1px solid var(--border);
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.settings-database-row button:hover {
+    background: var(--hover);
+    color: var(--fg-bright);
+}
+
 .settings-size-row {
     display: flex;
     align-items: center;

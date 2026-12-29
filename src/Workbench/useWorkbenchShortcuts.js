@@ -15,6 +15,9 @@ export function useWorkbenchShortcuts(workbench) {
             if (event.key === "Escape") {
                 if (workbench.quickOpen) workbench.setQuickOpen(false);
                 if (workbench.settingsOpen) workbench.setSettingsOpen(false);
+                if (workbench.databaseManagerOpen) {
+                    workbench.setDatabaseManagerOpen(false);
+                }
                 return;
             }
             if (isEditing) return;

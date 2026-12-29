@@ -395,6 +395,21 @@ export default function Explorer({
             items.push({ divider: true });
         }
 
+        const importPaths = item.isDirectory
+            ? folderPgnPaths
+            : targetPgnPaths;
+        if (importPaths.length > 0 && workbench.selectedDatabase) {
+            items.push({
+                label:
+                    importPaths.length === 1
+                        ? `Add to Database (${workbench.selectedDatabase})`
+                        : `Add ${importPaths.length} PGNs to Database (${workbench.selectedDatabase})`,
+                onClick: () =>
+                    workbench.importFilesToDatabase(importPaths),
+            });
+            items.push({ divider: true });
+        }
+
         const destination = item.isDirectory
             ? item.path
             : item.path.slice(0, item.path.lastIndexOf("/"));

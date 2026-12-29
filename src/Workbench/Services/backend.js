@@ -6,6 +6,7 @@ import { invoke } from "@tauri-apps/api/core";
  */
 export const backend = {
     getWorkspaceRoot: () => invoke("get_workspace_root"),
+    getDatabasesDir: () => invoke("get_databases_dir"),
     listDirectory: (path) => invoke("list_directory", { path }),
     readTextFile: (path) => invoke("read_text_file", { path }),
     writeTextFile: (path, contents) =>
@@ -33,6 +34,32 @@ export const backend = {
             destination,
             deleteSource,
         }),
+
+    // Chess databases (SQLite-backed .n64db files)
+    n64ListDatabases: (databasesDir) =>
+        invoke("n64_list_databases", { databasesDir }),
+    n64CreateDatabase: (databasesDir, name) =>
+        invoke("n64_create_database", { databasesDir, name }),
+    n64OpenDatabase: (databasesDir, name) =>
+        invoke("n64_open_database", { databasesDir, name }),
+    n64CloseDatabase: () => invoke("n64_close_database"),
+    n64DeleteDatabase: (databasesDir, name) =>
+        invoke("n64_delete_database", { databasesDir, name }),
+    n64RenameDatabase: (databasesDir, oldName, newName) =>
+        invoke("n64_rename_database", { databasesDir, oldName, newName }),
+    n64ImportPgnFile: (filePath) =>
+        invoke("n64_import_pgn_file", { filePath }),
+    n64ImportPgnText: (pgnText, source = null) =>
+        invoke("n64_import_pgn_text", { pgnText, source }),
+    n64SearchGames: (filters) => invoke("n64_search_games", { filters }),
+    n64SearchStats: (filters) => invoke("n64_search_stats", { filters }),
+    n64GetGame: (gameId) => invoke("n64_get_game", { gameId }),
+    n64DeleteGame: (gameId) => invoke("n64_delete_game", { gameId }),
+    n64ExplorerByFen: (fen) => invoke("n64_explorer_by_fen", { fen }),
+    n64ExplorerByMoves: (moveSequence) =>
+        invoke("n64_explorer_by_moves", { moveSequence }),
+    n64RepresentativeGames: (fen, limit = 20) =>
+        invoke("n64_representative_games", { fen, limit }),
 };
 
 export function kindFromFileName(fileName) {

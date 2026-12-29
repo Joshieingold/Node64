@@ -8,6 +8,7 @@ import BottomPanel from "./BottomPanel";
 import StatusBar from "./StatusBar";
 import QuickOpen from "./QuickOpen";
 import SettingsModal from "../ReusableComponents/SettingsModal/SettingsModal";
+import DatabaseManager from "../Components/DatabaseManager/DatabaseManager";
 
 export default function Shell() {
     const state = useWorkbench();
@@ -39,6 +40,17 @@ export default function Shell() {
             <SettingsModal
                 open={state.settingsOpen}
                 onClose={() => workbench.setSettingsOpen(false)}
+                workbench={workbench}
+                databases={state.databases}
+                selectedDatabase={state.selectedDatabase}
+            />
+            <DatabaseManager
+                open={state.databaseManagerOpen}
+                onClose={() => workbench.setDatabaseManagerOpen(false)}
+                workbench={workbench}
+                databases={state.databases}
+                selectedDatabase={state.selectedDatabase}
+                importing={state.databaseImporting}
             />
         </div>
     );

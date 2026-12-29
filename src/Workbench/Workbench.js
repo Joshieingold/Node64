@@ -12,6 +12,10 @@ import { TrainingController } from "./Controllers/TrainingController";
 import { findNode } from "./Controllers/DocumentController";
 import { Commands } from "./Commands";
 import { getTrainingPreferences } from "./trainingPreferences";
+import {
+    getDatabasePreferences,
+    updateDatabasePreferences,
+} from "./databasePreferences";
 
 const MAX_LOG_ENTRIES = 100;
 
@@ -31,6 +35,12 @@ export class Workbench {
         this.explorerRevision = 0;
         this.quickOpen = false;
         this.settingsOpen = false;
+        this.databasesDir = "";
+        this.databases = [];
+        this.selectedDatabase = "";
+        this.databaseRevision = 0;
+        this.databaseManagerOpen = false;
+        this.databaseImporting = false;
         this.logs = [];
         this.listeners = new Set();
         this.controllerUnsubscribes = new Map();
@@ -67,6 +77,12 @@ export class Workbench {
             explorerRevision: this.explorerRevision,
             quickOpen: this.quickOpen,
             settingsOpen: this.settingsOpen,
+            databasesDir: this.databasesDir,
+            databases: this.databases.map((database) => ({ ...database })),
+            selectedDatabase: this.selectedDatabase,
+            databaseRevision: this.databaseRevision,
+            databaseManagerOpen: this.databaseManagerOpen,
+            databaseImporting: this.databaseImporting,
             view: active ? active.getView() : null,
         };
     }
@@ -111,9 +127,283 @@ export class Workbench {
     async initialize() {
         try {
             this.workspaceRoot = await backend.getWorkspaceRoot();
+            this.databasesDir = await backend.getDatabasesDir();
+            await this.refreshDatabases({ restoreDefault: true });
             this.setStatus(`Workspace: ${this.workspaceRoot}`);
         } catch (err) {
             await this._handleError("Cannot initialize workspace", err);
+        }
+    }
+
+    // -- Chess databases --------------------------------------------------
+
+    async refreshDatabases({ restoreDefault = false } = {}) {
+        if (!this.databasesDir) return [];
+        try {
+            const list = await backend.n64ListDatabases(this.databasesDir);
+            this.databases = list ?? [];
+            if (restoreDefault) {
+                const preferred =
+                    getDatabasePreferences().defaultDatabase || "";
+                this.selectedDatabase = "";
+                if (
+                    preferred &&
+                    this.databases.some((db) => db.name === preferred)
+                ) {
+                    try {
+                        await backend.n64OpenDatabase(
+                            this.databasesDir,
+                            preferred,
+                        );
+                        this.selectedDatabase = preferred;
+                    } catch (err) {
+                        await this._handleError(
+                            "Cannot open default database",
+                            err,
+                        );
+                    }
+                }
+            } else if (
+                this.selectedDatabase &&
+                !this.databases.some(
+                    (db) => db.name === this.selectedDatabase,
+                )
+            ) {
+                this.selectedDatabase = "";
+                try {
+                    await backend.n64CloseDatabase();
+                } catch {
+                    // Ignore close failures when the database disappeared.
+                }
+            }
+            this.databaseRevision++;
+            this._notify();
+            return this.databases;
+        } catch (err) {
+            await this._handleError("Cannot list databases", err);
+            return [];
+        }
+    }
+
+    async setDefaultDatabase(name) {
+        const requested = String(name ?? "").trim();
+        const target = this.databases.some((db) => db.name === requested)
+            ? requested
+            : "";
+        if (target === this.selectedDatabase) {
+            updateDatabasePreferences({ defaultDatabase: target });
+            this._notify();
+            return true;
+        }
+        try {
+            if (target) {
+                await backend.n64OpenDatabase(this.databasesDir, target);
+            } else {
+                await backend.n64CloseDatabase();
+            }
+        } catch (err) {
+            await this._handleError("Cannot open database", err);
+            return false;
+        }
+        this.selectedDatabase = target;
+        updateDatabasePreferences({ defaultDatabase: target });
+        this.databaseRevision++;
+        this.log(
+            target
+                ? `Selected database ${target}`
+                : "Cleared selected database",
+        );
+        this._notify();
+        return true;
+    }
+
+    setDatabaseManagerOpen(open) {
+        this.databaseManagerOpen = !!open;
+        if (open && this.settingsOpen) this.settingsOpen = false;
+        this._notify();
+    }
+
+    async createDatabase(name) {
+        const trimmed = String(name ?? "").trim();
+        if (!trimmed) return false;
+        try {
+            await backend.n64CreateDatabase(this.databasesDir, trimmed);
+            await this.refreshDatabases();
+            const selected = await this.setDefaultDatabase(trimmed);
+            if (selected) {
+                this.log(`Created database ${trimmed}`);
+                this.setStatus(`Created database ${trimmed}`);
+            }
+            return selected;
+        } catch (err) {
+            await this._handleError("Cannot create database", err);
+            return false;
+        }
+    }
+
+    async renameDatabase(oldName, newName) {
+        const trimmed = String(newName ?? "").trim();
+        if (!oldName || !trimmed || trimmed === oldName) return false;
+        try {
+            await backend.n64RenameDatabase(
+                this.databasesDir,
+                oldName,
+                trimmed,
+            );
+            if (this.selectedDatabase === oldName) {
+                this.selectedDatabase = trimmed;
+            }
+            if (
+                getDatabasePreferences().defaultDatabase === oldName
+            ) {
+                updateDatabasePreferences({ defaultDatabase: trimmed });
+            }
+            await this.refreshDatabases();
+            this.log(`Renamed database ${oldName} → ${trimmed}`);
+            this.setStatus(`Renamed database to ${trimmed}`);
+            return true;
+        } catch (err) {
+            await this._handleError("Cannot rename database", err);
+            return false;
+        }
+    }
+
+    async deleteDatabase(name) {
+        if (!name) return false;
+        try {
+            await backend.n64DeleteDatabase(this.databasesDir, name);
+            if (this.selectedDatabase === name) {
+                this.selectedDatabase = "";
+            }
+            if (getDatabasePreferences().defaultDatabase === name) {
+                updateDatabasePreferences({ defaultDatabase: "" });
+            }
+            await this.refreshDatabases();
+            this.log(`Deleted database ${name}`);
+            this.setStatus(`Deleted database ${name}`);
+            return true;
+        } catch (err) {
+            await this._handleError("Cannot delete database", err);
+            return false;
+        }
+    }
+
+    async importFilesToDatabase(paths, databaseName = null) {
+        const uniquePaths = [
+            ...new Set((paths ?? []).filter(Boolean)),
+        ];
+        if (uniquePaths.length === 0) return null;
+        if (databaseName && databaseName !== this.selectedDatabase) {
+            const selected = await this.setDefaultDatabase(databaseName);
+            if (!selected) return null;
+        }
+        if (!this.selectedDatabase) {
+            this.setStatus("Create or select a database first", true);
+            return null;
+        }
+        this.databaseImporting = true;
+        this._notify();
+        let imported = 0;
+        let skippedDuplicates = 0;
+        let failed = 0;
+        const errors = [];
+        for (const path of uniquePaths) {
+            try {
+                const summary = await backend.n64ImportPgnFile(path);
+                imported += summary?.imported ?? 0;
+                skippedDuplicates += summary?.skippedDuplicates ?? 0;
+                failed += summary?.failed ?? 0;
+                if (summary?.errors?.length) {
+                    errors.push(...summary.errors);
+                }
+            } catch (err) {
+                failed++;
+                errors.push(
+                    `${baseName(path) || path}: ${err?.message ?? err}`,
+                );
+            }
+        }
+        this.databaseImporting = false;
+        await this.refreshDatabases();
+        const parts = [
+            `Imported ${imported} game${imported === 1 ? "" : "s"}`,
+        ];
+        if (skippedDuplicates > 0) {
+            parts.push(`${skippedDuplicates} duplicate skipped`);
+        }
+        if (failed > 0) parts.push(`${failed} failed`);
+        const message = `${this.selectedDatabase}: ${parts.join(", ")}`;
+        this.log(message);
+        for (const error of errors.slice(0, 5)) {
+            this.log(`Import error: ${error}`);
+        }
+        this.setStatus(message, failed > 0 && imported === 0);
+        return { imported, skippedDuplicates, failed, errors };
+    }
+
+    async importFilesToDatabaseWithDialog(databaseName = null) {
+        const target = databaseName || this.selectedDatabase;
+        if (!target) {
+            this.setStatus("Create or select a database first", true);
+            this.setDatabaseManagerOpen(true);
+            return null;
+        }
+        try {
+            const { open } = await import("@tauri-apps/plugin-dialog");
+            const selection = await open({
+                multiple: true,
+                filters: [
+                    {
+                        name: "PGN files",
+                        extensions: ["pgn", "dbpgn", "rpgn"],
+                    },
+                ],
+            });
+            if (!selection) return null;
+            const paths = Array.isArray(selection) ? selection : [selection];
+            if (paths.length === 0) return null;
+            return await this.importFilesToDatabase(paths, target);
+        } catch (err) {
+            await this._handleError("Cannot choose PGN files", err);
+            return null;
+        }
+    }
+
+    async openDatabaseGame(gameId) {
+        try {
+            const game = await backend.n64GetGame(gameId);
+            const headers = {
+                whiteName: game.white ?? "",
+                blackName: game.black ?? "",
+                whiteElo:
+                    game.whiteElo != null ? String(game.whiteElo) : "",
+                blackElo:
+                    game.blackElo != null ? String(game.blackElo) : "",
+                date: game.date ?? "",
+                event: game.event ?? "",
+                site: game.site ?? "",
+                round: game.round ?? "",
+                result: game.result ?? "",
+                eco: game.eco ?? "",
+                opening: game.openingName ?? "",
+            };
+            const doc = new AnalysisDocument(() => {});
+            doc.loadPgnRecord({
+                headers,
+                movetext: game.movetext ?? "",
+            });
+            const title = `${game.white || "?"} vs ${game.black || "?"}`;
+            const controller = new AnalysisController({
+                id: crypto.randomUUID(),
+                title,
+                document: doc,
+                onIntent: this._onIntent,
+            });
+            this.log(`Opened database game: ${title}`);
+            return this._addTab(controller);
+        } catch (err) {
+            await this._handleError("Cannot open database game", err);
+            return null;
         }
     }
 

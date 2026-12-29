@@ -146,6 +146,17 @@ export default class AnalysisDocument extends StandardDocument {
         this.loadMovetext(game.movetext ?? "");
     }
 
+    /** Load an in-memory PGN record (e.g. a game opened from a database). */
+    loadPgnRecord(record) {
+        this.fileData.setPath("");
+        this.pgnGames = [];
+        this.activeGameIndex = 0;
+        this._applyGame({
+            headers: record?.headers ?? {},
+            movetext: record?.movetext ?? "",
+        });
+    }
+
     syncActiveGame() {
         const game = this.pgnGames?.[this.activeGameIndex];
         if (!game) return;
