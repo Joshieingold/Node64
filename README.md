@@ -81,19 +81,19 @@ Supported document types:
 
 ### Keyboard shortcuts
 
-| Shortcut | Action |
-| --- | --- |
-| `Ctrl+P` | Quick Open |
-| `Ctrl+S` | Save |
-| `Ctrl+W` | Close tab |
-| `Ctrl+B` | Toggle sidebar |
-| `Ctrl+J` | Toggle output panel |
-| `Ctrl+,` | Open board settings |
-| `Ctrl+Z` | Undo move |
-| `←` / `→` | Previous / next move |
-| `↑` / `↓` | Cycle variations |
-| `Home` / `End` | Start / end of game |
-| `F` | Flip board |
+| Shortcut       | Action               |
+| -------------- | -------------------- |
+| `Ctrl+P`       | Quick Open           |
+| `Ctrl+S`       | Save                 |
+| `Ctrl+W`       | Close tab            |
+| `Ctrl+B`       | Toggle sidebar       |
+| `Ctrl+J`       | Toggle output panel  |
+| `Ctrl+,`       | Open board settings  |
+| `Ctrl+Z`       | Undo move            |
+| `←` / `→`      | Previous / next move |
+| `↑` / `↓`      | Cycle variations     |
+| `Home` / `End` | Start / end of game  |
+| `F`            | Flip board           |
 
 ## Project structure
 
