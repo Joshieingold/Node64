@@ -1,11 +1,13 @@
 import AnalysisPage from "../Pages/AnalysisPage/AnalysisPage";
 import RepertoirePage from "../Pages/RepertoirePage/RepertoirePage";
 import TrainingPage from "../Pages/TrainingPage/TrainingPage";
+import ReviewPage from "../Pages/ReviewPage/ReviewPage";
 import { Commands } from "../Workbench/Commands";
 import Icon from "./Icons";
 
 function tabIcon(type) {
     if (type === "training") return "terminal";
+    if (type === "review") return "search";
     return "files";
 }
 
@@ -34,6 +36,14 @@ export default function EditorArea({ state, workbench, dispatch }) {
             case "training":
                 return (
                     <TrainingPage
+                        view={active}
+                        workbench={workbench}
+                        dispatch={dispatch}
+                    />
+                );
+            case "review":
+                return (
+                    <ReviewPage
                         view={active}
                         workbench={workbench}
                         dispatch={dispatch}

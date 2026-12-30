@@ -20,19 +20,159 @@ function statusMessage(status, progress, moves, error) {
     return "";
 }
 
-function classificationTotal(summary, key) {
-    if (!summary) return 0;
-    return (summary.white.counts[key] ?? 0) + (summary.black.counts[key] ?? 0);
+function playerInfo(players, color) {
+    const key = color === "w" ? "white" : "black";
+    const fallbackName = color === "w" ? "White" : "Black";
+    const raw = players?.[key] ?? {};
+    const rawName = String(raw.name ?? "").trim();
+    const rawElo = String(raw.elo ?? "").trim();
+    const name =
+        !rawName || rawName === "?" || rawName === "Unknown"
+            ? fallbackName
+            : rawName;
+    const elo =
+        !rawElo ||
+        rawElo === "?" ||
+        rawElo === "??" ||
+        rawElo.toLowerCase() === "unrated"
+            ? "Unrated"
+            : rawElo;
+    return { name, elo };
+}
+
+function formatElo(elo) {
+    return /^\d+$/.test(elo) ? `Elo ${elo}` : elo;
+}
+
+function PlayerScoreSheet({
+    color,
+    name,
+    elo,
+    bucket,
+    moves,
+    currentNodeId,
+    onSelectMove,
+}) {
+    const colorLabel = color === "w" ? "White" : "Black";
+    const counts = bucket?.counts ?? {};
+    const activeCounts = CLASSIFICATION_ORDER.filter(
+        (key) => (counts[key] ?? 0) > 0,
+    );
+    return (
+        <section className={`game-review-player-column ${colorLabel.toLowerCase()}`}>
+            <header className="game-review-player-header">
+                <div className="game-review-player-identity">
+                    <span
+                        className={`game-review-player-dot ${colorLabel.toLowerCase()}`}
+                    />
+                    <div className="game-review-player-text">
+                        <div
+                            className="game-review-player-name"
+                            title={name}
+                        >
+                            {name}
+                        </div>
+                        <div className="game-review-player-sub">
+                            {colorLabel} · {formatElo(elo)}
+                        </div>
+                    </div>
+                </div>
+                <div className="game-review-accuracy-block">
+                    <div className="game-review-accuracy-value">
+                        {bucket?.moves > 0
+                            ? `${bucket.accuracy.toFixed(1)}%`
+                            : "—"}
+                    </div>
+                    <div className="game-review-accuracy-label">Accuracy</div>
+                </div>
+            </header>
+
+            <div className="game-review-player-summary">
+                {activeCounts.length > 0 ? (
+                    activeCounts.map((key) => {
+                        const meta = CLASSIFICATION_META[key];
+                        return (
+                            <span
+                                key={key}
+                                className={`classification-badge ${meta?.tone ?? key}`}
+                                title={`${meta?.label ?? key}: ${counts[key]}`}
+                            >
+                                {meta?.label ?? key} {counts[key]}
+                            </span>
+                        );
+                    })
+                ) : (
+                    <span className="game-review-player-empty">
+                        {bucket?.moves > 0 ? "No flagged moves" : "No moves yet"}
+                    </span>
+                )}
+            </div>
+
+            <div className="game-review-player-moves">
+                {moves.length === 0 ? (
+                    <div className="game-review-player-empty">
+                        No moves from this player.
+                    </div>
+                ) : (
+                    moves.map((move) => {
+                        const meta =
+                            CLASSIFICATION_META[move.classification] ?? {
+                                label: move.classification,
+                                tone: move.classification,
+                            };
+                        const active = move.nodeId === currentNodeId;
+                        const moveNumber = Math.ceil(move.ply / 2);
+                        const numberLabel = `${moveNumber}${move.color === "w" ? "." : "..."}`;
+                        return (
+                            <button
+                                type="button"
+                                key={`${move.nodeId}-${move.ply}`}
+                                className={`game-review-move ${meta.tone ?? ""} ${active ? "active" : ""}`}
+                                onClick={() => onSelectMove?.(move.nodeId)}
+                                title={`${move.evalBeforeText ?? "--"} → ${move.evalWhiteText ?? "--"}${move.cpl !== null && move.cpl !== undefined ? ` · ${(move.cpl / 100).toFixed(2)} pawn loss` : ""}`}
+                            >
+                                <span className="game-review-move-head">
+                                    <span className="game-review-move-number">
+                                        {numberLabel}
+                                    </span>
+                                    <span className="game-review-move-san">
+                                        {move.san}
+                                    </span>
+                                    <span className="game-review-move-eval">
+                                        {move.evalWhiteText ?? "--"}
+                                    </span>
+                                </span>
+                                <span className="game-review-move-meta">
+                                    <span
+                                        className={`classification-badge ${meta.tone ?? ""}`}
+                                    >
+                                        {meta.label}
+                                    </span>
+                                    {!move.isBest && move.bestMoveSan && (
+                                        <span className="game-review-move-best">
+                                            Best: {move.bestMoveSan}
+                                        </span>
+                                    )}
+                                </span>
+                            </button>
+                        );
+                    })
+                )}
+            </div>
+        </section>
+    );
 }
 
 export default function GameReviewPanel({
     review,
+    players,
     currentNodeId,
     onStart,
     onStop,
     onClear,
     onSelectMove,
     onOpenSettings,
+    extraActions,
 }) {
     if (!review) return null;
     const {
@@ -52,15 +192,20 @@ export default function GameReviewPanel({
             ? Math.min(100, Math.round((progress.current / total) * 100))
             : 0;
     const message = statusMessage(status, progress, moves, error);
+    const whiteInfo = playerInfo(players, "w");
+    const blackInfo = playerInfo(players, "b");
+    const whiteMoves = moves.filter((move) => move.color === "w");
+    const blackMoves = moves.filter((move) => move.color === "b");
 
     return (
         <div className="game-review-panel">
             <div className="game-review-header">
                 <div className="game-review-title-block">
                     <h3>Game Review</h3>
-                    <p>Stockfish · depth {depth}</p>
+                    <p>Stockfish · depth {depth} · player score sheets</p>
                 </div>
                 <div className="game-review-actions">
+                    {extraActions}
                     {running ? (
                         <button
                             type="button"
@@ -154,96 +299,25 @@ export default function GameReviewPanel({
             )}
 
             {summary && hasResults && (
-                <>
-                    <div className="game-review-accuracy">
-                        {[
-                            { label: "White", bucket: summary.white },
-                            { label: "Black", bucket: summary.black },
-                        ].map(({ label, bucket }) => (
-                            <div
-                                className="game-review-accuracy-card"
-                                key={label}
-                            >
-                                <div className="game-review-accuracy-label">
-                                    {label}
-                                </div>
-                                <div className="game-review-accuracy-value">
-                                    {bucket.moves > 0
-                                        ? `${bucket.accuracy.toFixed(1)}%`
-                                        : "—"}
-                                </div>
-                                <div className="game-review-accuracy-sub">
-                                    {bucket.moves} move
-                                    {bucket.moves === 1 ? "" : "s"}
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-
-                    <div className="game-review-summary-grid">
-                        {CLASSIFICATION_ORDER.map((key) => {
-                            const meta = CLASSIFICATION_META[key];
-                            const count = classificationTotal(summary, key);
-                            return (
-                                <div
-                                    key={key}
-                                    className={`game-review-summary-item ${meta?.tone ?? key} ${count === 0 ? "zero" : ""}`}
-                                    title={`${meta?.label ?? key}: ${count}`}
-                                >
-                                    <span className="game-review-summary-count">
-                                        {count}
-                                    </span>
-                                    <span className="game-review-summary-label">
-                                        {meta?.label ?? key}
-                                    </span>
-                                </div>
-                            );
-                        })}
-                    </div>
-                </>
-            )}
-
-            {hasResults && (
-                <div className="game-review-moves">
-                    {moves.map((move) => {
-                        const meta =
-                            CLASSIFICATION_META[move.classification] ?? {
-                                label: move.classification,
-                                tone: move.classification,
-                            };
-                        const active = move.nodeId === currentNodeId;
-                        const moveNumber = Math.ceil(move.ply / 2);
-                        return (
-                            <button
-                                type="button"
-                                key={`${move.nodeId}-${move.ply}`}
-                                className={`game-review-move ${active ? "active" : ""}`}
-                                onClick={() => onSelectMove?.(move.nodeId)}
-                                title={`${move.evalBeforeText ?? "--"} → ${move.evalWhiteText ?? "--"}${move.cpl !== null && move.cpl !== undefined ? ` · ${(move.cpl / 100).toFixed(2)} pawn loss` : ""}`}
-                            >
-                                <span className="game-review-move-number">
-                                    {moveNumber}
-                                    {move.color === "w" ? "." : "…"}
-                                </span>
-                                <span className="game-review-move-san">
-                                    {move.san}
-                                </span>
-                                <span
-                                    className={`classification-badge ${meta.tone}`}
-                                >
-                                    {meta.label}
-                                </span>
-                                <span className="game-review-move-eval">
-                                    {move.evalWhiteText ?? "--"}
-                                </span>
-                                {!move.isBest && move.bestMoveSan && (
-                                    <span className="game-review-move-best">
-                                        Best: {move.bestMoveSan}
-                                    </span>
-                                )}
-                            </button>
-                        );
-                    })}
+                <div className="game-review-sheet">
+                    <PlayerScoreSheet
+                        color="w"
+                        name={whiteInfo.name}
+                        elo={whiteInfo.elo}
+                        bucket={summary.white}
+                        moves={whiteMoves}
+                        currentNodeId={currentNodeId}
+                        onSelectMove={onSelectMove}
+                    />
+                    <PlayerScoreSheet
+                        color="b"
+                        name={blackInfo.name}
+                        elo={blackInfo.elo}
+                        bucket={summary.black}
+                        moves={blackMoves}
+                        currentNodeId={currentNodeId}
+                        onSelectMove={onSelectMove}
+                    />
                 </div>
             )}
         </div>

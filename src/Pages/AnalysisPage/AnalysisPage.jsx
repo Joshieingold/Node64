@@ -1,9 +1,8 @@
 import "./AnalysisPage.css";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import Notation from "../../Components/Notation/Notation";
 import EvalBar from "../../Components/StockFish/EvalBar";
 import EnginePanel from "../../Components/StockFish/EnginePanel";
-import GameReviewPanel from "../../Components/GameReview/GameReviewPanel";
 import { SaveButton } from "../../ReusableComponents/SaveButton";
 import ChessBoardView from "../../Components/ChessBoard/ChessBoard";
 import TabPanel from "../../ReusableComponents/TabPanel/TabPanel";
@@ -26,7 +25,6 @@ function gameLabel(game) {
 export default function AnalysisPage({ view, workbench, dispatch }) {
     const boardActions = useBoardActions(dispatch);
     const { preferences: enginePreferences } = useEnginePreferences();
-    const [activeTab, setActiveTab] = useState("ScoreSheet");
     const flipped = view.board.flipped;
     const games = view.games;
 
@@ -44,14 +42,6 @@ export default function AnalysisPage({ view, workbench, dispatch }) {
         view.engine,
         enginePreferences.showBestMoveArrow,
     ]);
-
-    const openReview = () => {
-        setActiveTab("GameReview");
-        const status = view.review?.status ?? "idle";
-        if (status === "idle" || status === "empty") {
-            dispatch(Commands.ENGINE_REVIEW_START);
-        }
-    };
 
     const tabs = [
         {
@@ -76,23 +66,6 @@ export default function AnalysisPage({ view, workbench, dispatch }) {
                                 view.board?.orientation === "b" ? "b" : "w",
                         })
                     }
-                />
-            ),
-        },
-        {
-            key: "GameReview",
-            label: "Review",
-            content: (
-                <GameReviewPanel
-                    review={view.review}
-                    currentNodeId={view.currentNodeId}
-                    onStart={() => dispatch(Commands.ENGINE_REVIEW_START)}
-                    onStop={() => dispatch(Commands.ENGINE_REVIEW_STOP)}
-                    onClear={() => dispatch(Commands.ENGINE_REVIEW_CLEAR)}
-                    onSelectMove={(nodeId) =>
-                        dispatch(Commands.NOTATION_SELECT, { nodeId })
-                    }
-                    onOpenSettings={() => workbench?.setSettingsOpen(true)}
                 />
             ),
         },
@@ -196,17 +169,14 @@ export default function AnalysisPage({ view, workbench, dispatch }) {
                     )}
                     <EnginePanel
                         engine={view.engine}
-                        reviewStatus={view.review?.status ?? "idle"}
                         onToggle={() => dispatch(Commands.ENGINE_TOGGLE)}
                         onRetry={() => dispatch(Commands.ENGINE_RESTART)}
                         onOpenSettings={() => workbench?.setSettingsOpen(true)}
-                        onReview={openReview}
+                        onReview={() => workbench?.openReview()}
                     />
                     <div className="analysis-tab-panel-container">
                         <TabPanel
                             tabs={tabs}
-                            activeTab={activeTab}
-                            onTabChange={setActiveTab}
                             extraControls={
                                 <>
                                     <div

@@ -192,13 +192,13 @@ export default function EnginePanel({
                 </div>
             )}
 
-            {enabled && statusKey !== "error" && onReview && (
+            {onReview && (
                 <div className="engine-panel-actions">
                     <button
                         type="button"
                         className="engine-review-button"
                         onClick={onReview}
-                        title="Open the game review panel"
+                        title="Open this game in the Review page"
                     >
                         {reviewButtonLabel(reviewStatus)}
                     </button>

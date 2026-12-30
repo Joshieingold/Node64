@@ -1,0 +1,196 @@
+.review-page {
+    display: flex;
+    align-items: stretch;
+    height: 100%;
+    width: 100%;
+    min-height: 0;
+    gap: 14px;
+    padding: 12px 16px;
+}
+
+.review-board-area {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+}
+
+.review-board-row {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+}
+
+.review-board-stage {
+    position: relative;
+    flex: 1;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.review-board-stage > .board-viewport {
+    position: absolute;
+    inset: 0;
+}
+
+.review-board-footer {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    flex-shrink: 0;
+}
+
+.review-active-move {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    max-width: 100%;
+    padding: 4px 10px;
+    background: var(--sidebar-bg);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    color: var(--fg);
+    font-size: 11px;
+}
+
+.review-active-move.best,
+.review-active-move.excellent {
+    border-left-color: #3fb950;
+}
+
+.review-active-move.good {
+    border-left-color: #58a6ff;
+}
+
+.review-active-move.inaccuracy {
+    border-left-color: #d29922;
+}
+
+.review-active-move.miss {
+    border-left-color: #f0883e;
+}
+
+.review-active-move.mistake {
+    border-left-color: #f85149;
+}
+
+.review-active-move.blunder {
+    border-left-color: #ff5d5d;
+    background: rgba(248, 81, 73, 0.1);
+}
+
+.review-active-move-san {
+    color: var(--fg-bright);
+    font-weight: 600;
+}
+
+.review-active-move-eval {
+    font-variant-numeric: tabular-nums;
+}
+
+.review-active-move-best {
+    color: var(--fg-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.review-side-column {
+    width: 44%;
+    min-width: 420px;
+    max-width: 640px;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.review-panel-host {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+}
+
+.review-panel-host > .game-review-panel {
+    flex: 1;
+    height: auto;
+}
+
+.review-save-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.review-save-actions .option {
+    height: 24px;
+    padding: 0 8px;
+    background: var(--badge-bg);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    color: var(--fg);
+    font-size: 11px;
+}
+
+.review-save-actions .option:hover {
+    background: var(--hover);
+    color: var(--fg-bright);
+}
+
+.review-live-engine {
+    flex-shrink: 0;
+    background: var(--sidebar-bg);
+    border: 1px solid var(--border);
+}
+
+.review-live-engine > summary {
+    padding: 6px 8px;
+    color: var(--fg-muted);
+    font-size: 11px;
+    cursor: pointer;
+    list-style-position: inside;
+}
+
+.review-live-engine[open] > summary {
+    color: var(--fg-bright);
+    border-bottom: 1px solid var(--border);
+}
+
+.review-live-engine .engine-panel {
+    max-height: 42vh;
+    overflow-y: auto;
+    border: none;
+}
+
+@media (max-width: 980px) {
+    .review-page {
+        flex-direction: column;
+        overflow-y: auto;
+    }
+
+    .review-board-area {
+        min-height: 55vh;
+    }
+
+    .review-side-column {
+        width: 100%;
+        min-width: 0;
+        max-width: none;
+        min-height: 420px;
+    }
+}

@@ -1,17 +1,22 @@
 import { squareToXY, transformXY } from "../LayerFunctions";
 import "./LastMoveLayer.css";
 
-export default function LastMoveLayer({ lastMove, flipped }) {
-    if (!lastMove) return null;
+export default function LastMoveLayer({ lastMove, moveAnnotation, flipped }) {
+    const move = moveAnnotation ?? lastMove;
+    if (!move) return null;
+    const tone = moveAnnotation
+        ? moveAnnotation.classification || moveAnnotation.tone
+        : null;
     return (
         <div className="last-move-layer">
-            {[lastMove.from, lastMove.to].map((square) => {
+            {[move.from, move.to].map((square) => {
+                if (!square) return null;
                 const { x, y } = squareToXY(square);
                 const t = transformXY(x, y, flipped);
                 return (
                     <div
                         key={`lastmove-${square}`}
-                        className="last-move-square"
+                        className={`last-move-square ${tone ? `move-annotation ${tone}` : ""}`}
                         style={{ left: `${t.x * 12.5}%`, top: `${t.y * 12.5}%` }}
                     />
                 );

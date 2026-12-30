@@ -9,6 +9,7 @@ import RepertoireTrainer from "../Documents/RepertoireTrainer";
 import { AnalysisController } from "./Controllers/AnalysisController";
 import { RepertoireController } from "./Controllers/RepertoireController";
 import { TrainingController } from "./Controllers/TrainingController";
+import { ReviewController } from "./Controllers/ReviewController";
 import { findNode } from "./Controllers/DocumentController";
 import { Commands } from "./Commands";
 import { getTrainingPreferences } from "./trainingPreferences";
@@ -454,6 +455,42 @@ export class Workbench {
             onIntent: this._onIntent,
         });
         return this._addTab(controller);
+    }
+
+    openReview({ source } = {}) {
+        const parent = source ?? this._activeController();
+        if (
+            !parent ||
+            parent.type === "training" ||
+            !parent.document?.pgnData
+        ) {
+            return null;
+        }
+        const sourceDoc = parent.document;
+        const headers = sourceDoc.pgnData.toHeaders?.() ?? {};
+        const movetext = sourceDoc.createPgnString?.() ?? "";
+        const doc = new AnalysisDocument(() => {});
+        doc.loadPgnRecord({ headers, movetext });
+        doc.Orientation = sourceDoc.Orientation ?? "w";
+        const baseLabel = String(parent.title || "Game")
+            .replace(/\.(pgn|rpgn|dbpgn)$/i, "")
+            .trim();
+        doc.fileData.fileName = `${baseLabel || "Game"} Review`;
+        const controller = new ReviewController({
+            id: crypto.randomUUID(),
+            title: `Review: ${baseLabel || "Game"}`,
+            document: doc,
+            onIntent: this._onIntent,
+        });
+        this.log(`Opened game review: ${baseLabel || "Game"}`);
+        this._addTab(controller);
+        if (
+            doc.reviewData?.status !== "complete" ||
+            (doc.reviewData.moves?.length ?? 0) === 0
+        ) {
+            controller.dispatch(Commands.ENGINE_REVIEW_START);
+        }
+        return controller;
     }
 
     async openFile(path) {

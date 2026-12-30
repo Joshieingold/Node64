@@ -213,7 +213,11 @@ export default function ChessBoardView({
                 onResizeStart={handleResizeStart}
             >
                 <SquareLayer flipped={flipped} />
-                <LastMoveLayer lastMove={board.lastMove} flipped={flipped} />
+                <LastMoveLayer
+                    lastMove={board.lastMove}
+                    moveAnnotation={board.moveAnnotation}
+                    flipped={flipped}
+                />
                 <HighlightLayer board={board} flipped={flipped} />
                 <PieceLayer
                     squares={board.squares}
