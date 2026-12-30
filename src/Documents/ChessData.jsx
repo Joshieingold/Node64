@@ -9,6 +9,8 @@ export default class ChessData {
         this.root = createNode(null, null);
         this.lastMove = null;
         this.currentNode = this.root;
+        this.animation = null;
+        this._animationId = 0;
         this.onChange = onChange;
     }
 
@@ -16,9 +18,45 @@ export default class ChessData {
         if (this.onChange) this.onChange();
     }
 
+    _buildMoveAnimation(move, forward) {
+        const moves = [
+            {
+                from: forward ? move.from : move.to,
+                to: forward ? move.to : move.from,
+                piece: forward ? (move.promotion ?? move.piece) : move.piece,
+                color: move.color,
+            },
+        ];
+        const flags = move.flags ?? "";
+        if (flags.includes("k") || flags.includes("q")) {
+            const rank = move.color === "w" ? "1" : "8";
+            const kingSide = flags.includes("k");
+            const rookFrom = `${kingSide ? "h" : "a"}${rank}`;
+            const rookTo = `${kingSide ? "f" : "d"}${rank}`;
+            moves.push({
+                from: forward ? rookFrom : rookTo,
+                to: forward ? rookTo : rookFrom,
+                piece: "r",
+                color: move.color,
+            });
+        }
+        return { id: ++this._animationId, moves };
+    }
+
+    _setNavigationAnimation(fromNode, toNode) {
+        if (toNode && toNode.parent === fromNode && toNode.move) {
+            this.animation = this._buildMoveAnimation(toNode.move, true);
+        } else if (fromNode && fromNode.parent === toNode && fromNode.move) {
+            this.animation = this._buildMoveAnimation(fromNode.move, false);
+        } else {
+            this.animation = null;
+        }
+    }
+
     resetTree() {
         this.root = createNode(null, null);
         this.currentNode = this.root;
+        this.animation = null;
     }
 
     getPathFromRoot(node) {
@@ -42,7 +80,15 @@ export default class ChessData {
         let newIdx = idx + direction;
         if (newIdx < 0) newIdx = parent.children.length - 1;
         if (newIdx >= parent.children.length) newIdx = 0;
-        this.goToNode(parent.children[newIdx]);
+        const target = parent.children[newIdx];
+        this.animation = null;
+        this.currentNode = target;
+        let n = target;
+        while (n.parent) {
+            n.parent.activeChildIndex = n.parent.children.indexOf(n);
+            n = n.parent;
+        }
+        this.rebuildBoard();
     }
 
     deleteVariation(node) {
@@ -64,6 +110,7 @@ export default class ChessData {
             n = n.parent;
         }
         if (wasInsideDeleted) {
+            this.animation = null;
             this.currentNode = parent;
             this.rebuildBoard();
         } else {
@@ -92,6 +139,8 @@ export default class ChessData {
     }
 
     goToNode(node) {
+        const previous = this.currentNode;
+        this._setNavigationAnimation(previous, node);
         this.currentNode = node;
         let n = node;
         while (n.parent) {
@@ -106,11 +155,13 @@ export default class ChessData {
         while (node.children.length > 0) {
             node = node.children[node.activeChildIndex ?? 0];
         }
+        this.animation = null;
         this.currentNode = node;
         this.rebuildBoard();
     }
 
     goToStart() {
+        this.animation = null;
         this.currentNode = this.root;
         this.rebuildBoard();
     }
@@ -142,6 +193,7 @@ export default class ChessData {
             this.currentNode.children.indexOf(child);
         this.currentNode = child;
         this.lastMove = result;
+        this.animation = null;
         this.clearSelection();
         this._emit();
         return result;
@@ -149,12 +201,14 @@ export default class ChessData {
 
     undo() {
         if (!this.currentNode.parent) return;
-        const parent = this.currentNode.parent;
-        const idx = parent.children.indexOf(this.currentNode);
+        const node = this.currentNode;
+        const parent = node.parent;
+        const idx = parent.children.indexOf(node);
         parent.children.splice(idx, 1);
         if (parent.activeChildIndex >= parent.children.length) {
             parent.activeChildIndex = Math.max(0, parent.children.length - 1);
         }
+        this._setNavigationAnimation(node, parent);
         this.currentNode = parent;
         this.rebuildBoard();
     }
@@ -210,14 +264,20 @@ export default class ChessData {
 
     previousMove() {
         if (!this.currentNode.parent) return;
-        this.currentNode = this.currentNode.parent;
+        const previous = this.currentNode;
+        const target = previous.parent;
+        this._setNavigationAnimation(previous, target);
+        this.currentNode = target;
         this.rebuildBoard();
     }
 
     nextMove() {
         if (this.currentNode.children.length === 0) return;
         const idx = this.currentNode.activeChildIndex ?? 0;
-        this.currentNode = this.currentNode.children[idx];
+        const previous = this.currentNode;
+        const target = previous.children[idx];
+        this._setNavigationAnimation(previous, target);
+        this.currentNode = target;
         this.rebuildBoard();
     }
 

@@ -65,6 +65,7 @@ export class DocumentController {
 
     getView() {
         const doc = this.document;
+        const animation = doc.chessData?.animation ?? null;
         return {
             id: this.id,
             type: this.type,
@@ -75,6 +76,12 @@ export class DocumentController {
             board: createBoardView(doc, {
                 orientation: doc.Orientation ?? "w",
                 flipped: this.flipped,
+                animation: animation
+                    ? {
+                          id: animation.id,
+                          moves: animation.moves.map((move) => ({ ...move })),
+                      }
+                    : null,
             }),
             notation: createNotationView(doc.root, doc.currentNode.id),
             repertoire: createRepertoireView(doc.root, doc.currentNode.id),

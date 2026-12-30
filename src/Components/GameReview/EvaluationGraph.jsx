@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import "./EvaluationGraph.css";
 import {
     CLASSIFICATION_META,
@@ -34,6 +34,7 @@ export default function EvaluationGraph({
     onSelectMove,
 }) {
     const containerRef = useRef(null);
+    const clipId = useId().replace(/:/g, "");
     const [width, setWidth] = useState(600);
     const [hoverIndex, setHoverIndex] = useState(null);
 
@@ -98,9 +99,9 @@ export default function EvaluationGraph({
                 `${index === 0 ? "M" : "L"} ${point.x.toFixed(1)} ${point.y.toFixed(1)}`,
         )
         .join(" ");
-    const baselineY = (PADDING.top + innerHeight).toFixed(1);
-    const areaPath = `${linePath} L ${coords[coords.length - 1].x.toFixed(1)} ${baselineY} L ${coords[0].x.toFixed(1)} ${baselineY} Z`;
     const midY = PADDING.top + innerHeight / 2;
+    const baselineY = midY.toFixed(1);
+    const areaPath = `${linePath} L ${coords[coords.length - 1].x.toFixed(1)} ${baselineY} L ${coords[0].x.toFixed(1)} ${baselineY} Z`;
     const activeIndex = points.findIndex(
         (point) => point.nodeId && point.nodeId === currentNodeId,
     );
@@ -130,14 +131,6 @@ export default function EvaluationGraph({
         <div className="eval-graph" ref={containerRef}>
             <div className="eval-graph-header">
                 <span className="eval-graph-title">Evaluation graph</span>
-                <span className="eval-graph-legend">
-                    <span className="eval-graph-legend-item white">
-                        White
-                    </span>
-                    <span className="eval-graph-legend-item black">
-                        Black
-                    </span>
-                </span>
             </div>
             <div className="eval-graph-canvas">
                 {hoveredPoint && (
@@ -195,6 +188,24 @@ export default function EvaluationGraph({
                         }
                     }}
                 >
+                    <defs>
+                        <clipPath id={`${clipId}-white`}>
+                            <rect
+                                x={0}
+                                y={0}
+                                width={width}
+                                height={midY}
+                            />
+                        </clipPath>
+                        <clipPath id={`${clipId}-black`}>
+                            <rect
+                                x={0}
+                                y={midY}
+                                width={width}
+                                height={GRAPH_HEIGHT - midY}
+                            />
+                        </clipPath>
+                    </defs>
                     <rect
                         className="eval-graph-bg"
                         x={0}
@@ -212,7 +223,16 @@ export default function EvaluationGraph({
                             y2={PADDING.top + innerHeight * fraction}
                         />
                     ))}
-                    <path className="eval-graph-area" d={areaPath} />
+                    <path
+                        className="eval-graph-area white"
+                        d={areaPath}
+                        clipPath={`url(#${clipId}-white)`}
+                    />
+                    <path
+                        className="eval-graph-area black"
+                        d={areaPath}
+                        clipPath={`url(#${clipId}-black)`}
+                    />
                     <line
                         className="eval-graph-midline"
                         x1={PADDING.left}
@@ -280,6 +300,13 @@ export default function EvaluationGraph({
                         y={PADDING.top + 3}
                     >
                         +
+                    </text>
+                    <text
+                        className="eval-graph-axis-side zero"
+                        x={PADDING.left}
+                        y={midY + 3}
+                    >
+                        0
                     </text>
                     <text
                         className="eval-graph-axis-side"

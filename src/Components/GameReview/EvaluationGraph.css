@@ -20,36 +20,6 @@
     letter-spacing: 0.05em;
 }
 
-.eval-graph-legend {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 10px;
-    color: var(--fg-muted);
-}
-
-.eval-graph-legend-item {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-}
-
-.eval-graph-legend-item::before {
-    content: "";
-    width: 7px;
-    height: 7px;
-    border-radius: 1px;
-    border: 1px solid var(--border);
-}
-
-.eval-graph-legend-item.white::before {
-    background: #e8edf2;
-}
-
-.eval-graph-legend-item.black::before {
-    background: #252a31;
-}
-
 .eval-graph-canvas {
     position: relative;
     width: 100%;
@@ -74,13 +44,16 @@
 }
 
 .eval-graph-midline {
-    stroke: rgba(255, 255, 255, 0.24);
-    stroke-width: 1;
-    stroke-dasharray: 3 3;
+    stroke: rgba(255, 255, 255, 0.7);
+    stroke-width: 1.25;
 }
 
-.eval-graph-area {
-    fill: rgba(232, 237, 242, 0.76);
+.eval-graph-area.white {
+    fill: rgba(232, 237, 242, 0.42);
+}
+
+.eval-graph-area.black {
+    fill: #030507;
 }
 
 .eval-graph-line {
@@ -136,6 +109,11 @@
     font-size: 9px;
     font-variant-numeric: tabular-nums;
     pointer-events: none;
+}
+
+.eval-graph-axis-side.zero {
+    fill: rgba(255, 255, 255, 0.78);
+    font-weight: 600;
 }
 
 .eval-graph-tooltip {

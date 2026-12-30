@@ -1,4 +1,5 @@
 import "./GameReviewPanel.css";
+import { useEffect, useRef } from "react";
 import EvaluationGraph from "./EvaluationGraph";
 import {
     CLASSIFICATION_META,
@@ -60,12 +61,21 @@ function groupMoveRows(moves) {
     return rows;
 }
 
-function PlayerSummary({ color, name, elo, bucket }) {
+function PlayerSummary({
+    color,
+    name,
+    elo,
+    bucket,
+    moves,
+    currentNodeId,
+    onJumpToClassification,
+}) {
     const colorLabel = color === "w" ? "White" : "Black";
     const counts = bucket?.counts ?? {};
     const activeCounts = CLASSIFICATION_ORDER.filter(
         (key) => (counts[key] ?? 0) > 0,
     );
+    const activeMove = moves.find((move) => move.nodeId === currentNodeId);
     return (
         <section
             className={`game-review-player-card ${colorLabel.toLowerCase()}`}
@@ -98,13 +108,17 @@ function PlayerSummary({ color, name, elo, bucket }) {
                     activeCounts.map((key) => {
                         const meta = CLASSIFICATION_META[key];
                         return (
-                            <span
+                            <button
+                                type="button"
                                 key={key}
-                                className={`classification-badge ${meta?.tone ?? key}`}
-                                title={`${meta?.label ?? key}: ${counts[key]}`}
+                                className={`classification-badge clickable ${meta?.tone ?? key} ${activeMove?.classification === key ? "active" : ""}`}
+                                title={`Jump to next ${colorLabel} ${meta?.label ?? key} move`}
+                                onClick={() =>
+                                    onJumpToClassification?.(key, color)
+                                }
                             >
                                 {meta?.label ?? key} {counts[key]}
-                            </span>
+                            </button>
                         );
                     })
                 ) : (
@@ -185,6 +199,39 @@ export default function GameReviewPanel({
     const whiteInfo = playerInfo(players, "w");
     const blackInfo = playerInfo(players, "b");
     const rows = groupMoveRows(moves);
+    const whiteMoves = moves.filter((move) => move.color === "w");
+    const blackMoves = moves.filter((move) => move.color === "b");
+    const sheetRef = useRef(null);
+
+    useEffect(() => {
+        const container = sheetRef.current;
+        if (!container) return;
+        const active = container.querySelector(
+            ".game-review-score-cell.active",
+        );
+        if (!active) return;
+        const containerRect = container.getBoundingClientRect();
+        const activeRect = active.getBoundingClientRect();
+        const margin = 8;
+        if (activeRect.top < containerRect.top) {
+            container.scrollTop -= containerRect.top - activeRect.top + margin;
+        } else if (activeRect.bottom > containerRect.bottom) {
+            container.scrollTop +=
+                activeRect.bottom - containerRect.bottom + margin;
+        }
+    }, [currentNodeId, moves.length]);
+
+    const jumpToClassification = (classification, color) => {
+        const candidates = (color === "b" ? blackMoves : whiteMoves).filter(
+            (move) => move.classification === classification,
+        );
+        if (candidates.length === 0) return;
+        const currentPly =
+            moves.find((move) => move.nodeId === currentNodeId)?.ply ?? 0;
+        const next =
+            candidates.find((move) => move.ply > currentPly) ?? candidates[0];
+        if (next) onSelectMove?.(next.nodeId);
+    };
 
     return (
         <div className="game-review-panel">
@@ -296,12 +343,18 @@ export default function GameReviewPanel({
                             name={whiteInfo.name}
                             elo={whiteInfo.elo}
                             bucket={summary.white}
+                            moves={whiteMoves}
+                            currentNodeId={currentNodeId}
+                            onJumpToClassification={jumpToClassification}
                         />
                         <PlayerSummary
                             color="b"
                             name={blackInfo.name}
                             elo={blackInfo.elo}
                             bucket={summary.black}
+                            moves={blackMoves}
+                            currentNodeId={currentNodeId}
+                            onJumpToClassification={jumpToClassification}
                         />
                     </div>
                     <EvaluationGraph
@@ -310,6 +363,7 @@ export default function GameReviewPanel({
                         onSelectMove={onSelectMove}
                     />
                     <div
+                        ref={sheetRef}
                         className="game-review-score-sheet"
                         role="table"
                         aria-label="Reviewed game score sheet"

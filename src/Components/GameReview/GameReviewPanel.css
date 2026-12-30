@@ -438,6 +438,7 @@
     justify-content: center;
     min-width: 54px;
     padding: 1px 5px;
+    border: 1px solid transparent;
     border-radius: 2px;
     font-size: 9px;
     font-weight: 600;
@@ -445,6 +446,20 @@
     white-space: nowrap;
     background: var(--badge-bg);
     color: var(--fg);
+}
+
+.classification-badge.clickable {
+    cursor: pointer;
+}
+
+.classification-badge.clickable:hover {
+    border-color: var(--accent-light);
+    filter: brightness(1.18);
+}
+
+.classification-badge.clickable.active {
+    border-color: var(--fg-bright);
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.18);
 }
 
 .game-review-score-cell .classification-badge {
