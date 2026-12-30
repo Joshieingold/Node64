@@ -389,5 +389,6 @@ export default class RepertoireTrainer extends StandardDocument {
     dispose() {
         clearTimeout(this._advanceTimer);
         clearTimeout(this._wrongMoveTimer);
+        super.dispose();
     }
 }

@@ -85,13 +85,6 @@ export function createRepertoireView(root, currentNodeId) {
 }
 
 export function createEngineView(engine) {
-    return {
-        enabled: !!engine.stockfish,
-        status: engine.engineStatus,
-        depth: engine.engineInfo.depth,
-        evaluation: engine.engineInfo.evaluation,
-        bestMove: engine.engineInfo.bestMove,
-        pv: [...engine.engineInfo.pv],
-        options: { ...engine.engineOptions },
-    };
+    if (!engine) return null;
+    return engine.getView();
 }

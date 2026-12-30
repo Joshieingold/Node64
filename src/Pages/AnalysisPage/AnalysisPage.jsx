@@ -1,16 +1,19 @@
 import "./AnalysisPage.css";
+import { useMemo, useState } from "react";
 import Notation from "../../Components/Notation/Notation";
 import EvalBar from "../../Components/StockFish/EvalBar";
+import EnginePanel from "../../Components/StockFish/EnginePanel";
 import { SaveButton } from "../../ReusableComponents/SaveButton";
 import ChessBoardView from "../../Components/ChessBoard/ChessBoard";
 import TabPanel from "../../ReusableComponents/TabPanel/TabPanel";
-import SFToggle from "../../Components/StockFish/SFToggle.jsx";
 import PlayerShowcase from "../../Components/PlayerShowcase/PlayerShowcase.jsx";
 import MaterialDock from "../../Components/MaterialDock/MaterialDock.jsx";
 import PlayerStats from "../../Components/PlayerStats/PlayerStats.jsx";
 import OpeningExplorer from "../../Components/OpeningExplorer/OpeningExplorer.jsx";
 import { Commands } from "../../Workbench/Commands";
 import { useBoardActions } from "../../Workbench/useBoardActions";
+import { useEnginePreferences } from "../../Workbench/enginePreferences";
+import { bestMoveArrow } from "../../Engine/analysis";
 
 function gameLabel(game) {
     const result =
@@ -21,8 +24,25 @@ function gameLabel(game) {
 
 export default function AnalysisPage({ view, workbench, dispatch }) {
     const boardActions = useBoardActions(dispatch);
+    const { preferences: enginePreferences } = useEnginePreferences();
+    const [activeTab, setActiveTab] = useState("ScoreSheet");
     const flipped = view.board.flipped;
     const games = view.games;
+
+    const displayBoard = useMemo(() => {
+        if (!enginePreferences.showBestMoveArrow) return view.board;
+        const arrow = bestMoveArrow(view.engine);
+        if (!arrow) return view.board;
+        const arrows = (view.board.arrows ?? []).filter(
+            (existing) =>
+                !(existing.from === arrow.from && existing.to === arrow.to),
+        );
+        return { ...view.board, arrows: [...arrows, arrow] };
+    }, [
+        view.board,
+        view.engine,
+        enginePreferences.showBestMoveArrow,
+    ]);
 
     const tabs = [
         {
@@ -85,7 +105,10 @@ export default function AnalysisPage({ view, workbench, dispatch }) {
                             color="black"
                         />
                         <div className="board-wrapper">
-                            <ChessBoardView board={view.board} {...boardActions} />
+                            <ChessBoardView
+                                board={displayBoard}
+                                {...boardActions}
+                            />
                         </div>
                         <MaterialDock material={view.board.material} />
                         <PlayerShowcase
@@ -94,7 +117,9 @@ export default function AnalysisPage({ view, workbench, dispatch }) {
                             color="white"
                         />
                     </div>
-                    <EvalBar engine={view.engine} />
+                    {enginePreferences.showEvalBar && (
+                        <EvalBar engine={view.engine} flipped={flipped} />
+                    )}
                 </div>
                 <div className="right-content-container">
                     {games?.total > 1 && (
@@ -143,13 +168,17 @@ export default function AnalysisPage({ view, workbench, dispatch }) {
                             </button>
                         </div>
                     )}
-                    <SFToggle
+                    <EnginePanel
                         engine={view.engine}
                         onToggle={() => dispatch(Commands.ENGINE_TOGGLE)}
+                        onRetry={() => dispatch(Commands.ENGINE_RESTART)}
+                        onOpenSettings={() => workbench?.setSettingsOpen(true)}
                     />
                     <div className="analysis-tab-panel-container">
                         <TabPanel
                             tabs={tabs}
+                            activeTab={activeTab}
+                            onTabChange={setActiveTab}
                             extraControls={
                                 <>
                                     <div

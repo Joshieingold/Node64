@@ -19,6 +19,7 @@ export const Commands = {
     GAME_NEXT: "game/next",
     GAME_SELECT: "game/select",
     ENGINE_TOGGLE: "engine/toggle",
+    ENGINE_RESTART: "engine/restart",
     UPDATE_HEADERS: "document/updateHeaders",
     TRAIN_SET_COLOR: "train/setColor",
     TRAIN_RESTART: "train/restart",

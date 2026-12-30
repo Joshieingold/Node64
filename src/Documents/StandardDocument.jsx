@@ -1,9 +1,18 @@
 import ChessData from "./ChessData";
+import StockFishDocument from "./StockfishDocument";
 export default class StandardDocument {
     constructor() {
         this.chessData = new ChessData(() => this.notify());
         this.version = 0;
         this.listeners = new Set();
+        this.stockfishData = new StockFishDocument(
+            () => this.notify({ dirty: false }),
+            () => this._getCurrentFen(),
+        );
+        this.chessData.onChange = () => {
+            this.notify();
+            this.stockfishData.updateStockfish(this._getCurrentFen());
+        };
     }
 
     subscribe(listener) {
@@ -11,9 +20,18 @@ export default class StandardDocument {
         return () => this.listeners.delete(listener);
     }
 
-    notify() {
+    notify(event = null) {
         this.version++;
-        for (const listener of this.listeners) listener();
+        for (const listener of this.listeners) listener(event);
+    }
+
+    _getCurrentFen() {
+        const node = this.chessData.currentNode;
+        return node?.move ? node.move.after : this.chessData.game.fen();
+    }
+
+    dispose() {
+        this.stockfishData?.dispose();
     }
 
     get game() {

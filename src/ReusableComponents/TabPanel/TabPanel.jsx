@@ -1,8 +1,20 @@
 import "./TabPanel.css";
 import { useState } from "react";
 
-export default function TabPanel({ tabs, extraControls, actions, defaultTab }) {
-    const [activeTab, setActiveTab] = useState(defaultTab ?? tabs[0]?.key);
+export default function TabPanel({
+    tabs,
+    extraControls,
+    actions,
+    defaultTab,
+    activeTab: controlledTab,
+    onTabChange,
+}) {
+    const [internalTab, setInternalTab] = useState(defaultTab ?? tabs[0]?.key);
+    const activeTab = controlledTab ?? internalTab;
+    const setActiveTab = (tab) => {
+        if (controlledTab === undefined) setInternalTab(tab);
+        onTabChange?.(tab);
+    };
 
     return (
         <div className="tab-panel">

@@ -27,13 +27,16 @@ export default function StatusBar({ state, workbench }) {
                 )}
                 {engine && (
                     <div
-                        className="status-item clickable"
+                        className={`status-item clickable ${engine.statusKey === "error" ? "error" : ""}`}
                         title="Show engine output"
                         onClick={() => workbench.setPanelView("engine")}
                     >
-                        Stockfish: {engine.status}
+                        Stockfish: {engine.enabled ? engine.status : "Off"}
                         {engine.enabled && engine.evaluation !== "--"
                             ? ` (${engine.evaluation})`
+                            : ""}
+                        {engine.enabled && engine.depth > 0
+                            ? ` d${engine.depth}`
                             : ""}
                     </div>
                 )}

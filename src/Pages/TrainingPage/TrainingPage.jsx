@@ -2,9 +2,13 @@ import { useMemo, useState } from "react";
 import "./TrainingPage.css";
 import ChessBoardView from "../../Components/ChessBoard/ChessBoard";
 import MaterialDock from "../../Components/MaterialDock/MaterialDock";
+import EnginePanel from "../../Components/StockFish/EnginePanel";
+import EvalBar from "../../Components/StockFish/EvalBar";
 import { Commands } from "../../Workbench/Commands";
 import { useBoardActions } from "../../Workbench/useBoardActions";
 import { useTrainingPreferences } from "../../Workbench/trainingPreferences";
+import { useEnginePreferences } from "../../Workbench/enginePreferences";
+import { bestMoveArrow } from "../../Engine/analysis";
 
 const STATUS_LABELS = {
     idle: "Starting session...",
@@ -27,6 +31,7 @@ export default function TrainingPage({ view, workbench, dispatch }) {
         preferences: trainingPreferences,
         updatePreferences: updateTrainingPreferences,
     } = useTrainingPreferences();
+    const { preferences: enginePreferences } = useEnginePreferences();
 
     const {
         status,
@@ -66,17 +71,35 @@ export default function TrainingPage({ view, workbench, dispatch }) {
             ? "Line complete ✓ — next line when ready"
             : STATUS_LABELS[status] ?? "";
     const displayBoard = useMemo(() => {
-        if (!hint || !awaitingUser || !trainingPreferences.hintArrow) {
-            return view.board;
+        let arrows = [...(view.board.arrows ?? [])];
+        let changed = false;
+        if (enginePreferences.showBestMoveArrow) {
+            const arrow = bestMoveArrow(view.engine);
+            if (arrow) {
+                arrows = arrows.filter(
+                    (existing) =>
+                        !(existing.from === arrow.from && existing.to === arrow.to),
+                );
+                arrows.push(arrow);
+                changed = true;
+            }
         }
-        const arrows = (view.board.arrows ?? []).filter(
-            (arrow) => !(arrow.from === hint.from && arrow.to === hint.to),
-        );
-        return {
-            ...view.board,
-            arrows: [...arrows, { from: hint.from, to: hint.to, color: "B" }],
-        };
-    }, [view.board, hint, awaitingUser, trainingPreferences.hintArrow]);
+        if (hint && awaitingUser && trainingPreferences.hintArrow) {
+            arrows = arrows.filter(
+                (arrow) => !(arrow.from === hint.from && arrow.to === hint.to),
+            );
+            arrows.push({ from: hint.from, to: hint.to, color: "B" });
+            changed = true;
+        }
+        return changed ? { ...view.board, arrows } : view.board;
+    }, [
+        view.board,
+        view.engine,
+        hint,
+        awaitingUser,
+        trainingPreferences.hintArrow,
+        enginePreferences.showBestMoveArrow,
+    ]);
 
     const handleAutoAdvanceChange = (event) => {
         const enabled = event.target.checked;
@@ -148,12 +171,20 @@ export default function TrainingPage({ view, workbench, dispatch }) {
                     </div>
                 ) : (
                     <div className="training-board-container">
-                        <div className="training-board-stage">
-                            <ChessBoardView
-                                board={displayBoard}
-                                blindfold={trainingPreferences.blindfold}
-                                {...boardActions}
-                            />
+                        <div className="training-board-row">
+                            {enginePreferences.showEvalBar && (
+                                <EvalBar
+                                    engine={view.engine}
+                                    flipped={view.board.flipped}
+                                />
+                            )}
+                            <div className="training-board-stage">
+                                <ChessBoardView
+                                    board={displayBoard}
+                                    blindfold={trainingPreferences.blindfold}
+                                    {...boardActions}
+                                />
+                            </div>
                         </div>
                         <MaterialDock material={view.board.material} />
                     </div>
@@ -227,6 +258,16 @@ export default function TrainingPage({ view, workbench, dispatch }) {
                             />
                         </div>
                     </div>
+                </section>
+
+                <section className="training-panel-section">
+                    <h3>Stockfish</h3>
+                    <EnginePanel
+                        engine={view.engine}
+                        onToggle={() => dispatch(Commands.ENGINE_TOGGLE)}
+                        onRetry={() => dispatch(Commands.ENGINE_RESTART)}
+                        onOpenSettings={() => workbench?.setSettingsOpen(true)}
+                    />
                 </section>
 
                 <section className="training-panel-section">

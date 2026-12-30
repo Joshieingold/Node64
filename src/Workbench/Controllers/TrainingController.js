@@ -1,5 +1,5 @@
 import { Commands } from "../Commands";
-import { createBoardView } from "./views";
+import { createBoardView, createEngineView } from "./views";
 import { DocumentController } from "./DocumentController";
 
 export class TrainingController extends DocumentController {
@@ -29,6 +29,9 @@ export class TrainingController extends DocumentController {
                       }
                     : null,
             }),
+            engine: trainer.stockfishData
+                ? createEngineView(trainer.stockfishData)
+                : null,
             training: {
                 status: trainer.status,
                 stats: { ...trainer.stats },
@@ -102,6 +105,10 @@ export class TrainingController extends DocumentController {
                 break;
             case Commands.NAV_UNDO:
                 // Undo is not part of a training session.
+                break;
+            case Commands.ENGINE_TOGGLE:
+            case Commands.ENGINE_RESTART:
+                super.dispatch(type, payload);
                 break;
             default:
                 break;

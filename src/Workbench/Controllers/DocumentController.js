@@ -33,8 +33,10 @@ export class DocumentController {
         this.dirty = false;
         this.suppressDirty = false;
 
-        this.unsubscribeDocument = document.subscribe(() => {
-            if (!this.suppressDirty) this.dirty = true;
+        this.unsubscribeDocument = document.subscribe((event) => {
+            if (!this.suppressDirty && event?.dirty !== false) {
+                this.dirty = true;
+            }
             this.emit();
         });
     }
@@ -51,7 +53,7 @@ export class DocumentController {
 
     dispose() {
         this.unsubscribeDocument?.();
-        this.document.stockfishData?.turnOffStockFish();
+        this.document.stockfishData?.dispose?.();
         this.document.dispose?.();
         this.listeners.clear();
     }
@@ -75,6 +77,7 @@ export class DocumentController {
             }),
             notation: createNotationView(doc.root, doc.currentNode.id),
             repertoire: createRepertoireView(doc.root, doc.currentNode.id),
+            currentNodeId: doc.currentNode?.id ?? null,
             players: doc.getPlayerNames(),
             engine: doc.stockfishData ? createEngineView(doc.stockfishData) : null,
             file: { ...doc.fileData },
@@ -181,11 +184,11 @@ export class DocumentController {
             }
             case Commands.ENGINE_TOGGLE:
                 if (!doc.stockfishData) break;
-                if (doc.stockfishData.stockfish) {
-                    doc.stockfishData.turnOffStockFish();
-                } else {
-                    doc.stockfishData.turnOnStockFish();
-                }
+                doc.stockfishData.toggle();
+                break;
+            case Commands.ENGINE_RESTART:
+                if (!doc.stockfishData) break;
+                doc.stockfishData.restartStockFish();
                 break;
             case Commands.UPDATE_HEADERS:
                 if (doc.pgnData) {

@@ -10,6 +10,7 @@ import {
     useBoardPreferences,
 } from "../../Components/ChessBoard/boardPreferences";
 import "./SettingsModal.css";
+import EngineSettings from "../../Components/StockFish/EngineSettings";
 
 const PIECE_PREVIEWS = [
     { color: "w", type: "k" },
@@ -190,6 +191,11 @@ export default function SettingsModal({
                             />
                         </label>
                     </div>
+                </section>
+
+                <section className="settings-section">
+                    <h4>Stockfish Engine</h4>
+                    <EngineSettings />
                 </section>
 
                 <div className="settings-actions">

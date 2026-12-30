@@ -1,0 +1,163 @@
+.engine-settings {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    font-size: 12px;
+    color: var(--fg);
+}
+
+.engine-settings.compact {
+    gap: 8px;
+    padding: 8px;
+    background: var(--editor-bg);
+    border: 1px solid var(--border);
+    border-top: none;
+}
+
+.engine-setting-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 26px;
+}
+
+.engine-setting-label {
+    flex: 1;
+    min-width: 0;
+    color: var(--fg-muted);
+    font-size: 11px;
+}
+
+.engine-setting-value {
+    min-width: 42px;
+    text-align: right;
+    color: var(--fg-bright);
+    font-variant-numeric: tabular-nums;
+}
+
+.engine-setting-row input[type="range"],
+.engine-setting-field input[type="range"] {
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+    accent-color: var(--accent);
+    background: transparent;
+    cursor: pointer;
+}
+
+.engine-setting-row > input[type="range"] {
+    width: 120px;
+    flex: 1;
+}
+
+.engine-segmented {
+    display: inline-flex;
+    flex-shrink: 0;
+    border: 1px solid var(--border);
+    background: var(--editor-bg);
+}
+
+.engine-segmented button {
+    min-width: 54px;
+    padding: 3px 10px;
+    background: transparent;
+    color: var(--fg-muted);
+    border: none;
+    border-radius: 0;
+    font-size: 11px;
+}
+
+.engine-segmented button:hover {
+    background: var(--hover);
+    color: var(--fg-bright);
+}
+
+.engine-segmented button.active {
+    background: var(--accent);
+    color: var(--fg-bright);
+}
+
+.engine-setting-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 12px;
+}
+
+.engine-setting-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.engine-setting-field .engine-setting-label {
+    flex: none;
+}
+
+.engine-setting-field select {
+    height: 26px;
+    padding: 0 6px;
+    font-size: 12px;
+}
+
+.engine-setting-field input[type="range"] {
+    width: 100%;
+    margin-top: 5px;
+}
+
+.engine-setting-field .engine-setting-value {
+    align-self: flex-end;
+    margin-top: -4px;
+    font-size: 11px;
+}
+
+.engine-setting-checks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+}
+
+.engine-check {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--fg);
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.engine-check input[type="checkbox"] {
+    padding: 0;
+    accent-color: var(--accent);
+    cursor: pointer;
+}
+
+.engine-settings-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding-top: 8px;
+    border-top: 1px solid var(--border-subtle);
+}
+
+.engine-settings-note {
+    color: var(--fg-muted);
+    font-size: 10px;
+    line-height: 1.35;
+}
+
+.engine-reset-button {
+    flex-shrink: 0;
+    padding: 3px 8px;
+    font-size: 11px;
+    background: var(--badge-bg);
+    color: var(--fg);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+}
+
+.engine-reset-button:hover {
+    background: var(--hover);
+    color: var(--fg-bright);
+}

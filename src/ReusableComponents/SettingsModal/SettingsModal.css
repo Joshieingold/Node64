@@ -1,5 +1,5 @@
 .settings-panel {
-    width: min(460px, 82vw);
+    width: min(480px, 84vw);
     display: flex;
     flex-direction: column;
     gap: 16px;

@@ -3,7 +3,6 @@ import { backend } from "../Workbench/Services/backend";
 import StandardDocument from "./StandardDocument";
 import PgnDocument from "./PgnDocument";
 import FileDocument from "./FileDocument";
-import StockFishDocument from "./StockfishDocument";
 import RepertoireTrainer from "./RepertoireTrainer";
 import { createNode } from "./Utils/NodeHelpers";
 import {
@@ -18,19 +17,12 @@ export default class AnalysisDocument extends StandardDocument {
 
         this.pgnData = new PgnDocument();
         this.fileData = new FileDocument();
-        this.stockfishData = new StockFishDocument(
-            () => this.notify(),
-            () => this._getCurrentFen(),
-        );
         this.Orientation = "w";
         this.pgnGames = [];
         this.activeGameIndex = 0;
-
         this.chessData.onChange = () => {
             this.notify();
-            if (this.stockfishData.stockfish) {
-                this.stockfishData.updateStockfish(this._getCurrentFen());
-            }
+            this.stockfishData.updateStockfish(this._getCurrentFen());
         };
     }
 

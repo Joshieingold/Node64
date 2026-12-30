@@ -56,20 +56,73 @@ export default function BottomPanel({ state, workbench }) {
                         {state.view?.engine ? (
                             <>
                                 <div className="log-line">
-                                    Engine: Stockfish ({state.view.engine.status})
+                                    Stockfish:{" "}
+                                    {state.view.engine.enabled
+                                        ? state.view.engine.status
+                                        : "Off"}
+                                    {state.view.engine.error
+                                        ? ` — ${state.view.engine.error}`
+                                        : ""}
                                 </div>
-                                <div className="log-line">
-                                    Evaluation: {state.view.engine.evaluation} ·
-                                    Depth: {state.view.engine.depth} · Best move:{" "}
-                                    {state.view.engine.bestMove}
-                                </div>
-                                <div className="log-line">
-                                    PV: {(state.view.engine.pv || []).join(" ") || "—"}
-                                </div>
+                                {state.view.engine.enabled && (
+                                    <>
+                                        <div className="log-line">
+                                            Evaluation:{" "}
+                                            {state.view.engine.evaluation} ·
+                                            Depth: {state.view.engine.depth}
+                                            {state.view.engine.seldepth >
+                                            state.view.engine.depth
+                                                ? `/${state.view.engine.seldepth}`
+                                                : ""}{" "}
+                                            · Best move:{" "}
+                                            {state.view.engine.bestMove}
+                                        </div>
+                                        {(state.view.engine.nodes > 0 ||
+                                            state.view.engine.nps > 0) && (
+                                            <div className="log-line">
+                                                Nodes:{" "}
+                                                {state.view.engine.nodes} · NPS:{" "}
+                                                {Math.round(
+                                                    state.view.engine.nps || 0,
+                                                )}
+                                            </div>
+                                        )}
+                                        {(state.view.engine.lines || []).map(
+                                            (line, index) => (
+                                                <div
+                                                    className="log-line"
+                                                    key={
+                                                        line.multipv ?? index
+                                                    }
+                                                >
+                                                    {line.multipv ?? index + 1}.{" "}
+                                                    {line.evaluation ??
+                                                        "--"}{" "}
+                                                    —{" "}
+                                                    {(line.pv?.length
+                                                        ? line.pv
+                                                        : line.pvUci ?? []
+                                                    ).join(" ") || "—"}
+                                                </div>
+                                            ),
+                                        )}
+                                        {(!state.view.engine.lines ||
+                                            state.view.engine.lines.length ===
+                                                0) && (
+                                            <div className="log-line">
+                                                PV:{" "}
+                                                {(
+                                                    state.view.engine.pv || []
+                                                ).join(" ") || "—"}
+                                            </div>
+                                        )}
+                                    </>
+                                )}
                             </>
                         ) : (
                             <div className="panel-placeholder">
-                                Open an analysis tab to view engine output.
+                                Open an analysis, repertoire, or training tab to
+                                view engine output.
                             </div>
                         )}
                     </div>
