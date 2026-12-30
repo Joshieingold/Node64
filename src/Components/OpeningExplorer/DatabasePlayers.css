@@ -1,0 +1,66 @@
+.db-players {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.db-players-search-section {
+    gap: 10px;
+    padding-top: 0;
+    border-top: none;
+}
+
+.db-players .stats-section-head {
+    align-items: flex-start;
+    gap: 12px;
+}
+
+.db-players .stats-section-head h4 {
+    margin-bottom: 3px;
+}
+
+.db-players-hint {
+    display: block;
+    color: var(--fg-muted);
+    font-size: 11px;
+    line-height: 1.4;
+}
+
+.db-players-search {
+    width: 170px;
+    padding: 5px 8px;
+}
+
+.db-player-list {
+    max-height: 220px;
+}
+
+.db-player-empty {
+    padding: 14px 12px;
+    text-align: center;
+    line-height: 1.5;
+}
+
+.db-player-profile {
+    display: flex;
+    flex-direction: column;
+}
+
+.db-player-profile .stats-player-detail {
+    padding-top: 16px;
+}
+
+.db-player-profile .stats-game-list {
+    max-height: 320px;
+}
+
+@media (max-width: 420px) {
+    .db-players .stats-section-head {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .db-players-search {
+        width: 100%;
+    }
+}

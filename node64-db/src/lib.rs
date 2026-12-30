@@ -6,6 +6,7 @@ pub mod explorer;
 pub mod import;
 pub mod models;
 pub mod pgn;
+pub mod players;
 pub mod search;
 pub mod util;
 pub mod zobrist;
@@ -50,6 +51,8 @@ pub fn init(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
 ///     node64_db::commands::n64_explorer_by_fen,
 ///     node64_db::commands::n64_explorer_by_moves,
 ///     node64_db::commands::n64_representative_games,
+///     node64_db::commands::n64_list_players,
+///     node64_db::commands::n64_player_profile,
 /// ]
 /// ```
 pub fn handler_names() -> &'static [&'static str] {
@@ -70,6 +73,8 @@ pub fn handler_names() -> &'static [&'static str] {
         "n64_explorer_by_fen",
         "n64_explorer_by_moves",
         "n64_representative_games",
+        "n64_list_players",
+        "n64_player_profile",
     ]
 }
 

@@ -4,8 +4,8 @@
 //! SQLite-backed database commands live there and delegate to `node64_db`.
 
 use node64_db::models::{
-    DatabaseInfo, ExplorerResult, GameRecord, GameStats, GameSummary, ImportSummary, SearchFilters,
-    SearchResult,
+    DatabaseInfo, ExplorerResult, GameRecord, GameStats, GameSummary, ImportSummary,
+    PlayerListEntry, PlayerProfile, SearchFilters, SearchResult,
 };
 use node64_db::DbState;
 use tauri::State;
@@ -127,4 +127,21 @@ pub fn n64_representative_games(
     state: State<'_, DbState>,
 ) -> Result<Vec<GameSummary>, String> {
     node64_db::commands::n64_representative_games(fen, limit, state)
+}
+
+#[tauri::command]
+pub fn n64_list_players(
+    query: Option<String>,
+    limit: Option<i64>,
+    state: State<'_, DbState>,
+) -> Result<Vec<PlayerListEntry>, String> {
+    node64_db::commands::n64_list_players(query, limit, state)
+}
+
+#[tauri::command]
+pub fn n64_player_profile(
+    name: String,
+    state: State<'_, DbState>,
+) -> Result<PlayerProfile, String> {
+    node64_db::commands::n64_player_profile(name, state)
 }

@@ -1,18 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import "./PlayerStats.css";
 import Modal from "../OptionsBar/Modal";
+import PlayerProfileDetail, {
+    formatPct,
+    scoreLine,
+} from "./PlayerProfileDetail";
 import { backend } from "../../Workbench/Services/backend";
 import { Commands } from "../../Workbench/Commands";
-
-function formatPct(value) {
-    const rounded = Math.round((value ?? 0) * 10) / 10;
-    return Number.isInteger(rounded) ? `${rounded}` : rounded.toFixed(1);
-}
-
-function formatScore(score) {
-    if (Number.isInteger(score)) return `${score}`;
-    return score.toFixed(1);
-}
 
 function flattenPgnFiles(node, acc = []) {
     if (!node) return acc;
@@ -31,22 +25,9 @@ function normalizePath(path) {
     return String(path ?? "").replace(/\\/g, "/");
 }
 
-function resultClassForPlayer(game, playerId, key) {
-    const outcome = key === "white" ? game.whiteOutcome : game.blackOutcome;
-    if (outcome === "win") return "win";
-    if (outcome === "loss") return "loss";
-    if (outcome === "draw") return "draw";
-    return "unfinished";
-}
-
-function scoreLine(bucket) {
-    return `${bucket.wins}W ${bucket.draws}D ${bucket.losses}L`;
-}
-
 export default function PlayerStats({ stats, dispatch, workbench }) {
     const [selectedPlayerId, setSelectedPlayerId] = useState(null);
     const [playerFilter, setPlayerFilter] = useState("");
-    const [gameFilter, setGameFilter] = useState("");
     const [filesOpen, setFilesOpen] = useState(false);
     const [workspaceFiles, setWorkspaceFiles] = useState([]);
     const [selectedFiles, setSelectedFiles] = useState(() => new Set());
@@ -86,25 +67,6 @@ export default function PlayerStats({ stats, dispatch, workbench }) {
             player.name.toLowerCase().includes(term),
         );
     }, [players, playerFilter]);
-
-    const filteredGames = useMemo(() => {
-        const term = gameFilter.trim().toLowerCase();
-        if (!term) return selectedGames;
-        return selectedGames.filter((game) => {
-            const haystack = [
-                game.whiteName,
-                game.blackName,
-                game.openingLabel,
-                game.event,
-                game.date,
-                game.result,
-            ]
-                .filter(Boolean)
-                .join(" ")
-                .toLowerCase();
-            return haystack.includes(term);
-        });
-    }, [selectedGames, gameFilter]);
 
     const loadWorkspaceFiles = useCallback(async () => {
         if (!workbench?.workspaceRoot) {
@@ -354,214 +316,12 @@ export default function PlayerStats({ stats, dispatch, workbench }) {
                     </section>
 
                     {selectedPlayer && (
-                        <section className="stats-section stats-player-detail">
-                            <div className="stats-player-heading">
-                                <div>
-                                    <h4>
-                                        {selectedPlayer.title
-                                            ? `${selectedPlayer.title} `
-                                            : ""}
-                                        {selectedPlayer.name}
-                                    </h4>
-                                    <div className="stats-player-sub">
-                                        {selectedPlayer.elo > 0
-                                            ? `Elo ${selectedPlayer.elo} · `
-                                            : ""}
-                                        {selectedPlayer.games} games ·{" "}
-                                        {scoreLine(selectedPlayer)} ·{" "}
-                                        {formatScore(selectedPlayer.score)} pts
-                                        ({formatPct(selectedPlayer.scorePercent)}
-                                        %)
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div className="stats-color-grid">
-                                <div className="stats-color-card">
-                                    <span className="stats-color-title">
-                                        As White
-                                    </span>
-                                    <span>
-                                        {selectedPlayer.white.games}g ·{" "}
-                                        {scoreLine(selectedPlayer.white)}
-                                    </span>
-                                    <span className="stats-muted">
-                                        {formatPct(
-                                            selectedPlayer.white.scorePercent,
-                                        )}
-                                        %
-                                    </span>
-                                </div>
-                                <div className="stats-color-card">
-                                    <span className="stats-color-title">
-                                        As Black
-                                    </span>
-                                    <span>
-                                        {selectedPlayer.black.games}g ·{" "}
-                                        {scoreLine(selectedPlayer.black)}
-                                    </span>
-                                    <span className="stats-muted">
-                                        {formatPct(
-                                            selectedPlayer.black.scorePercent,
-                                        )}
-                                        %
-                                    </span>
-                                </div>
-                            </div>
-
-                            <div className="stats-subsection">
-                                <h5>Openings played</h5>
-                                {selectedPlayer.openings.length === 0 ? (
-                                    <div className="stats-muted">
-                                        No openings recorded
-                                    </div>
-                                ) : (
-                                    <div className="stats-list">
-                                        {selectedPlayer.openings.map(
-                                            (opening) => (
-                                                <div
-                                                    key={opening.key}
-                                                    className="stats-opening-row"
-                                                    title={opening.label}
-                                                >
-                                                    <span className="stats-opening-name">
-                                                        {opening.label}
-                                                    </span>
-                                                    <span className="stats-opening-meta">
-                                                        {opening.games}g ·{" "}
-                                                        {scoreLine(opening)} ·{" "}
-                                                        {formatPct(
-                                                            opening.scorePercent,
-                                                        )}
-                                                        %
-                                                    </span>
-                                                </div>
-                                            ),
-                                        )}
-                                    </div>
-                                )}
-                            </div>
-
-                            {selectedPlayer.opponents.length > 0 && (
-                                <div className="stats-subsection">
-                                    <h5>Opponents</h5>
-                                    <div className="stats-list">
-                                        {selectedPlayer.opponents.map(
-                                            (opponent) => (
-                                                <div
-                                                    key={opponent.id}
-                                                    className="stats-opening-row"
-                                                    title={opponent.name}
-                                                >
-                                                    <span className="stats-opening-name">
-                                                        {opponent.name}
-                                                    </span>
-                                                    <span className="stats-opening-meta">
-                                                        {opponent.games}g ·{" "}
-                                                        {scoreLine(opponent)}
-                                                    </span>
-                                                </div>
-                                            ),
-                                        )}
-                                    </div>
-                                </div>
-                            )}
-
-                            <div className="stats-subsection">
-                                <div className="stats-subsection-head">
-                                    <h5>
-                                        Games of {selectedPlayer.name} (
-                                        {selectedGames.length})
-                                    </h5>
-                                    <input
-                                        type="search"
-                                        className="stats-search stats-game-search"
-                                        placeholder="Filter games…"
-                                        value={gameFilter}
-                                        onChange={(event) =>
-                                            setGameFilter(event.target.value)
-                                        }
-                                    />
-                                </div>
-                                {filteredGames.length === 0 ? (
-                                    <div className="stats-muted">
-                                        No games match this filter
-                                    </div>
-                                ) : (
-                                    <div className="stats-game-list">
-                                        {filteredGames.map((game) => {
-                                            const playerIsWhite =
-                                                game.whiteKey ===
-                                                selectedPlayer.id;
-                                            return (
-                                                <button
-                                                    type="button"
-                                                    key={game.id}
-                                                    className="stats-game-row"
-                                                    onClick={() =>
-                                                        openGame(game)
-                                                    }
-                                                    title={`${game.whiteName} vs ${game.blackName}`}
-                                                >
-                                                    <span className="stats-game-players">
-                                                        <span
-                                                            className={
-                                                                playerIsWhite
-                                                                    ? "stats-game-self"
-                                                                    : ""
-                                                            }
-                                                        >
-                                                            {game.whiteName}
-                                                        </span>
-                                                        <span
-                                                            className={`stats-game-result ${
-                                                                playerIsWhite
-                                                                    ? resultClassForPlayer(
-                                                                          game,
-                                                                          selectedPlayer.id,
-                                                                          "white",
-                                                                      )
-                                                                    : resultClassForPlayer(
-                                                                          game,
-                                                                          selectedPlayer.id,
-                                                                          "black",
-                                                                      )
-                                                            }`}
-                                                        >
-                                                            {game.result}
-                                                        </span>
-                                                        <span
-                                                            className={
-                                                                !playerIsWhite
-                                                                    ? "stats-game-self"
-                                                                    : ""
-                                                            }
-                                                        >
-                                                            {game.blackName}
-                                                        </span>
-                                                    </span>
-                                                    <span className="stats-game-meta">
-                                                        {game.openingLabel}
-                                                        {game.event
-                                                            ? ` · ${game.event}`
-                                                            : ""}
-                                                        {game.date
-                                                            ? ` · ${game.date}`
-                                                            : ""}
-                                                    </span>
-                                                    <span className="stats-game-source">
-                                                        {playerIsWhite
-                                                            ? "White"
-                                                            : "Black"}{" "}
-                                                        · {game.sourceName}
-                                                    </span>
-                                                </button>
-                                            );
-                                        })}
-                                    </div>
-                                )}
-                            </div>
-                        </section>
+                        <PlayerProfileDetail
+                            key={selectedPlayer.id}
+                            player={selectedPlayer}
+                            games={selectedGames}
+                            onOpenGame={openGame}
+                        />
                     )}
 
                     {openings.length > 0 && (

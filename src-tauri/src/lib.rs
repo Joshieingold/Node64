@@ -5,8 +5,9 @@ mod workspace;
 use database::{
     n64_close_database, n64_create_database, n64_current_database, n64_delete_database,
     n64_delete_game, n64_explorer_by_fen, n64_explorer_by_moves, n64_get_game, n64_import_pgn_file,
-    n64_import_pgn_text, n64_list_databases, n64_open_database, n64_rename_database,
-    n64_representative_games, n64_search_games, n64_search_stats,
+    n64_import_pgn_text, n64_list_databases, n64_list_players, n64_open_database,
+    n64_player_profile, n64_rename_database, n64_representative_games, n64_search_games,
+    n64_search_stats,
 };
 use workspace::{
     combine_pgn_files, create_directory, create_file, decouple_pgn_file, delete_path,
@@ -50,7 +51,9 @@ pub fn run() {
             n64_delete_game,
             n64_explorer_by_fen,
             n64_explorer_by_moves,
-            n64_representative_games
+            n64_representative_games,
+            n64_list_players,
+            n64_player_profile
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

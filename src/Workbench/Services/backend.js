@@ -60,6 +60,9 @@ export const backend = {
         invoke("n64_explorer_by_moves", { moveSequence }),
     n64RepresentativeGames: (fen, limit = 20) =>
         invoke("n64_representative_games", { fen, limit }),
+    n64ListPlayers: (query = "", limit = 100) =>
+        invoke("n64_list_players", { query, limit }),
+    n64PlayerProfile: (name) => invoke("n64_player_profile", { name }),
 };
 
 export function kindFromFileName(fileName) {

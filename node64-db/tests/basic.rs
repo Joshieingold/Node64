@@ -3,6 +3,7 @@ use node64_db::chess::san::parse_san;
 use node64_db::db;
 use node64_db::explorer;
 use node64_db::import;
+use node64_db::players;
 use node64_db::util::new_uuid_v4;
 use node64_db::zobrist::hash_board;
 
@@ -171,6 +172,95 @@ fn opening_legacy_database_rebuilds_position_hashes() {
     assert_eq!(explorer.total_games, 2);
     assert!(explorer.moves.iter().any(|m| m.san == "e5"));
     assert!(explorer.moves.iter().any(|m| m.san == "c5"));
+
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn searches_players_and_aggregates_their_statistics() {
+    let dir = std::env::temp_dir().join(format!("node64_players_test_{}", new_uuid_v4()));
+    let path = dir.join("test.n64db");
+    db::create_database(&path).unwrap();
+    let conn = rusqlite::Connection::open(&path).unwrap();
+
+    let pgn = r#"[Event "Game 1"]
+[White "Magnus Carlsen"]
+[Black "Ian Nepomniachtchi"]
+[WhiteElo "2850"]
+[BlackElo "2790"]
+[Date "2024.01.03"]
+[ECO "B90"]
+[Opening "Sicilian Defense"]
+[Result "1-0"]
+
+1. e4 c5 1-0
+
+[Event "Game 2"]
+[White "Hikaru Nakamura"]
+[Black "Magnus Carlsen"]
+[WhiteElo "2800"]
+[BlackElo "2860"]
+[Date "2024.01.02"]
+[ECO "C50"]
+[Opening "Italian Game"]
+[Result "0-1"]
+
+1. e4 e5 0-1
+
+[Event "Game 3"]
+[White "Magnus Carlsen"]
+[Black "Ian Nepomniachtchi"]
+[WhiteElo "2850"]
+[BlackElo "2790"]
+[Date "2024.01.01"]
+[ECO "B90"]
+[Opening "Sicilian Defense"]
+[Result "1/2-1/2"]
+
+1. e4 c5 1/2-1/2
+"#;
+    let summary = import::import_pgn_text(&conn, pgn, "test").unwrap();
+    assert_eq!(summary.imported, 3);
+    assert_eq!(summary.failed, 0);
+
+    let matches = players::list_players(&conn, Some("carl"), None).unwrap();
+    assert_eq!(matches.len(), 1);
+    let carlsen = &matches[0];
+    assert_eq!(carlsen.name, "Magnus Carlsen");
+    assert_eq!(carlsen.max_elo, Some(2860));
+    assert_eq!(carlsen.record.games, 3);
+    assert_eq!(carlsen.record.wins, 2);
+    assert_eq!(carlsen.record.draws, 1);
+    assert_eq!(carlsen.record.losses, 0);
+    assert_eq!(carlsen.record.score, 2.5);
+    assert!((carlsen.record.score_pct - 83.3333).abs() < 0.01);
+
+    let profile = players::player_profile(&conn, "Magnus Carlsen").unwrap();
+    assert_eq!(profile.record.games, 3);
+    assert_eq!(profile.white.games, 2);
+    assert_eq!(profile.white.wins, 1);
+    assert_eq!(profile.white.draws, 1);
+    assert_eq!(profile.black.games, 1);
+    assert_eq!(profile.black.wins, 1);
+    assert_eq!(profile.openings.len(), 2);
+    let sicilian = profile
+        .openings
+        .iter()
+        .find(|opening| opening.label == "B90 Sicilian Defense")
+        .unwrap();
+    assert_eq!(sicilian.record.games, 2);
+    assert_eq!(sicilian.record.wins, 1);
+    assert_eq!(sicilian.record.draws, 1);
+    let ian = profile
+        .opponents
+        .iter()
+        .find(|opponent| opponent.name == "Ian Nepomniachtchi")
+        .unwrap();
+    assert_eq!(ian.record.games, 2);
+    assert_eq!(profile.opponents.len(), 2);
+    assert_eq!(profile.game_list.len(), 3);
+    assert_eq!(profile.game_list[0].event.as_deref(), Some("Game 1"));
+    assert!(players::player_profile(&conn, "Nobody").is_err());
 
     let _ = std::fs::remove_dir_all(&dir);
 }

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Chess } from "chess.js";
 import "./OpeningExplorer.css";
+import DatabasePlayers from "./DatabasePlayers";
 import { backend } from "../../Workbench/Services/backend";
 import { Commands } from "../../Workbench/Commands";
 
@@ -45,6 +46,7 @@ export default function OpeningExplorer({ fen, workbench, dispatch }) {
     const databases = workbench?.databases ?? [];
     const databaseRevision = workbench?.databaseRevision ?? 0;
     const importing = !!workbench?.databaseImporting;
+    const [mode, setMode] = useState("moves");
     const [result, setResult] = useState(null);
     const [games, setGames] = useState([]);
     const [loading, setLoading] = useState(false);
@@ -129,230 +131,290 @@ export default function OpeningExplorer({ fen, workbench, dispatch }) {
     );
 
     const moves = result?.moves ?? [];
-    const positionGames =
-        result?.positionGames ?? result?.totalGames ?? 0;
+    const positionGames = result?.positionGames ?? result?.totalGames ?? 0;
     const appeared = !!result && positionGames > 0;
+    const isPlayersView = mode === "players";
+    const description = !selectedDatabase
+        ? "Select a database to explore its positions and players."
+        : isPlayersView
+          ? "Search players and review their games, openings, and results."
+          : "Next-move statistics for the current board position.";
 
     return (
         <div className="opening-explorer">
-            <div className="db-explorer-header">
-                <div>
-                    <h3>Opening Explorer</h3>
-                    <p>
-                        {selectedDatabase
-                            ? "Lichess-style move statistics for the current position."
-                            : "Select a database to explore its games."}
-                    </p>
+            <div className="db-explorer-top">
+                <div className="db-explorer-header">
+                    <div>
+                        <h3>
+                            {isPlayersView
+                                ? "Player Explorer"
+                                : "Opening Explorer"}
+                        </h3>
+                        <p>{description}</p>
+                    </div>
                 </div>
-            </div>
 
-            <div className="db-explorer-database-row">
-                <select
-                    aria-label="Selected database"
-                    value={selectedDatabase}
-                    onChange={(event) =>
-                        workbench.setDefaultDatabase(event.target.value)
-                    }
-                >
-                    <option value="">No database</option>
-                    {databases.map((database) => (
-                        <option key={database.name} value={database.name}>
-                            {database.name} ({formatCount(database.gameCount)})
-                        </option>
-                    ))}
-                </select>
-                <button
-                    type="button"
-                    onClick={() => workbench.setDatabaseManagerOpen(true)}
-                >
-                    Manage
-                </button>
-            </div>
-
-            {importing && (
-                <div className="db-explorer-note">Importing games…</div>
-            )}
-
-            {!selectedDatabase ? (
-                <div className="db-explorer-empty">
-                    <p>
-                        {databases.length === 0
-                            ? "No chess databases yet. Create one and add PGN files to start exploring."
-                            : "Choose a database above or manage your databases."}
-                    </p>
+                <div className="db-explorer-database-row">
+                    <select
+                        aria-label="Selected database"
+                        value={selectedDatabase}
+                        onChange={(event) =>
+                            workbench.setDefaultDatabase(event.target.value)
+                        }
+                    >
+                        <option value="">No database selected</option>
+                        {databases.map((database) => (
+                            <option key={database.name} value={database.name}>
+                                {database.name} (
+                                {formatCount(database.gameCount)})
+                            </option>
+                        ))}
+                    </select>
                     <button
                         type="button"
-                        className="db-explorer-primary"
                         onClick={() => workbench.setDatabaseManagerOpen(true)}
+                        title="Manage chess databases"
                     >
-                        {databases.length === 0
-                            ? "Create Database"
-                            : "Manage Databases"}
+                        Manage
                     </button>
                 </div>
-            ) : (
-                <>
-                    {loading && (
-                        <div className="db-explorer-note">
-                            Searching database…
-                        </div>
-                    )}
-                    {error && (
-                        <div className="db-explorer-error">{error}</div>
-                    )}
-                    {!loading && !error && result && (
-                        <>
-                            <div
-                                className={`db-explorer-status ${
-                                    appeared ? "found" : "missing"
-                                }`}
-                            >
-                                {appeared
-                                    ? `Position appeared in ${formatCount(positionGames)} game${
-                                          positionGames === 1 ? "" : "s"
-                                      }`
-                                    : "Position not found in the selected database."}
+
+                {selectedDatabase && (
+                    <div
+                        className="db-explorer-tabs"
+                        role="tablist"
+                        aria-label="Database explorer view"
+                    >
+                        <button
+                            type="button"
+                            role="tab"
+                            aria-selected={!isPlayersView}
+                            className={`db-explorer-tab ${
+                                !isPlayersView ? "active" : ""
+                            }`}
+                            onClick={() => setMode("moves")}
+                        >
+                            Moves
+                        </button>
+                        <button
+                            type="button"
+                            role="tab"
+                            aria-selected={isPlayersView}
+                            className={`db-explorer-tab ${
+                                isPlayersView ? "active" : ""
+                            }`}
+                            onClick={() => setMode("players")}
+                        >
+                            Players
+                        </button>
+                    </div>
+                )}
+            </div>
+
+            <div className="db-explorer-content">
+                {importing && (
+                    <div className="db-explorer-note" role="status">
+                        Importing games into {selectedDatabase}…
+                    </div>
+                )}
+
+                {!selectedDatabase ? (
+                    <div className="db-explorer-empty">
+                        <p>
+                            {databases.length === 0
+                                ? "No chess databases yet. Create one and add PGN files to explore positions, moves, and players."
+                                : "Choose a database above or manage your databases to get started."}
+                        </p>
+                        <button
+                            type="button"
+                            className="db-explorer-primary"
+                            onClick={() =>
+                                workbench.setDatabaseManagerOpen(true)
+                            }
+                        >
+                            {databases.length === 0
+                                ? "Create Database"
+                                : "Manage Databases"}
+                        </button>
+                    </div>
+                ) : isPlayersView ? (
+                    <DatabasePlayers
+                        key={selectedDatabase}
+                        workbench={workbench}
+                        selectedDatabase={selectedDatabase}
+                        databaseRevision={databaseRevision}
+                    />
+                ) : (
+                    <>
+                        {loading && (
+                            <div className="db-explorer-note" role="status">
+                                Searching database…
                             </div>
-
-                            {appeared && moves.length === 0 && (
-                                <div className="db-explorer-note">
-                                    This is the final position of the matching
-                                    game
-                                    {positionGames === 1 ? "" : "s"}; no next
-                                    moves are recorded.
+                        )}
+                        {error && (
+                            <div className="db-explorer-error" role="alert">
+                                {error}
+                            </div>
+                        )}
+                        {!loading && !error && result && (
+                            <>
+                                <div
+                                    className={`db-explorer-status ${
+                                        appeared ? "found" : "missing"
+                                    }`}
+                                    role="status"
+                                >
+                                    {appeared
+                                        ? `Position appeared in ${formatCount(
+                                              positionGames,
+                                          )} game${
+                                              positionGames === 1 ? "" : "s"
+                                          }`
+                                        : "Position not found in the selected database."}
                                 </div>
-                            )}
 
-                            {moves.length > 0 && (
-                                <div className="db-explorer-table">
-                                    <div className="db-explorer-table-head">
-                                        <span>Move</span>
-                                        <span>Games</span>
-                                        <span>W / D / L</span>
+                                {appeared && moves.length === 0 && (
+                                    <div className="db-explorer-note">
+                                        This is the final position of the
+                                        matching game
+                                        {positionGames === 1 ? "" : "s"}; no
+                                        next moves are recorded.
                                     </div>
-                                    {moves.map((move) => {
-                                        const pct = movePercentages(move);
-                                        return (
-                                            <button
-                                                type="button"
-                                                key={move.san}
-                                                className="db-explorer-move"
-                                                onClick={() =>
-                                                    playMove(move.san)
-                                                }
-                                                title={`Play ${move.san} — ${formatCount(
-                                                    move.whiteWins,
-                                                )} White wins, ${formatCount(
-                                                    move.draws,
-                                                )} draws, ${formatCount(
-                                                    move.blackWins,
-                                                )} Black wins${
-                                                    move.avgRating
-                                                        ? ` · avg rating ${Math.round(
-                                                              move.avgRating,
-                                                          )}`
-                                                        : ""
-                                                }`}
-                                            >
-                                                <span className="db-move-san">
-                                                    {move.san}
-                                                </span>
-                                                <span className="db-move-games">
-                                                    {formatCount(move.games)}
-                                                </span>
-                                                <span className="db-move-stats">
-                                                    <span className="db-move-bar">
-                                                        <span
-                                                            className="db-bar-white"
-                                                            style={{
-                                                                width: `${pct.white}%`,
-                                                            }}
-                                                        />
-                                                        <span
-                                                            className="db-bar-draw"
-                                                            style={{
-                                                                width: `${pct.draw}%`,
-                                                            }}
-                                                        />
-                                                        <span
-                                                            className="db-bar-black"
-                                                            style={{
-                                                                width: `${pct.black}%`,
-                                                            }}
-                                                        />
-                                                    </span>
-                                                    <span className="db-move-pcts">
-                                                        <span className="db-pct-white">
-                                                            W{" "}
-                                                            {formatPct(
-                                                                pct.white,
-                                                            )}
-                                                            %
-                                                        </span>
-                                                        <span className="db-pct-draw">
-                                                            D{" "}
-                                                            {formatPct(
-                                                                pct.draw,
-                                                            )}
-                                                            %
-                                                        </span>
-                                                        <span className="db-pct-black">
-                                                            L{" "}
-                                                            {formatPct(
-                                                                pct.black,
-                                                            )}
-                                                            %
-                                                        </span>
-                                                    </span>
-                                                </span>
-                                            </button>
-                                        );
-                                    })}
-                                </div>
-                            )}
+                                )}
 
-                            {games.length > 0 && (
-                                <section className="db-explorer-games">
-                                    <div className="db-explorer-section-head">
-                                        <h4>Source games</h4>
-                                        <span>Click to open</span>
+                                {moves.length > 0 && (
+                                    <div className="db-explorer-table">
+                                        <div className="db-explorer-table-head">
+                                            <span>Move</span>
+                                            <span>Games</span>
+                                            <span>White / Draw / Black</span>
+                                        </div>
+                                        {moves.map((move) => {
+                                            const pct = movePercentages(move);
+                                            return (
+                                                <button
+                                                    type="button"
+                                                    key={move.san}
+                                                    className="db-explorer-move"
+                                                    onClick={() =>
+                                                        playMove(move.san)
+                                                    }
+                                                    title={`Play ${move.san} — ${formatCount(
+                                                        move.whiteWins,
+                                                    )} White wins, ${formatCount(
+                                                        move.draws,
+                                                    )} draws, ${formatCount(
+                                                        move.blackWins,
+                                                    )} Black wins${
+                                                        move.avgRating
+                                                            ? ` · avg rating ${Math.round(
+                                                                  move.avgRating,
+                                                              )}`
+                                                            : ""
+                                                    }`}
+                                                >
+                                                    <span className="db-move-san">
+                                                        {move.san}
+                                                    </span>
+                                                    <span className="db-move-games">
+                                                        {formatCount(
+                                                            move.games,
+                                                        )}
+                                                    </span>
+                                                    <span className="db-move-stats">
+                                                        <span className="db-move-bar">
+                                                            <span
+                                                                className="db-bar-white"
+                                                                style={{
+                                                                    width: `${pct.white}%`,
+                                                                }}
+                                                            />
+                                                            <span
+                                                                className="db-bar-draw"
+                                                                style={{
+                                                                    width: `${pct.draw}%`,
+                                                                }}
+                                                            />
+                                                            <span
+                                                                className="db-bar-black"
+                                                                style={{
+                                                                    width: `${pct.black}%`,
+                                                                }}
+                                                            />
+                                                        </span>
+                                                        <span className="db-move-pcts">
+                                                            <span className="db-pct-white">
+                                                                W{" "}
+                                                                {formatPct(
+                                                                    pct.white,
+                                                                )}
+                                                                %
+                                                            </span>
+                                                            <span className="db-pct-draw">
+                                                                D{" "}
+                                                                {formatPct(
+                                                                    pct.draw,
+                                                                )}
+                                                                %
+                                                            </span>
+                                                            <span className="db-pct-black">
+                                                                L{" "}
+                                                                {formatPct(
+                                                                    pct.black,
+                                                                )}
+                                                                %
+                                                            </span>
+                                                        </span>
+                                                    </span>
+                                                </button>
+                                            );
+                                        })}
                                     </div>
-                                    <div className="db-game-list">
-                                        {games.map((game) => (
-                                            <button
-                                                type="button"
-                                                key={game.id}
-                                                className="db-game-row"
-                                                onClick={() =>
-                                                    openGame(game.id)
-                                                }
-                                                title="Open this game in an analysis tab"
-                                            >
-                                                <span className="db-game-players">
-                                                    <span>
-                                                        {game.white ||
-                                                            "Unknown"}
+                                )}
+
+                                {games.length > 0 && (
+                                    <section className="db-explorer-games">
+                                        <div className="db-explorer-section-head">
+                                            <h4>Source games</h4>
+                                            <span>Click to open</span>
+                                        </div>
+                                        <div className="db-game-list">
+                                            {games.map((game) => (
+                                                <button
+                                                    type="button"
+                                                    key={game.id}
+                                                    className="db-game-row"
+                                                    onClick={() =>
+                                                        openGame(game.id)
+                                                    }
+                                                    title="Open this game in an analysis tab"
+                                                >
+                                                    <span className="db-game-players">
+                                                        <span>
+                                                            {game.white ||
+                                                                "Unknown"}
+                                                        </span>
+                                                        <span className="db-game-vs">
+                                                            vs
+                                                        </span>
+                                                        <span>
+                                                            {game.black ||
+                                                                "Unknown"}
+                                                        </span>
                                                     </span>
-                                                    <span className="db-game-vs">
-                                                        vs
+                                                    <span className="db-game-meta">
+                                                        {gameMeta(game)}
                                                     </span>
-                                                    <span>
-                                                        {game.black ||
-                                                            "Unknown"}
-                                                    </span>
-                                                </span>
-                                                <span className="db-game-meta">
-                                                    {gameMeta(game)}
-                                                </span>
-                                            </button>
-                                        ))}
-                                    </div>
-                                </section>
-                            )}
-                        </>
-                    )}
-                </>
-            )}
+                                                </button>
+                                            ))}
+                                        </div>
+                                    </section>
+                                )}
+                            </>
+                        )}
+                    </>
+                )}
+            </div>
         </div>
     );
 }

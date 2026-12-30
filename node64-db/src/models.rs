@@ -110,6 +110,61 @@ pub struct ExplorerResult {
     pub moves: Vec<ExplorerMove>,
 }
 
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PlayerRecord {
+    pub games: i64,
+    pub wins: i64,
+    pub draws: i64,
+    pub losses: i64,
+    pub unfinished: i64,
+    pub score: f64,
+    pub score_pct: f64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PlayerListEntry {
+    pub name: String,
+    pub max_elo: Option<i64>,
+    #[serde(flatten)]
+    pub record: PlayerRecord,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PlayerOpeningStats {
+    pub key: String,
+    pub label: String,
+    pub eco: String,
+    pub opening: String,
+    #[serde(flatten)]
+    pub record: PlayerRecord,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PlayerOpponentStats {
+    pub id: String,
+    pub name: String,
+    #[serde(flatten)]
+    pub record: PlayerRecord,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PlayerProfile {
+    pub name: String,
+    pub max_elo: Option<i64>,
+    #[serde(flatten)]
+    pub record: PlayerRecord,
+    pub white: PlayerRecord,
+    pub black: PlayerRecord,
+    pub openings: Vec<PlayerOpeningStats>,
+    pub opponents: Vec<PlayerOpponentStats>,
+    pub game_list: Vec<GameSummary>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ImportSummary {

@@ -5,8 +5,10 @@ use crate::db::{self, DbState, DB_EXTENSION};
 use crate::explorer;
 use crate::import;
 use crate::models::{
-    DatabaseInfo, ExplorerResult, GameRecord, GameStats, ImportSummary, SearchFilters, SearchResult,
+    DatabaseInfo, ExplorerResult, GameRecord, GameStats, ImportSummary, PlayerListEntry,
+    PlayerProfile, SearchFilters, SearchResult,
 };
+use crate::players;
 use crate::search;
 
 fn db_path(databases_dir: &str, name: &str) -> PathBuf {
@@ -248,6 +250,24 @@ pub fn n64_representative_games(
     state: State<DbState>,
 ) -> Result<Vec<crate::models::GameSummary>, String> {
     state.with_conn(|conn| explorer::representative_games(conn, &fen, limit.unwrap_or(20)))
+}
+
+// ---------------------------------------------------------------------
+// Player search / stats
+// ---------------------------------------------------------------------
+
+#[tauri::command]
+pub fn n64_list_players(
+    query: Option<String>,
+    limit: Option<i64>,
+    state: State<DbState>,
+) -> Result<Vec<PlayerListEntry>, String> {
+    state.with_conn(|conn| players::list_players(conn, query.as_deref(), limit))
+}
+
+#[tauri::command]
+pub fn n64_player_profile(name: String, state: State<DbState>) -> Result<PlayerProfile, String> {
+    state.with_conn(|conn| players::player_profile(conn, &name))
 }
 
 #[cfg(test)]
