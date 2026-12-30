@@ -13,11 +13,17 @@
     height: 35px;
     min-height: 35px;
     border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+.tab-panel-controls::-webkit-scrollbar {
+    display: none;
 }
 .panel-option,
 .option {
     display: flex;
-    padding: 0 12px;
+    flex-shrink: 0;
+    padding: 0 11px;
     cursor: pointer;
     align-items: center;
     border-bottom: 1px solid transparent;

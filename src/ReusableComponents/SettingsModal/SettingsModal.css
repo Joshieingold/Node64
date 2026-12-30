@@ -31,14 +31,19 @@
 .settings-database-row select {
     flex: 1;
     min-width: 0;
+    height: 28px;
+    padding: 0 8px;
+    font-size: 12px;
 }
 
 .settings-database-row button {
-    padding: 4px 9px;
-    font-size: 11px;
+    height: 28px;
+    padding: 0 10px;
+    font-size: 12px;
     background: var(--badge-bg);
     color: var(--fg);
     border: 1px solid var(--border);
+    border-radius: 2px;
     cursor: pointer;
     white-space: nowrap;
 }

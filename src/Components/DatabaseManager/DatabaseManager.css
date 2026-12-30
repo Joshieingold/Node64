@@ -1,37 +1,47 @@
 .db-manager {
-    width: min(640px, 82vw);
+    width: min(720px, 88vw);
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 16px;
 }
 
 .db-manager-hint {
     margin: 0;
     color: var(--fg-muted);
-    font-size: 11px;
-    line-height: 1.5;
+    font-size: 12px;
+    line-height: 1.55;
 }
 
 .db-manager-create {
     display: flex;
-    gap: 6px;
+    gap: 8px;
 }
 
 .db-manager-create input {
     flex: 1;
     min-width: 0;
+    height: 30px;
+    padding: 0 10px;
+    font-size: 12px;
 }
 
 .db-manager-create button,
 .db-manager-actions button,
 .db-manager-footer button {
-    padding: 4px 10px;
-    font-size: 11px;
+    height: 28px;
+    padding: 0 11px;
+    font-size: 12px;
     background: var(--badge-bg);
     color: var(--fg);
     border: 1px solid var(--border);
+    border-radius: 2px;
     cursor: pointer;
     white-space: nowrap;
+}
+
+.db-manager-create button {
+    height: 30px;
+    padding: 0 14px;
 }
 
 .db-manager-create button:hover:not(:disabled),
@@ -76,44 +86,47 @@
 }
 
 .db-manager-error {
-    padding: 7px 9px;
+    padding: 9px 12px;
     border: 1px solid var(--error);
     background: rgba(244, 71, 71, 0.12);
     color: var(--error);
-    font-size: 11px;
-    line-height: 1.4;
+    font-size: 12px;
+    line-height: 1.45;
 }
 
 .db-manager-note {
-    padding: 6px 8px;
+    padding: 9px 12px;
     border: 1px solid var(--border);
-    background: var(--sidebar-bg);
+    background: var(--editor-bg);
     color: var(--fg-muted);
-    font-size: 11px;
+    font-size: 12px;
 }
 
 .db-manager-empty {
-    padding: 18px;
+    padding: 26px 20px;
     border: 1px dashed var(--border);
     color: var(--fg-muted);
     font-size: 12px;
-    line-height: 1.5;
+    line-height: 1.55;
     text-align: center;
 }
 
 .db-manager-list {
     display: flex;
     flex-direction: column;
-    gap: 6px;
-    max-height: 360px;
+    gap: 10px;
+    max-height: 420px;
     overflow-y: auto;
+    padding-right: 2px;
+    scrollbar-color: #4f4f4f transparent;
+    scrollbar-width: thin;
 }
 
 .db-manager-row {
     display: flex;
     flex-direction: column;
-    gap: 5px;
-    padding: 8px 10px;
+    gap: 8px;
+    padding: 12px;
     background: var(--editor-bg);
     border: 1px solid var(--border);
 }
@@ -126,7 +139,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
+    gap: 10px;
     min-width: 0;
 }
 
@@ -142,16 +155,16 @@
 .db-manager-rename {
     flex: 1;
     min-width: 0;
-    height: 22px;
-    padding: 0 5px;
+    height: 26px;
+    padding: 0 7px;
     font-size: 12px;
 }
 
 .db-manager-badge {
-    padding: 1px 6px;
+    padding: 2px 7px;
     border: 1px solid var(--accent);
     color: var(--accent-light);
-    font-size: 9px;
+    font-size: 10px;
     letter-spacing: 0.04em;
     text-transform: uppercase;
     flex-shrink: 0;
@@ -159,15 +172,17 @@
 
 .db-manager-meta {
     color: var(--fg-muted);
-    font-size: 10px;
+    font-size: 11px;
     font-variant-numeric: tabular-nums;
+    line-height: 1.4;
 }
 
 .db-manager-actions {
     display: flex;
     flex-wrap: wrap;
-    gap: 4px;
+    gap: 6px;
     align-items: center;
+    padding-top: 2px;
 }
 
 .db-manager-confirm {
@@ -175,20 +190,28 @@
     align-items: center;
     justify-content: space-between;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: 10px;
     padding-top: 4px;
     color: var(--fg);
-    font-size: 11px;
+    font-size: 12px;
+    line-height: 1.4;
 }
 
 .db-manager-footer {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
-    padding-top: 10px;
+    gap: 14px;
+    padding-top: 14px;
     border-top: 1px solid var(--border);
     color: var(--fg-muted);
-    font-size: 11px;
-    line-height: 1.4;
+    font-size: 12px;
+    line-height: 1.45;
+}
+
+.db-manager-create button:focus-visible,
+.db-manager-actions button:focus-visible,
+.db-manager-footer button:focus-visible {
+    outline: 1px solid var(--accent-light);
+    outline-offset: 1px;
 }
