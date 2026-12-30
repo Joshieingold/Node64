@@ -7,7 +7,16 @@ import RepertoireTrainer from "./RepertoireTrainer";
 import { createNode } from "./Utils/NodeHelpers";
 import GameReview from "../Engine/GameReview";
 import {
-    formatArrowsComment,
+    CLASSIFICATION_META,
+    accuracyFromWinLoss,
+    formatReviewPgnTags,
+    formatScore,
+    negateScore,
+    parseReviewPgnComment,
+    scoreToWinPercent,
+} from "../Engine/analysis";
+import {
+    formatArrowsTag,
     parseArrowsFromComment,
 } from "./Utils/ArrowHelpers";
 
@@ -23,7 +32,10 @@ export default class AnalysisDocument extends StandardDocument {
         this.activeGameIndex = 0;
         this._reviewSignature = "";
         this.reviewData = new GameReview(
-            () => this.notify({ dirty: false }),
+            () =>
+                this.notify({
+                    dirty: (this.reviewData?.moves?.length ?? 0) > 0,
+                }),
             () => this.getMainlineMoves(),
         );
 
@@ -83,22 +95,38 @@ export default class AnalysisDocument extends StandardDocument {
     }
 
     getPlayerNames() {
+        const clean = (value) => String(value ?? "").trim();
         return {
             black: {
-                name: this.pgnData.blackName || "Unknown",
-                elo: this.pgnData.blackElo || "?",
-                title: this.pgnData.blackTitle || "",
+                name: clean(this.pgnData.blackName) || "Black",
+                elo: clean(this.pgnData.blackElo) || "Unrated",
+                title: clean(this.pgnData.blackTitle),
             },
             white: {
-                name: this.pgnData.whiteName || "Unknown",
-                elo: this.pgnData.whiteElo || "?",
-                title: this.pgnData.whiteTitle || "",
+                name: clean(this.pgnData.whiteName) || "White",
+                elo: clean(this.pgnData.whiteElo) || "Unrated",
+                title: clean(this.pgnData.whiteTitle),
             },
         };
     }
 
     createPgnString() {
         const formatMoveNumber = (ply) => Math.floor((ply + 1) / 2);
+        const reviewByNodeId = new Map(
+            (this.reviewData?.moves ?? []).map((move) => [move.nodeId, move]),
+        );
+        const commentTokens = (node) => {
+            const tags = [];
+            if (node.arrows && node.arrows.length > 0) {
+                tags.push(formatArrowsTag(node.arrows));
+            }
+            const reviewMove = reviewByNodeId.get(node.id);
+            if (reviewMove) {
+                const reviewTags = formatReviewPgnTags(reviewMove);
+                if (reviewTags) tags.push(reviewTags);
+            }
+            return tags.length > 0 ? [`{${tags.join(" ")}}`] : [];
+        };
         const renderChildren = (game, parentNode, ply, forceNumber = false) => {
             const tokens = [];
             if (
@@ -124,9 +152,7 @@ export default class AnalysisDocument extends StandardDocument {
                 promotion: mainChild.move.promotion,
             });
             tokens.push(moveResult.san);
-            if (mainChild.arrows && mainChild.arrows.length > 0) {
-                tokens.push(formatArrowsComment(mainChild.arrows));
-            }
+            tokens.push(...commentTokens(mainChild));
             const hasVariations = parentNode.children.length > 1;
             for (let i = 0; i < parentNode.children.length; i++) {
                 if (i === mainIdx) continue;
@@ -145,9 +171,7 @@ export default class AnalysisDocument extends StandardDocument {
                     promotion: sibling.move.promotion,
                 });
                 varTokens.push(varMoveResult.san);
-                if (sibling.arrows && sibling.arrows.length > 0) {
-                    varTokens.push(formatArrowsComment(sibling.arrows));
-                }
+                varTokens.push(...commentTokens(sibling));
                 varTokens.push(...renderChildren(varGame, sibling, ply + 1));
                 tokens.push(`(${varTokens.join(" ")})`);
             }
@@ -162,7 +186,7 @@ export default class AnalysisDocument extends StandardDocument {
             this.chessData.root.arrows &&
             this.chessData.root.arrows.length > 0
         ) {
-            tokens.unshift(formatArrowsComment(this.chessData.root.arrows));
+            tokens.unshift(`{${formatArrowsTag(this.chessData.root.arrows)}}`);
         }
         return tokens.join(" ");
     }
@@ -293,6 +317,102 @@ export default class AnalysisDocument extends StandardDocument {
         this._mergeGameMovetext(movetext, this.chessData.root);
         this.chessData.currentNode = this.chessData.root;
         this.chessData.rebuildBoard();
+        this._restoreReviewAnnotations();
+    }
+
+    _restoreReviewAnnotations() {
+        const annotations = new Map();
+        const mainlineNodes = [];
+        let node = this.chessData.root.children[0] ?? null;
+        while (node) {
+            mainlineNodes.push(node);
+            node = node.children[0] ?? null;
+        }
+        for (const mainlineNode of mainlineNodes) {
+            if (mainlineNode.pgnReview) {
+                annotations.set(mainlineNode.id, mainlineNode.pgnReview);
+                delete mainlineNode.pgnReview;
+            }
+        }
+        if (annotations.size === 0) return;
+        const moves = [];
+        let previousEvalWhite = null;
+        for (const move of this.getMainlineMoves()) {
+            const annotation = annotations.get(move.nodeId);
+            if (!annotation) continue;
+            const evalWhite = annotation.evalWhite ?? null;
+            const beforeWhite = previousEvalWhite;
+            if (evalWhite) previousEvalWhite = evalWhite;
+            if (!annotation.classification) continue;
+            const moverBefore = beforeWhite
+                ? move.color === "b"
+                    ? negateScore(beforeWhite)
+                    : { ...beforeWhite }
+                : null;
+            const moverAfter = evalWhite
+                ? move.color === "b"
+                    ? negateScore(evalWhite)
+                    : { ...evalWhite }
+                : null;
+            let winLoss = annotation.winLoss;
+            if (winLoss === null || winLoss === undefined) {
+                winLoss =
+                    moverBefore && moverAfter
+                        ? Math.max(
+                              0,
+                              scoreToWinPercent(moverBefore) -
+                                  scoreToWinPercent(moverAfter),
+                          )
+                        : 0;
+            }
+            let cpl = annotation.cpl;
+            if (
+                (cpl === null || cpl === undefined) &&
+                moverBefore?.type === "cp" &&
+                moverAfter?.type === "cp"
+            ) {
+                cpl = Math.max(0, moverBefore.value - moverAfter.value);
+            }
+            let accuracy = annotation.accuracy;
+            if (accuracy === null || accuracy === undefined) {
+                accuracy = accuracyFromWinLoss(winLoss);
+            }
+            const bestMoveSan =
+                annotation.bestMoveSan ??
+                (annotation.classification === "best" ? move.san : null);
+            let bestMoveUci =
+                annotation.classification === "best" ? move.uci : null;
+            if (bestMoveSan) {
+                try {
+                    const chess = new Chess(move.fenBefore);
+                    const best = chess.move(bestMoveSan);
+                    if (best) {
+                        bestMoveUci = `${best.from}${best.to}${best.promotion ?? ""}`;
+                    }
+                } catch {
+                    // Keep the played UCI when the SAN cannot be replayed.
+                }
+            }
+            const meta = CLASSIFICATION_META[annotation.classification];
+            moves.push({
+                ...move,
+                classification: annotation.classification,
+                classificationLabel:
+                    meta?.label ?? annotation.classification,
+                winLoss,
+                cpl: cpl ?? null,
+                accuracy,
+                evalWhite,
+                evalWhiteText: formatScore(evalWhite),
+                evalBeforeMover: moverBefore,
+                evalBeforeText: formatScore(moverBefore),
+                bestMoveUci,
+                bestMoveSan,
+                pvSan: [],
+                isBest: annotation.classification === "best",
+            });
+        }
+        this.reviewData?.restore?.(moves);
     }
 
     _mergeGameMovetext(movetext, startNode) {
@@ -340,6 +460,13 @@ export default class AnalysisDocument extends StandardDocument {
                 const arrows = parseArrowsFromComment(commentText);
                 if (arrows.length > 0) {
                     currentNode.arrows = arrows;
+                }
+                const review = parseReviewPgnComment(commentText);
+                if (review && currentNode.move) {
+                    currentNode.pgnReview = {
+                        ...(currentNode.pgnReview ?? {}),
+                        ...review,
+                    };
                 }
                 continue;
             }

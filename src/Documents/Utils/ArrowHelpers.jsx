@@ -1,8 +1,12 @@
 const ARROW_COLORS = new Set(["G", "R", "B", "Y"]);
 
-export function formatArrowsComment(arrows) {
+export function formatArrowsTag(arrows) {
     const spec = arrows.map((a) => `${a.color}${a.from}${a.to}`).join(",");
-    return `{[%cal ${spec}]}`;
+    return `[%cal ${spec}]`;
+}
+
+export function formatArrowsComment(arrows) {
+    return `{${formatArrowsTag(arrows)}}`;
 }
 
 export function parseArrowsFromComment(commentText) {

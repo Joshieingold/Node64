@@ -169,6 +169,31 @@ export default class GameReview {
         if (hadState) this._emit();
     }
 
+    restore(moves = [], { depth } = {}) {
+        this.runId++;
+        this._clearTimers();
+        const engine = this.engine;
+        this.engine = null;
+        if (engine) engine.dispose();
+        const hadState =
+            this.status !== "idle" ||
+            this.moves.length > 0 ||
+            !!this.error;
+        this.moves = moves.map((move) => cloneMove(move));
+        this.summary = summarizeReviewMoves(this.moves);
+        this.status = this.moves.length > 0 ? "complete" : "idle";
+        this.error = "";
+        this.depth =
+            depth ??
+            getEnginePreferences().reviewDepth;
+        this.progress = {
+            current: this.moves.length,
+            total: this.moves.length,
+        };
+        this.currentDepth = 0;
+        if (hadState || this.moves.length > 0) this._emit();
+    }
+
     dispose() {
         this.runId++;
         this._clearTimers();

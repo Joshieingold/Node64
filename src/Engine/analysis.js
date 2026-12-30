@@ -49,6 +49,131 @@ export function formatScore(score) {
     return `${sign}${pawns.toFixed(2)}`;
 }
 
+/** Format a White-POV score for the standard PGN `[%eval ...]` tag. */
+export function formatPgnEval(score) {
+    if (!score) return null;
+    if (score.type === "mate") {
+        if (score.value === 0) return "#0";
+        return score.value > 0
+            ? `#${score.value}`
+            : `-#${Math.abs(score.value)}`;
+    }
+    return (score.value / 100).toFixed(2);
+}
+
+/** Build the PGN comment tags/description for a reviewed move. */
+export function formatReviewPgnTags(move) {
+    if (!move || (!move.evalWhite && !move.classification)) return "";
+    const parts = [];
+    const evalTag = formatPgnEval(move.evalWhite);
+    if (evalTag !== null) parts.push(`[%eval ${evalTag}]`);
+    if (move.classification) {
+        parts.push(`[%review ${move.classification}]`);
+    }
+    if (Number.isFinite(move.cpl)) {
+        parts.push(`[%cpl ${Math.round(move.cpl)}]`);
+    }
+    if (Number.isFinite(move.winLoss)) {
+        parts.push(`[%wl ${move.winLoss.toFixed(2)}]`);
+    }
+    if (Number.isFinite(move.accuracy)) {
+        parts.push(`[%acc ${move.accuracy.toFixed(1)}]`);
+    }
+    const label =
+        CLASSIFICATION_META[move.classification]?.label ??
+        move.classification ??
+        "";
+    if (label) parts.push(`${label}.`);
+    if (!move.isBest && move.bestMoveSan) {
+        parts.push(`Best: ${move.bestMoveSan}.`);
+    }
+    return parts.join(" ");
+}
+
+function pgnCommentTagValue(comment, name) {
+    const match = String(comment ?? "").match(
+        new RegExp(`\\[%${name}\\s+([^\\]]+)\\]`, "i"),
+    );
+    return match ? match[1].trim() : null;
+}
+
+export function parsePgnEval(rawValue) {
+    if (rawValue === null || rawValue === undefined) return null;
+    const text = String(rawValue).trim();
+    if (!text) return null;
+    let match = /^([+-]?)#(\d+)$/.exec(text);
+    if (match) {
+        const sign = match[1] === "-" ? -1 : 1;
+        const magnitude = Number(match[2]);
+        if (!Number.isFinite(magnitude)) return null;
+        return { type: "mate", value: sign * magnitude };
+    }
+    match = /^#(-?\d+)$/.exec(text);
+    if (match) {
+        const magnitude = Number(match[1]);
+        if (!Number.isFinite(magnitude)) return null;
+        return { type: "mate", value: magnitude };
+    }
+    if (!/^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(text)) return null;
+    const number = Number(text);
+    if (!Number.isFinite(number)) return null;
+    const value = Math.round(number * 100);
+    return { type: "cp", value: value === 0 ? 0 : value };
+}
+
+/** Parse review annotation tags embedded in a PGN comment. */
+export function parseReviewPgnComment(comment) {
+    const text = String(comment ?? "");
+    if (!text) return null;
+    const evalWhite = parsePgnEval(pgnCommentTagValue(text, "eval"));
+    let classification = null;
+    const reviewValue = pgnCommentTagValue(text, "review");
+    if (reviewValue) {
+        const candidate = reviewValue.split(/[,\s]+/)[0].toLowerCase();
+        if (CLASSIFICATION_META[candidate]) classification = candidate;
+    }
+    if (!classification) {
+        const labelMatch = text.match(
+            /\b(Best|Excellent|Good|Inaccuracy|Miss|Mistake|Blunder)\./i,
+        );
+        if (labelMatch) {
+            const candidate = labelMatch[1].toLowerCase();
+            if (CLASSIFICATION_META[candidate]) classification = candidate;
+        }
+    }
+    const parseNumber = (name) => {
+        const raw = pgnCommentTagValue(text, name);
+        if (raw === null || raw === "") return null;
+        const number = Number(raw);
+        return Number.isFinite(number) ? number : null;
+    };
+    const cpl = parseNumber("cpl");
+    const winLoss = parseNumber("wl");
+    const accuracy = parseNumber("acc");
+    const bestMatch = text.match(/Best:\s*([^\s,;]+)/i);
+    const bestMoveSan = bestMatch
+        ? bestMatch[1].replace(/[.)]+$/, "")
+        : null;
+    if (
+        !evalWhite &&
+        !classification &&
+        cpl === null &&
+        winLoss === null &&
+        accuracy === null &&
+        !bestMoveSan
+    ) {
+        return null;
+    }
+    return {
+        evalWhite,
+        classification,
+        cpl,
+        winLoss,
+        accuracy,
+        bestMoveSan,
+    };
+}
+
 export function formatEvalLoss(cpl) {
     if (cpl === null || cpl === undefined) return "";
     if (cpl <= 0) return "0.00";

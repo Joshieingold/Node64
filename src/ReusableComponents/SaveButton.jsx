@@ -52,6 +52,7 @@ function SaveModal({
     setSelectedFileType,
     handleModalSave,
     terminationOptions,
+    hasReviewAnalysis,
 }) {
     return (
         <Modal
@@ -103,6 +104,11 @@ function SaveModal({
                 </>
             }
         >
+            {hasReviewAnalysis && (
+                <div className="save-analysis-note">
+                    Stockfish review annotations will be saved in this PGN.
+                </div>
+            )}
             <div className="form-section">
                 <h4>Players</h4>
                 <div className="player-data-container">
@@ -206,6 +212,7 @@ export function SaveButton({ view, workbench, mode = "save" }) {
                 terminationOptions={
                     TERMINATIONS_BY_RESULT[pgn.result] || TERMINATIONS_BY_RESULT[""]
                 }
+                hasReviewAnalysis={(view?.review?.moves?.length ?? 0) > 0}
             />
         </>
     );
