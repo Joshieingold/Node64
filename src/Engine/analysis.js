@@ -1,6 +1,7 @@
 import { Chess } from "chess.js";
 
 export const CLASSIFICATION_META = {
+    brilliant: { label: "Brilliant", tone: "brilliant" },
     best: { label: "Best", tone: "best" },
     excellent: { label: "Excellent", tone: "excellent" },
     good: { label: "Good", tone: "good" },
@@ -11,6 +12,7 @@ export const CLASSIFICATION_META = {
 };
 
 export const CLASSIFICATION_ORDER = [
+    "brilliant",
     "best",
     "excellent",
     "good",
@@ -134,7 +136,7 @@ export function parseReviewPgnComment(comment) {
     }
     if (!classification) {
         const labelMatch = text.match(
-            /\b(Best|Excellent|Good|Inaccuracy|Miss|Mistake|Blunder)\./i,
+            /\b(Brilliant|Best|Excellent|Good|Inaccuracy|Miss|Mistake|Blunder)\./i,
         );
         if (labelMatch) {
             const candidate = labelMatch[1].toLowerCase();
@@ -195,6 +197,67 @@ export function accuracyFromWinLoss(winLoss) {
     if (winLoss <= 0) return 100;
     const value = 103.1668 * Math.exp(-0.04354 * winLoss) - 3.1669;
     return Math.min(100, Math.max(0, value));
+}
+
+const PIECE_VALUES = {
+    p: 1,
+    n: 3,
+    b: 3,
+    r: 5,
+    q: 9,
+    k: 20,
+};
+
+function captureGain(chess, square, depth = 0) {
+    if (depth > 7) return 0;
+    const captures = chess
+        .moves({ verbose: true })
+        .filter((move) => move.to === square);
+    if (captures.length === 0) return 0;
+    let best = 0;
+    for (const capture of captures) {
+        const victimValue = PIECE_VALUES[capture.captured] ?? 0;
+        const next = new Chess(chess.fen());
+        next.move({
+            from: capture.from,
+            to: capture.to,
+            promotion: capture.promotion,
+        });
+        const replyGain = captureGain(next, square, depth + 1);
+        const gain = victimValue - replyGain;
+        if (gain > best) best = gain;
+    }
+    return best;
+}
+
+/** True when the played move offers material to the opponent. */
+export function isSacrificeMove(fenBefore, uci) {
+    const move = uciToMoveObject(uci);
+    if (!fenBefore || !move) return false;
+    try {
+        const chess = new Chess(fenBefore);
+        const played = chess.move(move);
+        if (!played) return false;
+        if (chess.isCheckmate() || chess.isStalemate()) return false;
+        const capturedValue = played.captured
+            ? (PIECE_VALUES[played.captured] ?? 0)
+            : 0;
+        const threatGain = captureGain(chess, played.to, 0);
+        return threatGain > capturedValue;
+    } catch {
+        return false;
+    }
+}
+
+/**
+ * A brilliant move is the engine's best move, gives up material, and still
+ * leaves the mover at least equal. This mirrors the common "sound sacrifice"
+ * definition used by chess review sites.
+ */
+export function isBrilliantMove({ fenBefore, uci, afterMover, playedIsBest }) {
+    if (!playedIsBest) return false;
+    if (scoreToWinPercent(afterMover) < 50) return false;
+    return isSacrificeMove(fenBefore, uci);
 }
 
 export function classifyMove({
@@ -331,12 +394,21 @@ export function reviewMoveFromEngine({
     pvSan,
 }) {
     const afterMover = negateScore(afterRaw);
-    const { classification, winLoss, cpl } = classifyMove({
+    const outcome = classifyMove({
         before,
         afterMover,
         playedUci: move.uci,
         bestUci,
     });
+    const classification = isBrilliantMove({
+        fenBefore: move.fenBefore,
+        uci: move.uci,
+        afterMover,
+        playedIsBest: outcome.classification === "best",
+    })
+        ? "brilliant"
+        : outcome.classification;
+    const { winLoss, cpl } = outcome;
     const afterTurn = move.fenAfter.split(" ")[1] || "w";
     const evalWhite = scoreToWhitePov(afterRaw, afterTurn);
     return {
@@ -354,7 +426,7 @@ export function reviewMoveFromEngine({
         bestMoveUci: bestUci ?? null,
         bestMoveSan: bestSan ?? null,
         pvSan: pvSan ?? [],
-        isBest: classification === "best",
+        isBest: classification === "best" || classification === "brilliant",
     };
 }
 

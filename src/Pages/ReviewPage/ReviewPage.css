@@ -68,6 +68,11 @@
     font-size: 11px;
 }
 
+.review-active-move.brilliant {
+    border-left-color: #26c2a3;
+    background: rgba(38, 194, 163, 0.12);
+}
+
 .review-active-move.best,
 .review-active-move.excellent {
     border-left-color: #3fb950;

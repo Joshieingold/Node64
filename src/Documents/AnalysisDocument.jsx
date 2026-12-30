@@ -377,11 +377,13 @@ export default class AnalysisDocument extends StandardDocument {
             if (accuracy === null || accuracy === undefined) {
                 accuracy = accuracyFromWinLoss(winLoss);
             }
+            const playedBest =
+                annotation.classification === "best" ||
+                annotation.classification === "brilliant";
             const bestMoveSan =
                 annotation.bestMoveSan ??
-                (annotation.classification === "best" ? move.san : null);
-            let bestMoveUci =
-                annotation.classification === "best" ? move.uci : null;
+                (playedBest ? move.san : null);
+            let bestMoveUci = playedBest ? move.uci : null;
             if (bestMoveSan) {
                 try {
                     const chess = new Chess(move.fenBefore);
@@ -409,7 +411,7 @@ export default class AnalysisDocument extends StandardDocument {
                 bestMoveUci,
                 bestMoveSan,
                 pvSan: [],
-                isBest: annotation.classification === "best",
+                isBest: playedBest,
             });
         }
         this.reviewData?.restore?.(moves);

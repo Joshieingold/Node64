@@ -1,4 +1,5 @@
 import "./GameReviewPanel.css";
+import EvaluationGraph from "./EvaluationGraph";
 import {
     CLASSIFICATION_META,
     CLASSIFICATION_ORDER,
@@ -44,32 +45,38 @@ function formatElo(elo) {
     return /^\d+$/.test(elo) ? `Elo ${elo}` : elo;
 }
 
-function PlayerScoreSheet({
-    color,
-    name,
-    elo,
-    bucket,
-    moves,
-    currentNodeId,
-    onSelectMove,
-}) {
+function groupMoveRows(moves) {
+    const rows = [];
+    for (const move of moves) {
+        const number = Math.ceil(move.ply / 2);
+        let row = rows[rows.length - 1];
+        if (!row || row.number !== number) {
+            row = { number, white: null, black: null };
+            rows.push(row);
+        }
+        if (move.color === "b") row.black = move;
+        else row.white = move;
+    }
+    return rows;
+}
+
+function PlayerSummary({ color, name, elo, bucket }) {
     const colorLabel = color === "w" ? "White" : "Black";
     const counts = bucket?.counts ?? {};
     const activeCounts = CLASSIFICATION_ORDER.filter(
         (key) => (counts[key] ?? 0) > 0,
     );
     return (
-        <section className={`game-review-player-column ${colorLabel.toLowerCase()}`}>
+        <section
+            className={`game-review-player-card ${colorLabel.toLowerCase()}`}
+        >
             <header className="game-review-player-header">
                 <div className="game-review-player-identity">
                     <span
                         className={`game-review-player-dot ${colorLabel.toLowerCase()}`}
                     />
                     <div className="game-review-player-text">
-                        <div
-                            className="game-review-player-name"
-                            title={name}
-                        >
+                        <div className="game-review-player-name" title={name}>
                             {name}
                         </div>
                         <div className="game-review-player-sub">
@@ -86,7 +93,6 @@ function PlayerScoreSheet({
                     <div className="game-review-accuracy-label">Accuracy</div>
                 </div>
             </header>
-
             <div className="game-review-player-summary">
                 {activeCounts.length > 0 ? (
                     activeCounts.map((key) => {
@@ -107,59 +113,43 @@ function PlayerScoreSheet({
                     </span>
                 )}
             </div>
-
-            <div className="game-review-player-moves">
-                {moves.length === 0 ? (
-                    <div className="game-review-player-empty">
-                        No moves from this player.
-                    </div>
-                ) : (
-                    moves.map((move) => {
-                        const meta =
-                            CLASSIFICATION_META[move.classification] ?? {
-                                label: move.classification,
-                                tone: move.classification,
-                            };
-                        const active = move.nodeId === currentNodeId;
-                        const moveNumber = Math.ceil(move.ply / 2);
-                        const numberLabel = `${moveNumber}${move.color === "w" ? "." : "..."}`;
-                        return (
-                            <button
-                                type="button"
-                                key={`${move.nodeId}-${move.ply}`}
-                                className={`game-review-move ${meta.tone ?? ""} ${active ? "active" : ""}`}
-                                onClick={() => onSelectMove?.(move.nodeId)}
-                                title={`${move.evalBeforeText ?? "--"} → ${move.evalWhiteText ?? "--"}${move.cpl !== null && move.cpl !== undefined ? ` · ${(move.cpl / 100).toFixed(2)} pawn loss` : ""}`}
-                            >
-                                <span className="game-review-move-head">
-                                    <span className="game-review-move-number">
-                                        {numberLabel}
-                                    </span>
-                                    <span className="game-review-move-san">
-                                        {move.san}
-                                    </span>
-                                    <span className="game-review-move-eval">
-                                        {move.evalWhiteText ?? "--"}
-                                    </span>
-                                </span>
-                                <span className="game-review-move-meta">
-                                    <span
-                                        className={`classification-badge ${meta.tone ?? ""}`}
-                                    >
-                                        {meta.label}
-                                    </span>
-                                    {!move.isBest && move.bestMoveSan && (
-                                        <span className="game-review-move-best">
-                                            Best: {move.bestMoveSan}
-                                        </span>
-                                    )}
-                                </span>
-                            </button>
-                        );
-                    })
-                )}
-            </div>
         </section>
+    );
+}
+
+function ReviewMoveCell({ move, active, onSelectMove }) {
+    if (!move) {
+        return <span className="game-review-score-cell empty" />;
+    }
+    const meta = CLASSIFICATION_META[move.classification] ?? {
+        label: move.classification,
+        tone: move.classification,
+    };
+    const tone = meta.tone ?? move.classification ?? "";
+    return (
+        <button
+            type="button"
+            className={`game-review-score-cell ${tone} ${active ? "active" : ""}`}
+            onClick={() => onSelectMove?.(move.nodeId)}
+            title={`${move.san} · ${move.evalWhiteText ?? "--"} · ${meta.label}${move.cpl !== null && move.cpl !== undefined ? ` · ${(move.cpl / 100).toFixed(2)} pawn loss` : ""}`}
+        >
+            <span className="game-review-score-line">
+                <span className="game-review-score-san">{move.san}</span>
+                <span className="game-review-score-eval">
+                    {move.evalWhiteText ?? "--"}
+                </span>
+            </span>
+            <span className="game-review-score-meta">
+                <span className={`classification-badge ${tone}`}>
+                    {meta.label}
+                </span>
+                {!move.isBest && move.bestMoveSan && (
+                    <span className="game-review-score-best">
+                        Best: {move.bestMoveSan}
+                    </span>
+                )}
+            </span>
+        </button>
     );
 }
 
@@ -194,15 +184,14 @@ export default function GameReviewPanel({
     const message = statusMessage(status, progress, moves, error);
     const whiteInfo = playerInfo(players, "w");
     const blackInfo = playerInfo(players, "b");
-    const whiteMoves = moves.filter((move) => move.color === "w");
-    const blackMoves = moves.filter((move) => move.color === "b");
+    const rows = groupMoveRows(moves);
 
     return (
         <div className="game-review-panel">
             <div className="game-review-header">
                 <div className="game-review-title-block">
                     <h3>Game Review</h3>
-                    <p>Stockfish · depth {depth} · player score sheets</p>
+                    <p>Stockfish · depth {depth} · score sheet</p>
                 </div>
                 <div className="game-review-actions">
                     {extraActions}
@@ -289,7 +278,8 @@ export default function GameReviewPanel({
                 <div className="game-review-empty">
                     <p>
                         Review every move in the main line with Stockfish to
-                        spot blunders, mistakes, misses, and missed wins.
+                        spot brilliant moves, blunders, mistakes, and missed
+                        wins.
                     </p>
                     <p>
                         Adjust review depth in the engine parameters before
@@ -299,26 +289,57 @@ export default function GameReviewPanel({
             )}
 
             {summary && hasResults && (
-                <div className="game-review-sheet">
-                    <PlayerScoreSheet
-                        color="w"
-                        name={whiteInfo.name}
-                        elo={whiteInfo.elo}
-                        bucket={summary.white}
-                        moves={whiteMoves}
+                <>
+                    <div className="game-review-players">
+                        <PlayerSummary
+                            color="w"
+                            name={whiteInfo.name}
+                            elo={whiteInfo.elo}
+                            bucket={summary.white}
+                        />
+                        <PlayerSummary
+                            color="b"
+                            name={blackInfo.name}
+                            elo={blackInfo.elo}
+                            bucket={summary.black}
+                        />
+                    </div>
+                    <EvaluationGraph
+                        moves={moves}
                         currentNodeId={currentNodeId}
                         onSelectMove={onSelectMove}
                     />
-                    <PlayerScoreSheet
-                        color="b"
-                        name={blackInfo.name}
-                        elo={blackInfo.elo}
-                        bucket={summary.black}
-                        moves={blackMoves}
-                        currentNodeId={currentNodeId}
-                        onSelectMove={onSelectMove}
-                    />
-                </div>
+                    <div
+                        className="game-review-score-sheet"
+                        role="table"
+                        aria-label="Reviewed game score sheet"
+                    >
+                        {rows.map((row) => (
+                            <div
+                                key={row.number}
+                                className="game-review-score-row"
+                                role="row"
+                            >
+                                <span
+                                    className="game-review-score-number"
+                                    role="rowheader"
+                                >
+                                    {row.number}.
+                                </span>
+                                <ReviewMoveCell
+                                    move={row.white}
+                                    active={row.white?.nodeId === currentNodeId}
+                                    onSelectMove={onSelectMove}
+                                />
+                                <ReviewMoveCell
+                                    move={row.black}
+                                    active={row.black?.nodeId === currentNodeId}
+                                    onSelectMove={onSelectMove}
+                                />
+                            </div>
+                        ))}
+                    </div>
+                </>
             )}
         </div>
     );
