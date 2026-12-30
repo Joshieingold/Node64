@@ -53,6 +53,7 @@ export class DocumentController {
 
     dispose() {
         this.unsubscribeDocument?.();
+        this.document.reviewData?.dispose?.();
         this.document.stockfishData?.dispose?.();
         this.document.dispose?.();
         this.listeners.clear();
@@ -80,6 +81,7 @@ export class DocumentController {
             currentNodeId: doc.currentNode?.id ?? null,
             players: doc.getPlayerNames(),
             engine: doc.stockfishData ? createEngineView(doc.stockfishData) : null,
+            review: doc.reviewData ? doc.reviewData.getView() : null,
             file: { ...doc.fileData },
             headers: doc.pgnData ? doc.pgnData.toHeaders() : {},
             games: doc.getGameSummaries
@@ -189,6 +191,18 @@ export class DocumentController {
             case Commands.ENGINE_RESTART:
                 if (!doc.stockfishData) break;
                 doc.stockfishData.restartStockFish();
+                break;
+            case Commands.ENGINE_REVIEW_START:
+                if (!doc.reviewData) break;
+                doc.reviewData.start();
+                break;
+            case Commands.ENGINE_REVIEW_STOP:
+                if (!doc.reviewData) break;
+                doc.reviewData.stop();
+                break;
+            case Commands.ENGINE_REVIEW_CLEAR:
+                if (!doc.reviewData) break;
+                doc.reviewData.reset();
                 break;
             case Commands.UPDATE_HEADERS:
                 if (doc.pgnData) {

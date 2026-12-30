@@ -5,6 +5,7 @@ import PgnDocument from "./PgnDocument";
 import FileDocument from "./FileDocument";
 import RepertoireTrainer from "./RepertoireTrainer";
 import { createNode } from "./Utils/NodeHelpers";
+import GameReview from "../Engine/GameReview";
 import {
     formatArrowsComment,
     parseArrowsFromComment,
@@ -20,10 +21,59 @@ export default class AnalysisDocument extends StandardDocument {
         this.Orientation = "w";
         this.pgnGames = [];
         this.activeGameIndex = 0;
+        this._reviewSignature = "";
+        this.reviewData = new GameReview(
+            () => this.notify({ dirty: false }),
+            () => this.getMainlineMoves(),
+        );
+
         this.chessData.onChange = () => {
             this.notify();
             this.stockfishData.updateStockfish(this._getCurrentFen());
+            const signature = this.getMainlineSignature();
+            if (
+                this.reviewData.status !== "idle" &&
+                signature !== this._reviewSignature
+            ) {
+                this.reviewData.reset();
+            }
         };
+    }
+
+    getMainlineMoves() {
+        const moves = [];
+        let node = this.chessData.root.children[0];
+        while (node) {
+            if (!node.move) break;
+            moves.push({
+                nodeId: node.id,
+                ply: moves.length + 1,
+                san: node.move.san,
+                color: node.move.color,
+                uci: `${node.move.from}${node.move.to}${node.move.promotion ?? ""}`,
+                fenBefore: node.move.before,
+                fenAfter: node.move.after,
+            });
+            node = node.children[0];
+        }
+        this._reviewSignature = this.getMainlineSignature();
+        return moves;
+    }
+
+    getMainlineSignature() {
+        const parts = [];
+        let node = this.chessData.root.children[0];
+        while (node) {
+            if (!node.move) break;
+            parts.push(`${node.id}:${node.move.san}`);
+            node = node.children[0];
+        }
+        return parts.join("|");
+    }
+
+    dispose() {
+        this.reviewData?.dispose();
+        super.dispose();
     }
 
     _getCurrentFen() {
