@@ -49,6 +49,9 @@ export class TrainingController extends DocumentController {
                 typedMoveError: trainer.typedMoveError ?? null,
                 autoAdvance: trainer.autoAdvance,
                 shuffleLines: trainer.shuffle,
+                moveAnnouncement: trainer.moveAnnouncement
+                    ? { ...trainer.moveAnnouncement }
+                    : null,
             },
         };
     }

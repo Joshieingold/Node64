@@ -7,6 +7,7 @@ export const DEFAULT_TRAINING_PREFERENCES = {
     shuffleLines: true,
     hintArrow: true,
     blindfold: false,
+    ttsMoves: false,
     typingMoves: false,
 };
 
@@ -21,6 +22,7 @@ function normalizePreferences(raw) {
         shuffleLines: bool("shuffleLines"),
         hintArrow: bool("hintArrow"),
         blindfold: bool("blindfold"),
+        ttsMoves: bool("ttsMoves"),
         typingMoves: bool("typingMoves"),
     };
 }

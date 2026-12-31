@@ -27,6 +27,8 @@ export default class RepertoireTrainer extends StandardDocument {
         this.hint = null;
         this.typedMoveError = null;
         this.computerAnimation = null;
+        this.moveAnnouncement = null;
+        this._announcementId = 0;
         this._animationId = 0;
         this.stats = {
             correct: 0,
@@ -94,6 +96,7 @@ export default class RepertoireTrainer extends StandardDocument {
         this.hint = null;
         this.typedMoveError = null;
         this.computerAnimation = null;
+        this.moveAnnouncement = null;
 
         if (this.currentLineIndex >= this.lines.length) {
             this.currentLine = null;
@@ -130,6 +133,15 @@ export default class RepertoireTrainer extends StandardDocument {
     _playAnswerMove(node) {
         const { from, to, promotion } = node.move;
         return this.chessData.movePiece(from, to, promotion);
+    }
+
+    _announceMove(move) {
+        if (!move?.san) return;
+        this.moveAnnouncement = {
+            id: ++this._announcementId,
+            san: move.san,
+            color: move.color ?? this.chessData.game.turn(),
+        };
     }
 
     _buildComputerAnimation(move) {
@@ -175,6 +187,7 @@ export default class RepertoireTrainer extends StandardDocument {
         this.computerAnimation = this._buildComputerAnimation(nextAnswer.move);
         const played = this._playAnswerMove(nextAnswer);
         if (!played) this.computerAnimation = null;
+        if (played) this._announceMove(nextAnswer.move);
         this.answerNode = nextAnswer;
         this.lineMoveIndex++;
         this.notify();
@@ -362,6 +375,7 @@ export default class RepertoireTrainer extends StandardDocument {
 
         this.hint = null;
         this._playAnswerMove(expected);
+        this._announceMove(expected.move);
         this.answerNode = expected;
         this.lineMoveIndex++;
         this.stats.correct++;

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import "./TrainingPage.css";
 import ChessBoardView from "../../Components/ChessBoard/ChessBoard";
 import MaterialDock from "../../Components/MaterialDock/MaterialDock";
@@ -9,6 +9,11 @@ import { useBoardActions } from "../../Workbench/useBoardActions";
 import { useTrainingPreferences } from "../../Workbench/trainingPreferences";
 import { useEnginePreferences } from "../../Workbench/enginePreferences";
 import { bestMoveArrow } from "../../Engine/analysis";
+import {
+    moveSpeechText,
+    speakText,
+    stopSpeech,
+} from "../../Documents/Utils/MoveSpeech";
 
 const STATUS_LABELS = {
     idle: "Starting session...",
@@ -49,6 +54,19 @@ export default function TrainingPage({ view, workbench, dispatch }) {
         shuffleLines,
     } = view.training;
     const [typedMove, setTypedMove] = useState("");
+    const moveAnnouncement = view.training.moveAnnouncement ?? null;
+
+    useEffect(() => {
+        if (!moveAnnouncement?.id) return;
+        if (!trainingPreferences.ttsMoves) return;
+        speakText(moveSpeechText(moveAnnouncement));
+    }, [moveAnnouncement?.id, trainingPreferences.ttsMoves]);
+
+    useEffect(() => {
+        if (!trainingPreferences.ttsMoves) stopSpeech();
+    }, [trainingPreferences.ttsMoves]);
+
+    useEffect(() => () => stopSpeech(), []);
 
     const isComplete = status === "session-complete";
     const linesProgress =
@@ -370,6 +388,21 @@ export default function TrainingPage({ view, workbench, dispatch }) {
                                 }
                             />
                             <span>Blindfold mode</span>
+                        </label>
+                        <label
+                            className="training-toggle"
+                            title="Speak each played move aloud using text-to-speech (works well with blindfold mode)"
+                        >
+                            <input
+                                type="checkbox"
+                                checked={trainingPreferences.ttsMoves}
+                                onChange={(event) =>
+                                    updateTrainingPreferences({
+                                        ttsMoves: event.target.checked,
+                                    })
+                                }
+                            />
+                            <span>Read moves aloud (TTS)</span>
                         </label>
                         <label
                             className="training-toggle"
