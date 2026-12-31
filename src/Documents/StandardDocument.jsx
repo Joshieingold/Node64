@@ -57,7 +57,7 @@ export default class StandardDocument {
         this.chessData.handleSquareClick(square);
     }
     movePiece(from, to, promotion) {
-        this.chessData.movePiece(from, to, promotion);
+        return this.chessData.movePiece(from, to, promotion);
     }
     selectSquare(square) {
         this.chessData.selectSquare(square);

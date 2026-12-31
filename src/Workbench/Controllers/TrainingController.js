@@ -169,7 +169,11 @@ export class TrainingController extends DocumentController {
                 this.document.handleSquareClick(payload.square);
                 break;
             case Commands.MOVE_PIECE:
-                this.document.movePiece(payload.from, payload.to);
+                this.document.movePiece(
+                    payload.from,
+                    payload.to,
+                    payload.promotion,
+                );
                 break;
             case Commands.NAV_UNDO:
                 // Undo is not part of a training session.
