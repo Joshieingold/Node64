@@ -525,25 +525,41 @@ export default function DatabaseSearch({ state, workbench }) {
                                 </div>
                             )}
                         {games.map((game) => (
-                            <button
-                                type="button"
+                            <div
                                 key={game.id}
                                 className="db-search-result"
-                                title="Open this game in an analysis tab"
-                                onClick={() => workbench.openDatabaseGame(game.id)}
                             >
-                                <span className="db-search-result-players">
-                                    <span>{game.white || "Unknown"}</span>
-                                    <span className="db-search-vs">vs</span>
-                                    <span>{game.black || "Unknown"}</span>
-                                    <span className="db-search-result-score">
-                                        {game.result || "*"}
+                                <button
+                                    type="button"
+                                    className="db-search-result-main"
+                                    title="Open this game in an analysis tab"
+                                    onClick={() =>
+                                        workbench.openDatabaseGame(game.id)
+                                    }
+                                >
+                                    <span className="db-search-result-players">
+                                        <span>{game.white || "Unknown"}</span>
+                                        <span className="db-search-vs">vs</span>
+                                        <span>{game.black || "Unknown"}</span>
+                                        <span className="db-search-result-score">
+                                            {game.result || "*"}
+                                        </span>
                                     </span>
-                                </span>
-                                <span className="db-search-result-meta">
-                                    {gameMeta(game) || "No metadata"}
-                                </span>
-                            </button>
+                                    <span className="db-search-result-meta">
+                                        {gameMeta(game) || "No metadata"}
+                                    </span>
+                                </button>
+                                <button
+                                    type="button"
+                                    className="db-search-result-play"
+                                    title="Play this game's opening line vs Stockfish"
+                                    onClick={() =>
+                                        workbench.playDatabaseLine(game.id)
+                                    }
+                                >
+                                    Play line
+                                </button>
+                            </div>
                         ))}
                     </div>
 

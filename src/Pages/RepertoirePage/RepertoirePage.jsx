@@ -52,6 +52,12 @@ export default function RepertoirePage({ view, workbench, dispatch }) {
                             userColor: view.colorChoice ?? "w",
                         })
                     }
+                    onPlayLine={(nodeId) =>
+                        dispatch(Commands.REQUEST_PLAY_LINE, {
+                            nodeId,
+                            userColor: view.colorChoice ?? "w",
+                        })
+                    }
                 />
             ),
         },
@@ -103,6 +109,12 @@ export default function RepertoirePage({ view, workbench, dispatch }) {
                     onTrainFromNode={(nodeId) =>
                         dispatch(Commands.REQUEST_TRAINING, {
                             startNodeId: nodeId,
+                            userColor: view.colorChoice ?? "w",
+                        })
+                    }
+                    onPlayLine={(nodeId) =>
+                        dispatch(Commands.REQUEST_PLAY_LINE, {
+                            nodeId,
                             userColor: view.colorChoice ?? "w",
                         })
                     }

@@ -78,6 +78,13 @@ export default function AnalysisPage({ view, workbench, dispatch }) {
                                 view.board?.orientation === "b" ? "b" : "w",
                         })
                     }
+                    onPlayLine={(nodeId) =>
+                        dispatch(Commands.REQUEST_PLAY_LINE, {
+                            nodeId,
+                            userColor:
+                                view.board?.orientation === "b" ? "b" : "w",
+                        })
+                    }
                 />
             ),
         },

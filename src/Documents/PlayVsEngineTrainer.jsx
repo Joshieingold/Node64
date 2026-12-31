@@ -101,6 +101,13 @@ export default class PlayVsEngineTrainer extends StandardDocument {
 
     startSession() {
         this._clearTimers();
+        if (this.engine) {
+            try {
+                this.engine.stopSearch?.();
+            } catch {
+                // Ignore failed cancellation of an old engine search.
+            }
+        }
         this._engineToken++;
         this.lineActive = this.lineMoves.length > 0;
         this.linePly = 0;

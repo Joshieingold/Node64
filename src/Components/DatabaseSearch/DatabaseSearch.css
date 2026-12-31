@@ -207,20 +207,49 @@
 
 .db-search-result {
     display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 2px;
+    align-items: center;
+    gap: 6px;
     padding: 5px 6px;
     border: 1px solid var(--border-subtle);
     border-radius: 2px;
     background: var(--editor-bg);
     color: var(--fg);
-    text-align: left;
-    cursor: pointer;
 }
 
 .db-search-result:hover {
     background: var(--hover);
+    color: var(--fg-bright);
+}
+
+.db-search-result-main {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    flex: 1;
+    min-width: 0;
+    gap: 2px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.db-search-result-play {
+    flex-shrink: 0;
+    padding: 3px 6px;
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    background: var(--badge-bg);
+    color: var(--fg);
+    font-size: 10px;
+    cursor: pointer;
+}
+
+.db-search-result-play:hover {
+    background: var(--accent);
+    border-color: var(--accent);
     color: var(--fg-bright);
 }
 

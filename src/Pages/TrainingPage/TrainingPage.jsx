@@ -34,7 +34,20 @@ function PlayVsEnginePage({ view, workbench, dispatch, boardActions }) {
     const { preferences: trainingPreferences, updatePreferences } =
         useTrainingPreferences();
     const play = view.training.play;
+    const moveAnnouncement = view.training.moveAnnouncement ?? null;
     const gameOver = play.status === "game-over";
+
+    useEffect(() => {
+        if (!moveAnnouncement?.id) return;
+        if (!trainingPreferences.ttsMoves) return;
+        speakText(moveSpeechText(moveAnnouncement));
+    }, [moveAnnouncement?.id, trainingPreferences.ttsMoves]);
+
+    useEffect(() => {
+        if (!trainingPreferences.ttsMoves) stopSpeech();
+    }, [trainingPreferences.ttsMoves]);
+
+    useEffect(() => () => stopSpeech(), []);
     const userColor = play.userColor ?? view.training.userColor;
     const lineExhausted =
         play.lineLength > 0 && play.linePly >= play.lineLength;

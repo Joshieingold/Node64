@@ -86,6 +86,7 @@ export class TrainingController extends DocumentController {
                               lineLabel: trainer.lineLabel,
                               startFen: trainer.startFen,
                               sourceTitle: trainer.sourceTitle,
+                              userColor: trainer.userColor,
                           }
                         : null,
             },

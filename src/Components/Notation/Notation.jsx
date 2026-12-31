@@ -30,6 +30,7 @@ export default function Notation({
     onDeleteVariation,
     onPromoteVariation,
     onTrainFromNode,
+    onPlayLine,
     onSetAnnotation,
 }) {
     const [contextMenu, setContextMenu] = useState(null);
@@ -129,8 +130,19 @@ export default function Notation({
                                       onClick: () =>
                                           onTrainFromNode(contextMenu.nodeId),
                                   },
-                                  { divider: true },
                               ]
+                            : []),
+                        ...(onPlayLine
+                            ? [
+                                  {
+                                      label: "Play line vs Stockfish",
+                                      onClick: () =>
+                                          onPlayLine(contextMenu.nodeId),
+                                  },
+                              ]
+                            : []),
+                        ...((onTrainFromNode || onPlayLine)
+                            ? [{ divider: true }]
                             : []),
                         {
                             label: "Delete from here",

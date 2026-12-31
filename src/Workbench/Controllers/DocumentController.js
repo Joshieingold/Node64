@@ -240,6 +240,12 @@ export class DocumentController {
                     ...payload,
                 });
                 break;
+            case Commands.REQUEST_PLAY_LINE:
+                this.onIntent(Commands.REQUEST_PLAY_LINE, {
+                    source: this,
+                    ...payload,
+                });
+                break;
             default:
                 break;
         }

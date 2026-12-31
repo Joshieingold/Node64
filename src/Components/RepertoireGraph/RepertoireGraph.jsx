@@ -34,6 +34,7 @@ export default function RepertoireGraph({
     onDeleteVariation,
     onPromoteVariation,
     onTrainFromNode,
+    onPlayLine,
 }) {
     const [contextMenu, setContextMenu] = useState(null);
 
@@ -252,8 +253,19 @@ export default function RepertoireGraph({
                                       onClick: () =>
                                           onTrainFromNode(contextTreeId),
                                   },
-                                  { divider: true },
                               ]
+                            : []),
+                        ...(onPlayLine
+                            ? [
+                                  {
+                                      label: "Play line vs Stockfish",
+                                      onClick: () =>
+                                          onPlayLine(contextTreeId),
+                                  },
+                              ]
+                            : []),
+                        ...((onTrainFromNode || onPlayLine)
+                            ? [{ divider: true }]
                             : []),
                         {
                             label: "Delete from here",

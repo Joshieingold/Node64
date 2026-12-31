@@ -24,6 +24,23 @@ import {
 
 const MAX_LOG_ENTRIES = 100;
 
+function extractLineMoves(movetext) {
+    const cleaned = String(movetext ?? "")
+        .replace(/\{[^}]*\}/g, " ")
+        .replace(/;[^\n]*/g, " ")
+        .replace(/\([^()]*\)/g, " ")
+        .replace(/\$\d+/g, " ");
+    const moves = [];
+    for (const raw of cleaned.split(/\s+/)) {
+        if (!raw) continue;
+        const token = raw.replace(/^\d+\.+/, "").replace(/[!?]+$/, "");
+        if (!token || /^\.+$/.test(token)) continue;
+        if (/^(1-0|0-1|1\/2-1\/2|\*)$/.test(token)) continue;
+        moves.push(token);
+    }
+    return moves;
+}
+
 /**
  * Application state and command dispatcher. Knows about documents and Rust
  * services; React components only consume its immutable snapshots and call
@@ -678,6 +695,9 @@ export class Workbench {
         if (type === Commands.REQUEST_TRAINING) {
             this.startTraining(payload);
         }
+        if (type === Commands.REQUEST_PLAY_LINE) {
+            this.startPlayLineFromNode(payload);
+        }
         if (type === Commands.OPEN_GAME_AT) {
             this._openFileAtGame(payload);
         }
@@ -721,6 +741,65 @@ export class Workbench {
             color === "both" ? "Both sides" : color === "w" ? "White" : "Black";
         this.log(`Started training ${parent.title} (${colorLabel})`);
         return this._addTab(controller);
+    }
+
+    startPlayLineFromNode({
+        source = null,
+        nodeId = null,
+        userColor = null,
+        title = null,
+    } = {}) {
+        const parent = source ?? this._activeController();
+        if (!parent || parent.type === "training" || !parent.document) {
+            return null;
+        }
+        const doc = parent.document;
+        const node =
+            nodeId != null
+                ? findNode(doc.root, nodeId)
+                : doc.currentNode ?? null;
+        const path = node && doc.getPathFromRoot ? doc.getPathFromRoot(node) : [];
+        const lineMoves = path
+            .map((entry) => entry.move?.san)
+            .filter(Boolean);
+        if (lineMoves.length === 0) {
+            return this.startPlayVsEngine({
+                source: parent,
+                userColor: userColor ?? "w",
+                title,
+            });
+        }
+        return this.startPlayVsEngine({
+            source: parent,
+            fen: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+            userColor: ["w", "b"].includes(userColor) ? userColor : "w",
+            lineMoves,
+            lineLabel: lineMoves.join(" "),
+            title: title ?? parent.title,
+        });
+    }
+
+    async playDatabaseLine(gameId, { userColor = "w" } = {}) {
+        try {
+            const game = await backend.n64GetGame(gameId);
+            if (!game) return null;
+            const lineMoves = extractLineMoves(game.movetext);
+            const players = `${game.white || "?"} vs ${game.black || "?"}`;
+            const opening = [game.eco, game.openingName]
+                .filter(Boolean)
+                .join(" ");
+            const title = opening ? `${players} (${opening})` : players;
+            return this.startPlayVsEngine({
+                fen: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+                userColor: ["w", "b"].includes(userColor) ? userColor : "w",
+                lineMoves,
+                lineLabel: opening || `${lineMoves.length} moves`,
+                title,
+            });
+        } catch (err) {
+            await this._handleError("Cannot start line training", err);
+            return null;
+        }
     }
 
     startPlayVsEngine({
