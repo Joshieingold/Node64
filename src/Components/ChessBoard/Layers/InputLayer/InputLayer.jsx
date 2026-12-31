@@ -25,7 +25,6 @@ export default function InputLayer({
             isTurnPiece &&
             (!board.selectedSquare || board.selectedSquare === square)
         ) {
-            if (!board.selectedSquare) onSelectSquare(square);
             isDraggablePiece = true;
         }
 
