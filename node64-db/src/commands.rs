@@ -207,6 +207,18 @@ pub fn n64_search_stats(
 }
 
 #[tauri::command]
+pub fn n64_field_suggestions(
+    field: String,
+    query: Option<String>,
+    limit: Option<i64>,
+    state: State<DbState>,
+) -> Result<Vec<String>, String> {
+    state.with_conn(|conn| {
+        search::field_suggestions(conn, &field, query.as_deref().unwrap_or(""), limit)
+    })
+}
+
+#[tauri::command]
 pub fn n64_get_game(game_id: i64, state: State<DbState>) -> Result<GameRecord, String> {
     state.with_conn(|conn| get_game_record(conn, game_id))
 }

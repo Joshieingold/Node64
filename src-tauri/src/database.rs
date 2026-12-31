@@ -95,6 +95,16 @@ pub fn n64_search_stats(
 }
 
 #[tauri::command]
+pub fn n64_field_suggestions(
+    field: String,
+    query: Option<String>,
+    limit: Option<i64>,
+    state: State<'_, DbState>,
+) -> Result<Vec<String>, String> {
+    node64_db::commands::n64_field_suggestions(field, query, limit, state)
+}
+
+#[tauri::command]
 pub fn n64_get_game(game_id: i64, state: State<'_, DbState>) -> Result<GameRecord, String> {
     node64_db::commands::n64_get_game(game_id, state)
 }

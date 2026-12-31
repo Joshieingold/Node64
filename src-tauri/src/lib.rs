@@ -4,7 +4,8 @@ mod workspace;
 
 use database::{
     n64_close_database, n64_create_database, n64_current_database, n64_delete_database,
-    n64_delete_game, n64_explorer_by_fen, n64_explorer_by_moves, n64_get_game, n64_import_pgn_file,
+    n64_delete_game, n64_explorer_by_fen, n64_explorer_by_moves, n64_field_suggestions,
+    n64_get_game, n64_import_pgn_file,
     n64_import_pgn_text, n64_list_databases, n64_list_players, n64_open_database,
     n64_player_profile, n64_rename_database, n64_representative_games, n64_search_games,
     n64_search_stats,
@@ -48,6 +49,7 @@ pub fn run() {
             n64_import_pgn_file,
             n64_search_games,
             n64_search_stats,
+            n64_field_suggestions,
             n64_get_game,
             n64_delete_game,
             n64_explorer_by_fen,

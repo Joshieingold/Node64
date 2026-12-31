@@ -1,9 +1,100 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import "../Components/OptionsBar/OptionsBar.css";
 import Modal from "../Components/OptionsBar/Modal.jsx";
 import PgnDocument from "../Documents/PgnDocument.jsx";
+import Field from "./Field";
 import TextField from "./TextField";
 import SelectField from "./SelectField";
+
+function SuggestionField({
+    label,
+    id,
+    value,
+    onChange,
+    workbench,
+    field,
+    type = "text",
+}) {
+    const [suggestions, setSuggestions] = useState([]);
+    const [open, setOpen] = useState(false);
+    const wrapRef = useRef(null);
+
+    useEffect(() => {
+        const close = (event) => {
+            if (wrapRef.current && !wrapRef.current.contains(event.target)) {
+                setOpen(false);
+            }
+        };
+        document.addEventListener("mousedown", close);
+        return () => document.removeEventListener("mousedown", close);
+    }, []);
+
+    const loadSuggestions = async (text) => {
+        if (!workbench?.selectedDatabase) {
+            setSuggestions([]);
+            return;
+        }
+        const results = await workbench.fieldSuggestions(field, text, 15);
+        setSuggestions(Array.isArray(results) ? results : []);
+    };
+
+    const handleFocus = () => {
+        setOpen(true);
+        loadSuggestions(value ?? "");
+    };
+
+    const handleChange = (event) => {
+        const next = event.target.value;
+        onChange(next);
+        setOpen(true);
+        loadSuggestions(next);
+    };
+
+    const choose = (suggestion) => {
+        onChange(suggestion);
+        setSuggestions([]);
+        setOpen(false);
+    };
+
+    return (
+        <div className="suggestion-field" ref={wrapRef}>
+            <Field label={label} id={id}>
+                <div className="suggestion-input-wrap">
+                    <input
+                        type={type}
+                        id={id}
+                        value={value ?? ""}
+                        onChange={handleChange}
+                        onFocus={handleFocus}
+                        onKeyDown={(event) => {
+                            if (event.key === "Escape") setOpen(false);
+                        }}
+                        autoComplete="off"
+                        {...(type === "number" ? { min: 1 } : {})}
+                    />
+                    {open && suggestions.length > 0 && (
+                        <div className="suggestion-list" role="listbox">
+                            {suggestions.map((suggestion) => (
+                                <button
+                                    type="button"
+                                    key={suggestion}
+                                    className="suggestion-item"
+                                    role="option"
+                                    onMouseDown={(event) =>
+                                        event.preventDefault()
+                                    }
+                                    onClick={() => choose(suggestion)}
+                                >
+                                    {suggestion}
+                                </button>
+                            ))}
+                        </div>
+                    )}
+                </div>
+            </Field>
+        </div>
+    );
+}
 
 const TITLES = [
     "None",
@@ -53,6 +144,7 @@ function SaveModal({
     handleModalSave,
     terminationOptions,
     hasReviewAnalysis,
+    workbench,
 }) {
     return (
         <Modal
@@ -113,14 +205,14 @@ function SaveModal({
                 <h4>Players</h4>
                 <div className="player-data-container">
                     <div className="white-data">
-                        <TextField label="White Name" id="white-name" value={pgn.whiteName} onChange={set("whiteName")} />
+                        <SuggestionField label="White Name" id="white-name" value={pgn.whiteName} onChange={set("whiteName")} workbench={workbench} field="white" />
                         <TextField label="Elo" id="white-elo" value={pgn.whiteElo} onChange={set("whiteElo")} />
                         <SelectField label="Title" id="white-title" value={pgn.whiteTitle} onChange={set("whiteTitle")} options={TITLES} />
                         <TextField label="FIDE ID" id="white-fide-id" value={pgn.whiteFideId} onChange={set("whiteFideId")} />
                         <TextField label="National ID" id="white-national-id" value={pgn.whiteNationalId} onChange={set("whiteNationalId")} />
                     </div>
                     <div className="black-data">
-                        <TextField label="Black Name" id="black-name" value={pgn.blackName} onChange={set("blackName")} />
+                        <SuggestionField label="Black Name" id="black-name" value={pgn.blackName} onChange={set("blackName")} workbench={workbench} field="black" />
                         <TextField label="Elo" id="black-elo" value={pgn.blackElo} onChange={set("blackElo")} />
                         <SelectField label="Title" id="black-title" value={pgn.blackTitle} onChange={set("blackTitle")} options={TITLES} />
                         <TextField label="FIDE ID" id="black-fide-id" value={pgn.blackFideId} onChange={set("blackFideId")} />
@@ -135,8 +227,10 @@ function SaveModal({
                     <TextField label="Date Played" id="date-played" type="date" value={pgn.date} onChange={set("date")} />
                     <SelectField label="Result" id="result" value={pgn.result} onChange={set("result")} options={["1-0", "0-1", "½-½"]} />
                     <SelectField label="Termination" id="termination" value={pgn.termination} onChange={set("termination")} options={terminationOptions} />
-                    <TextField label="Site" id="site" value={pgn.site} onChange={set("site")} />
-                    <TextField label="Event" id="event" value={pgn.event} onChange={set("event")} />
+                    <SuggestionField label="Site" id="site" value={pgn.site} onChange={set("site")} workbench={workbench} field="site" />
+                    <SuggestionField label="Event" id="event" value={pgn.event} onChange={set("event")} workbench={workbench} field="event" />
+                    <SuggestionField label="ECO" id="eco" value={pgn.eco} onChange={set("eco")} workbench={workbench} field="eco" />
+                    <SuggestionField label="Opening" id="opening" value={pgn.opening} onChange={set("opening")} workbench={workbench} field="opening" />
                     <TextField label="Round" id="round" type="number" value={pgn.round} onChange={set("round")} />
                     <TextField label="Board #" id="board" type="number" value={pgn.board} onChange={set("board")} />
                     <TextField label="Annotator" id="annotator" value={pgn.annotator} onChange={set("annotator")} />
@@ -213,6 +307,7 @@ export function SaveButton({ view, workbench, mode = "save" }) {
                     TERMINATIONS_BY_RESULT[pgn.result] || TERMINATIONS_BY_RESULT[""]
                 }
                 hasReviewAnalysis={(view?.review?.moves?.length ?? 0) > 0}
+                workbench={workbench}
             />
         </>
     );

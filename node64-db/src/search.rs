@@ -155,6 +155,72 @@ fn build_where(
     Ok((where_clause, args))
 }
 
+/// Return distinct value suggestions for a PGN header field from the
+/// currently open database, ranked by frequency.
+pub fn field_suggestions(
+    conn: &Connection,
+    field: &str,
+    query: &str,
+    limit: Option<i64>,
+) -> Result<Vec<String>, String> {
+    let limit = limit.unwrap_or(20).clamp(1, 100);
+    let pattern = format!("%{}%", query.trim());
+    let column = match field {
+        "white" => "white",
+        "black" => "black",
+        "event" => "event",
+        "site" => "site",
+        "eco" => "eco",
+        "opening" => "opening_name",
+        "player" => {
+            let mut stmt = conn
+                .prepare(
+                    "SELECT name, COUNT(*) AS c FROM (
+                        SELECT white AS name FROM games
+                        UNION ALL
+                        SELECT black AS name FROM games
+                     )
+                     WHERE name IS NOT NULL
+                       AND TRIM(name) <> ''
+                       AND TRIM(name) NOT IN ('?', '-')
+                       AND name LIKE ?1 COLLATE NOCASE
+                     GROUP BY name
+                     ORDER BY c DESC, name COLLATE NOCASE ASC
+                     LIMIT ?2",
+                )
+                .map_err(|e| e.to_string())?;
+            let rows = stmt
+                .query_map(rusqlite::params![pattern, limit], |row| {
+                    row.get::<_, String>(0)
+                })
+                .map_err(|e| e.to_string())?;
+            return rows
+                .collect::<Result<Vec<_>, _>>()
+                .map_err(|e| e.to_string());
+        }
+        _ => return Err(format!("Unknown suggestion field: {field}")),
+    };
+
+    let sql = format!(
+        "SELECT {column}, COUNT(*) AS c FROM games
+         WHERE {column} IS NOT NULL
+           AND TRIM({column}) <> ''
+           AND TRIM({column}) NOT IN ('?', '-')
+           AND {column} LIKE ?1 COLLATE NOCASE
+         GROUP BY {column}
+         ORDER BY c DESC, {column} COLLATE NOCASE ASC
+         LIMIT ?2"
+    );
+    let mut stmt = conn.prepare(&sql).map_err(|e| e.to_string())?;
+    let rows = stmt
+        .query_map(rusqlite::params![pattern, limit], |row| {
+            row.get::<_, String>(0)
+        })
+        .map_err(|e| e.to_string())?;
+    rows.collect::<Result<Vec<_>, _>>()
+        .map_err(|e| e.to_string())
+}
+
 /// Parse "1.e4 c6 2.d4 d5" / "e4 c6 d4 d5" into a flat SAN token list.
 fn extract_sans_from_sequence(seq: &str) -> Vec<String> {
     seq.split_whitespace()

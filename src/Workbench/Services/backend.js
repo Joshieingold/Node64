@@ -54,6 +54,8 @@ export const backend = {
         invoke("n64_import_pgn_text", { pgnText, source }),
     n64SearchGames: (filters) => invoke("n64_search_games", { filters }),
     n64SearchStats: (filters) => invoke("n64_search_stats", { filters }),
+    n64FieldSuggestions: (field, query = "", limit = 20) =>
+        invoke("n64_field_suggestions", { field, query, limit }),
     n64GetGame: (gameId) => invoke("n64_get_game", { gameId }),
     n64DeleteGame: (gameId) => invoke("n64_delete_game", { gameId }),
     n64ExplorerByFen: (fen) => invoke("n64_explorer_by_fen", { fen }),

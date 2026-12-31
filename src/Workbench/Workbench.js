@@ -372,6 +372,15 @@ export class Workbench {
         }
     }
 
+    async fieldSuggestions(field, query = "", limit = 20) {
+        if (!this.selectedDatabase) return [];
+        try {
+            return (await backend.n64FieldSuggestions(field, query, limit)) ?? [];
+        } catch {
+            return [];
+        }
+    }
+
     async openDatabaseGame(gameId) {
         try {
             const game = await backend.n64GetGame(gameId);
