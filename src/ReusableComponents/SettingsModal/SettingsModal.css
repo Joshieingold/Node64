@@ -173,6 +173,57 @@
     cursor: pointer;
 }
 
+.settings-svg-squares {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.settings-svg-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 8px;
+    background: var(--editor-bg);
+    border: 1px solid var(--border);
+    font-size: 12px;
+}
+
+.settings-svg-preview {
+    width: 26px;
+    height: 26px;
+    flex-shrink: 0;
+    border: 1px solid var(--border);
+    background-repeat: no-repeat;
+    background-position: center;
+}
+
+.settings-svg-label {
+    flex: 1;
+    color: var(--fg-muted);
+}
+
+.settings-svg-upload,
+.settings-svg-clear {
+    padding: 3px 8px;
+    background: var(--badge-bg);
+    color: var(--fg);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    font-size: 11px;
+    cursor: pointer;
+}
+
+.settings-svg-upload:hover,
+.settings-svg-clear:hover {
+    background: var(--hover);
+    color: var(--fg-bright);
+}
+
+.settings-svg-upload input {
+    display: none;
+}
+
 .settings-actions {
     display: flex;
     justify-content: space-between;

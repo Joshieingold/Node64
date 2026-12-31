@@ -27,6 +27,8 @@ export const DEFAULT_BOARD_PREFERENCES = {
     pieceSet: "classic",
     lightSquare: "#dee3e9",
     darkSquare: "#8ca2b3",
+    lightSquareSvg: "",
+    darkSquareSvg: "",
 };
 
 function clampSize(value) {
@@ -48,6 +50,14 @@ function normalizeColor(value, fallback) {
     return fallback;
 }
 
+function normalizeSvgDataUrl(value) {
+    if (typeof value !== "string") return "";
+    const trimmed = value.trim();
+    if (!trimmed.startsWith("data:image/svg+xml")) return "";
+    if (trimmed.length > 2_500_000) return "";
+    return trimmed;
+}
+
 function normalizePreferences(raw) {
     const input = raw && typeof raw === "object" ? raw : {};
     const validPieceSet = PIECE_THEMES.some(
@@ -66,6 +76,8 @@ function normalizePreferences(raw) {
             input.darkSquare,
             DEFAULT_BOARD_PREFERENCES.darkSquare,
         ),
+        lightSquareSvg: normalizeSvgDataUrl(input.lightSquareSvg),
+        darkSquareSvg: normalizeSvgDataUrl(input.darkSquareSvg),
     };
 }
 

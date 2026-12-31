@@ -35,6 +35,31 @@ export default function SettingsModal({
         preferences.darkSquare,
     );
 
+    const handleSquareSvgUpload = (field) => async (event) => {
+        const input = event.currentTarget;
+        const file = input.files?.[0];
+        input.value = "";
+        if (!file) return;
+        if (file.size > 2 * 1024 * 1024) {
+            workbench?.setStatus("SVG is too large (max 2 MB)", true);
+            return;
+        }
+        try {
+            const text = await file.text();
+            if (!/<svg[\s>]/i.test(text)) {
+                workbench?.setStatus("File is not a valid SVG", true);
+                return;
+            }
+            const dataUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(text)}`;
+            updatePreferences({ [field]: dataUrl });
+        } catch (err) {
+            workbench?.setStatus(
+                `Cannot read SVG: ${err?.message ?? err}`,
+                true,
+            );
+        }
+    };
+
     return (
         <Modal open={open} onClose={onClose} title="Settings">
             <div className="settings-panel">
@@ -190,6 +215,68 @@ export default function SettingsModal({
                                 }
                             />
                         </label>
+                    </div>
+                    <div className="settings-svg-squares">
+                        <p className="settings-hint">
+                            Optionally use custom SVG images for light and dark
+                            squares.
+                        </p>
+                        {[
+                            {
+                                field: "lightSquareSvg",
+                                label: "Light square SVG",
+                                fallback: preferences.lightSquare,
+                            },
+                            {
+                                field: "darkSquareSvg",
+                                label: "Dark square SVG",
+                                fallback: preferences.darkSquare,
+                            },
+                        ].map(({ field, label, fallback }) => {
+                            const svg = preferences[field];
+                            return (
+                                <div className="settings-svg-row" key={field}>
+                                    <span
+                                        className="settings-svg-preview"
+                                        style={
+                                            svg
+                                                ? {
+                                                      backgroundImage: `url("${svg}")`,
+                                                      backgroundSize:
+                                                          "100% 100%",
+                                                  }
+                                                : { background: fallback }
+                                        }
+                                    />
+                                    <span className="settings-svg-label">
+                                        {label}
+                                    </span>
+                                    <label className="settings-svg-upload">
+                                        Choose SVG…
+                                        <input
+                                            type="file"
+                                            accept=".svg,image/svg+xml"
+                                            onChange={handleSquareSvgUpload(
+                                                field,
+                                            )}
+                                        />
+                                    </label>
+                                    {svg && (
+                                        <button
+                                            type="button"
+                                            className="settings-svg-clear"
+                                            onClick={() =>
+                                                updatePreferences({
+                                                    [field]: "",
+                                                })
+                                            }
+                                        >
+                                            Clear
+                                        </button>
+                                    )}
+                                </div>
+                            );
+                        })}
                     </div>
                 </section>
 

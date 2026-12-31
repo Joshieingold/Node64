@@ -212,7 +212,11 @@ export default function ChessBoardView({
                 darkSquare={activeDarkSquare}
                 onResizeStart={handleResizeStart}
             >
-                <SquareLayer flipped={flipped} />
+                <SquareLayer
+                    flipped={flipped}
+                    lightSquareSvg={preferences.lightSquareSvg}
+                    darkSquareSvg={preferences.darkSquareSvg}
+                />
                 <LastMoveLayer
                     lastMove={board.lastMove}
                     moveAnnotation={board.moveAnnotation}
