@@ -299,6 +299,31 @@ export default class AnalysisDocument extends StandardDocument {
         this.goToGame(this.activeGameIndex + 1);
     }
 
+    /** Add a new blank chapter (game record) to this PGN and select it. */
+    addChapter() {
+        const currentHeaders = this.pgnData.toHeaders();
+        if (!this.pgnGames?.length) {
+            this.pgnGames = [
+                {
+                    headers: currentHeaders,
+                    movetext: this.createPgnString().trim() || "*",
+                },
+            ];
+            this.activeGameIndex = 0;
+        } else {
+            this.syncActiveGame();
+        }
+        const headers = new PgnDocument().toHeaders();
+        headers.event = currentHeaders.event ?? "";
+        headers.site = currentHeaders.site ?? "";
+        headers.date = currentHeaders.date ?? "";
+        const record = { headers, movetext: "" };
+        this.pgnGames = [...this.pgnGames, record];
+        this.activeGameIndex = this.pgnGames.length - 1;
+        this._applyGame(record);
+        return this.activeGameIndex;
+    }
+
     getGameRecordsForStats() {
         if (this.pgnGames?.length) {
             const activeHeaders = this.pgnData.toHeaders();

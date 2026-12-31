@@ -181,6 +181,13 @@ export class DocumentController {
                 }
                 break;
             }
+            case Commands.GAME_ADD_CHAPTER: {
+                if (typeof doc.addChapter !== "function") break;
+                doc.addChapter();
+                this.dirty = true;
+                this.emit();
+                break;
+            }
             case Commands.NOTATION_DELETE_VARIATION: {
                 const node = findNode(doc.root, payload.nodeId);
                 if (node) doc.deleteVariation(node);

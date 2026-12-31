@@ -19,6 +19,7 @@ export const Commands = {
     GAME_PREVIOUS: "game/previous",
     GAME_NEXT: "game/next",
     GAME_SELECT: "game/select",
+    GAME_ADD_CHAPTER: "game/addChapter",
     ENGINE_TOGGLE: "engine/toggle",
     ENGINE_RESTART: "engine/restart",
     ENGINE_REVIEW_START: "engine/reviewStart",
