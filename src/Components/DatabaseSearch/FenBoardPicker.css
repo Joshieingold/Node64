@@ -2,34 +2,40 @@
     display: flex;
     flex-direction: column;
     gap: 6px;
+    min-width: 0;
 }
 
 .fen-picker-board {
     display: grid;
     grid-template-columns: repeat(8, 1fr);
+    grid-template-rows: repeat(8, 1fr);
     width: 100%;
-    aspect-ratio: 1;
+    max-width: 360px;
+    aspect-ratio: 1 / 1;
+    flex: 0 0 auto;
+    align-self: center;
     border: 1px solid var(--border);
+    box-sizing: border-box;
+    overflow: hidden;
 }
 
 .fen-picker-square {
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: center;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+    aspect-ratio: 1 / 1;
     padding: 0;
     border: none;
     border-radius: 0;
     cursor: pointer;
     line-height: 1;
-    min-width: 0;
-}
-
-.fen-picker-square.light {
-    background: #dee3e9;
-}
-
-.fen-picker-square.dark {
-    background: #8ca2b3;
+    overflow: hidden;
+    box-shadow: none;
 }
 
 .fen-picker-square:hover {
@@ -37,41 +43,43 @@
 }
 
 .fen-picker-piece {
-    font-size: 20px;
-    line-height: 1;
+    display: block;
+    width: 88%;
+    height: 88%;
+    object-fit: contain;
     pointer-events: none;
-}
-
-.fen-picker-piece.white {
-    color: #ffffff;
-    text-shadow:
-        0 0 1px #000,
-        1px 0 1px #000,
-        -1px 0 1px #000,
-        0 1px 1px #000,
-        0 -1px 1px #000;
-}
-
-.fen-picker-piece.black {
-    color: #111111;
-    text-shadow: 0 0 1px rgba(255, 255, 255, 0.4);
+    user-select: none;
 }
 
 .fen-picker-palette {
     display: grid;
     grid-template-columns: repeat(7, 1fr);
     gap: 3px;
+    flex: 0 0 auto;
 }
 
 .fen-picker-tool {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 28px;
     padding: 2px 0;
     background: var(--editor-bg);
     border: 1px solid var(--border);
     border-radius: 2px;
     color: var(--fg);
     font-size: 16px;
-    line-height: 1.2;
+    line-height: 1;
     cursor: pointer;
+}
+
+.fen-picker-tool img {
+    display: block;
+    width: 20px;
+    height: 20px;
+    object-fit: contain;
+    pointer-events: none;
+    user-select: none;
 }
 
 .fen-picker-tool.white {

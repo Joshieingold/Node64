@@ -1,20 +1,24 @@
 import { useEffect, useMemo, useState } from "react";
+import {
+    getPieceSrc,
+    useBoardPreferences,
+} from "../ChessBoard/boardPreferences";
 import "./FenBoardPicker.css";
 
 const FILES = "abcdefgh";
 const PIECES = [
-    { fen: "P", glyph: "♙", label: "White pawn" },
-    { fen: "N", glyph: "♘", label: "White knight" },
-    { fen: "B", glyph: "♗", label: "White bishop" },
-    { fen: "R", glyph: "♖", label: "White rook" },
-    { fen: "Q", glyph: "♕", label: "White queen" },
-    { fen: "K", glyph: "♔", label: "White king" },
-    { fen: "p", glyph: "♟", label: "Black pawn" },
-    { fen: "n", glyph: "♞", label: "Black knight" },
-    { fen: "b", glyph: "♝", label: "Black bishop" },
-    { fen: "r", glyph: "♜", label: "Black rook" },
-    { fen: "q", glyph: "♛", label: "Black queen" },
-    { fen: "k", glyph: "♚", label: "Black king" },
+    { fen: "P", label: "White pawn" },
+    { fen: "N", label: "White knight" },
+    { fen: "B", label: "White bishop" },
+    { fen: "R", label: "White rook" },
+    { fen: "Q", label: "White queen" },
+    { fen: "K", label: "White king" },
+    { fen: "p", label: "Black pawn" },
+    { fen: "n", label: "Black knight" },
+    { fen: "b", label: "Black bishop" },
+    { fen: "r", label: "Black rook" },
+    { fen: "q", label: "Black queen" },
+    { fen: "k", label: "Black king" },
 ];
 
 const START_PLACEMENT =
@@ -70,11 +74,15 @@ function placementFromBoard(board) {
     return ranks.join("/");
 }
 
-function glyphFor(piece) {
-    return PIECES.find((entry) => entry.fen === piece)?.glyph ?? "";
+function pieceDescriptor(piece) {
+    return {
+        color: piece === piece.toUpperCase() ? "w" : "b",
+        type: piece.toLowerCase(),
+    };
 }
 
 export default function FenBoardPicker({ value, onChange }) {
+    const { preferences } = useBoardPreferences();
     const [board, setBoard] = useState(
         () => parsePlacement(value) ?? parsePlacement(START_PLACEMENT),
     );
@@ -129,6 +137,12 @@ export default function FenBoardPicker({ value, onChange }) {
                     key={squareName}
                     className={`fen-picker-square ${isLight ? "light" : "dark"}`}
                     title={squareName}
+                    aria-label={squareName}
+                    style={{
+                        background: isLight
+                            ? preferences.lightSquare
+                            : preferences.darkSquare,
+                    }}
                     onClick={() => placeAt(index, tool)}
                     onContextMenu={(event) => {
                         event.preventDefault();
@@ -136,15 +150,15 @@ export default function FenBoardPicker({ value, onChange }) {
                     }}
                 >
                     {piece && (
-                        <span
-                            className={`fen-picker-piece ${
-                                piece === piece.toUpperCase()
-                                    ? "white"
-                                    : "black"
-                            }`}
-                        >
-                            {glyphFor(piece)}
-                        </span>
+                        <img
+                            className="fen-picker-piece"
+                            src={getPieceSrc(
+                                pieceDescriptor(piece),
+                                preferences.pieceSet,
+                            )}
+                            alt=""
+                            draggable={false}
+                        />
                     )}
                 </button>,
             );
@@ -153,7 +167,14 @@ export default function FenBoardPicker({ value, onChange }) {
 
     return (
         <div className="fen-picker">
-            <div className="fen-picker-board" role="grid" aria-label="Position editor">
+            <div
+                className="fen-picker-board"
+                role="grid"
+                aria-label="Position editor"
+                style={{
+                    borderColor: preferences.darkSquare,
+                }}
+            >
                 {squares}
             </div>
 
@@ -164,9 +185,10 @@ export default function FenBoardPicker({ value, onChange }) {
                         tool === "" ? "active" : ""
                     }`}
                     title="Erase square"
+                    aria-label="Erase square"
                     onClick={() => setTool("")}
                 >
-                    ⌫
+                    ×
                 </button>
                 {PIECES.map((piece) => (
                     <button
@@ -178,9 +200,17 @@ export default function FenBoardPicker({ value, onChange }) {
                                 : "black"
                         } ${tool === piece.fen ? "active" : ""}`}
                         title={piece.label}
+                        aria-label={piece.label}
                         onClick={() => setTool(piece.fen)}
                     >
-                        {piece.glyph}
+                        <img
+                            src={getPieceSrc(
+                                pieceDescriptor(piece.fen),
+                                preferences.pieceSet,
+                            )}
+                            alt=""
+                            draggable={false}
+                        />
                     </button>
                 ))}
             </div>
