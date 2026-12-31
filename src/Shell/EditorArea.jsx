@@ -183,6 +183,9 @@ function EmptyEditor({ workbench }) {
                 <button onClick={() => workbench.startTrainingFromDialog()}>
                     Train from File...
                 </button>
+                <button onClick={() => workbench.startSquareDrill()}>
+                    Square Click Drill
+                </button>
                 <button onClick={() => workbench.setQuickOpen(true)}>
                     Quick Open (Ctrl+P)
                 </button>

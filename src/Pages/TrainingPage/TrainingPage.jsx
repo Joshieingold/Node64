@@ -30,6 +30,197 @@ const COLOR_LABELS = {
     both: "Both sides",
 };
 
+function SquareDrillPage({ view, workbench, dispatch, boardActions }) {
+    const drill = view.training.drill;
+    const running = drill.status === "drill-running";
+    const complete = drill.status === "drill-complete";
+    const ready = drill.status === "drill-ready";
+    const board = useMemo(
+        () => ({ ...view.board, turn: null }),
+        [view.board],
+    );
+    const timePct =
+        drill.duration > 0
+            ? Math.max(0, Math.min(1, drill.timeLeft / drill.duration))
+            : 0;
+    const bannerText = ready
+        ? "Ready — choose a duration and press Start"
+        : running
+          ? `Find and click ${drill.target}`
+          : `Time's up! You scored ${drill.score}`;
+    const bannerClass = complete ? "correct" : "";
+
+    return (
+        <div className="training-page square-drill-page">
+            <div className="training-main">
+                <div className="training-header">
+                    <div className="training-source">
+                        <span className="training-title">
+                            {view.training.sourceTitle || view.title}
+                        </span>
+                        <span className="training-subtitle">{view.title}</span>
+                    </div>
+                    <div className="training-line-info">
+                        Best ({drill.duration}s): {drill.best}
+                    </div>
+                </div>
+
+                <div className={`training-banner ${bannerClass}`} aria-live="polite">
+                    {bannerText}
+                </div>
+
+                <div
+                    className={`square-drill-prompt ${
+                        running ? "running" : ""
+                    } ${
+                        drill.feedback?.result === "wrong" && running
+                            ? "wrong"
+                            : ""
+                    }`}
+                >
+                    {running ? (
+                        <>
+                            <span className="square-drill-prompt-label">
+                                Click
+                            </span>
+                            <span className="square-drill-target">
+                                {drill.target}
+                            </span>
+                            <span className="square-drill-timer">
+                                {drill.timeLeft.toFixed(1)}s
+                            </span>
+                        </>
+                    ) : complete ? (
+                        <span className="square-drill-complete-score">
+                            {drill.score} squares
+                            {drill.newBest ? " · New high score!" : ""}
+                        </span>
+                    ) : (
+                        <span className="square-drill-prompt-label">
+                            {drill.duration} second drill — start when ready
+                        </span>
+                    )}
+                </div>
+
+                <div className="square-drill-timer-bar">
+                    <div
+                        className="square-drill-timer-fill"
+                        style={{ width: `${timePct * 100}%` }}
+                    />
+                </div>
+
+                <div className="training-board-container">
+                    <div className="training-board-row">
+                        <div className="training-board-stage">
+                            <ChessBoardView board={board} {...boardActions} />
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <aside className="training-side-panel">
+                <section className="training-panel-section">
+                    <h3>Square Drill</h3>
+                    <div className="training-stats-grid">
+                        <div className="training-stat">
+                            <span className="training-stat-value correct">
+                                {drill.score}
+                            </span>
+                            <span className="training-stat-label">Score</span>
+                        </div>
+                        <div className="training-stat">
+                            <span className="training-stat-value wrong">
+                                {drill.misses}
+                            </span>
+                            <span className="training-stat-label">Misses</span>
+                        </div>
+                        <div className="training-stat wide">
+                            <span className="training-stat-value">
+                                {running
+                                    ? `${drill.timeLeft.toFixed(1)}s`
+                                    : `${drill.duration}s`}
+                            </span>
+                            <span className="training-stat-label">
+                                Time remaining
+                            </span>
+                        </div>
+                    </div>
+                </section>
+
+                <section className="training-panel-section">
+                    <h3>Duration</h3>
+                    <div className="square-drill-durations">
+                        {drill.durations.map((duration) => (
+                            <button
+                                type="button"
+                                key={duration}
+                                className={
+                                    duration === drill.duration ? "active" : ""
+                                }
+                                disabled={running}
+                                onClick={() =>
+                                    dispatch(Commands.TRAIN_DRILL_SET_DURATION, {
+                                        duration,
+                                    })
+                                }
+                            >
+                                {duration}s
+                                <span>{drill.highScores?.[duration] ?? 0}</span>
+                            </button>
+                        ))}
+                    </div>
+                    <div className="training-button-row">
+                        <button
+                            type="button"
+                            onClick={() =>
+                                dispatch(Commands.TRAIN_DRILL_START)
+                            }
+                        >
+                            {running ? "Restart drill" : "Start drill"}
+                        </button>
+                        <button
+                            type="button"
+                            disabled={ready}
+                            onClick={() =>
+                                dispatch(Commands.TRAIN_DRILL_RESET)
+                            }
+                        >
+                            Reset
+                        </button>
+                    </div>
+                </section>
+
+                <section className="training-panel-section">
+                    <h3>High Scores</h3>
+                    <div className="square-drill-highscores">
+                        {drill.durations.map((duration) => (
+                            <div key={duration}>
+                                <span>{duration}s</span>
+                                <strong>
+                                    {drill.highScores?.[duration] ?? 0}
+                                </strong>
+                            </div>
+                        ))}
+                    </div>
+                    <button
+                        type="button"
+                        className="training-open-settings"
+                        onClick={() => workbench?.setSettingsOpen(true)}
+                    >
+                        Board appearance & size…
+                    </button>
+                </section>
+
+                <div className="training-help">
+                    Click the named square as quickly as possible. Each correct
+                    square moves you to a new target; mistakes count but do not
+                    cost time. High scores are saved per duration.
+                </div>
+            </aside>
+        </div>
+    );
+}
+
 export default function TrainingPage({ view, workbench, dispatch }) {
     const boardActions = useBoardActions(dispatch);
     const {
@@ -142,6 +333,17 @@ export default function TrainingPage({ view, workbench, dispatch }) {
         dispatch(Commands.TRAIN_TYPED_MOVE, { move });
         setTypedMove("");
     };
+
+    if (view.training.mode === "square-drill") {
+        return (
+            <SquareDrillPage
+                view={view}
+                workbench={workbench}
+                dispatch={dispatch}
+                boardActions={boardActions}
+            />
+        );
+    }
 
     return (
         <div className="training-page">

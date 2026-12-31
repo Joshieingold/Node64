@@ -52,6 +52,26 @@ export class TrainingController extends DocumentController {
                 moveAnnouncement: trainer.moveAnnouncement
                     ? { ...trainer.moveAnnouncement }
                     : null,
+                mode: trainer.mode ?? "repertoire",
+                drill:
+                    trainer.mode === "square-drill"
+                        ? {
+                              status: trainer.status,
+                              score: trainer.score,
+                              hits: trainer.hits,
+                              misses: trainer.misses,
+                              target: trainer.target,
+                              timeLeft: trainer.timeLeft,
+                              duration: trainer.duration,
+                              durations: [...trainer.durations],
+                              best: trainer.bestScore,
+                              highScores: { ...trainer.highScores },
+                              feedback: trainer.feedback
+                                  ? { ...trainer.feedback }
+                                  : null,
+                              newBest: trainer.newBest,
+                          }
+                        : null,
             },
         };
     }
@@ -69,8 +89,21 @@ export class TrainingController extends DocumentController {
                 break;
             }
             case Commands.TRAIN_RESTART:
+                if (this.document.mode === "square-drill") {
+                    this.document.startDrill?.();
+                    break;
+                }
                 this.document.userColor = this.colorChoice;
                 this.document.startSession();
+                break;
+            case Commands.TRAIN_DRILL_START:
+                this.document.startDrill?.();
+                break;
+            case Commands.TRAIN_DRILL_RESET:
+                this.document.resetDrill?.();
+                break;
+            case Commands.TRAIN_DRILL_SET_DURATION:
+                this.document.setDuration?.(payload.duration);
                 break;
             case Commands.TRAIN_RESTART_LINE:
                 this.document.restartLine();

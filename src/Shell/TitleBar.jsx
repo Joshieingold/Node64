@@ -28,6 +28,7 @@ export default function TitleBar({ state, workbench, dispatch }) {
             items: [
                 { label: "New Analysis Tab", shortcut: "", action: () => workbench.newAnalysisTab() },
                 { label: "New Repertoire Tab", shortcut: "", action: () => workbench.newRepertoireTab() },
+                { label: "New Square Click Drill", shortcut: "", action: () => workbench.startSquareDrill() },
                 { divider: true },
                 { label: "Open File...", shortcut: "Ctrl+O", action: () => workbench.openWithDialog() },
                 { label: "Save", shortcut: "Ctrl+S", action: () => workbench.saveActive(), disabled: !state.view?.board },

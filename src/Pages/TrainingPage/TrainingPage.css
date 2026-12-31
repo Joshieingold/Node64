@@ -446,3 +446,120 @@
         flex-shrink: 0;
     }
 }
+
+/* ---- Timed square drill ---- */
+.square-drill-prompt {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    min-height: 54px;
+    width: 100%;
+    padding: 8px 14px;
+    background: var(--sidebar-bg);
+    border: 1px solid var(--border);
+    color: var(--fg);
+    font-size: 14px;
+}
+
+.square-drill-prompt.running {
+    border-color: var(--accent);
+}
+
+.square-drill-prompt.wrong {
+    border-color: var(--error);
+}
+
+.square-drill-prompt-label {
+    color: var(--fg-muted);
+}
+
+.square-drill-target {
+    color: var(--fg-bright);
+    font-size: 30px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    line-height: 1;
+}
+
+.square-drill-timer {
+    margin-left: auto;
+    color: var(--fg-bright);
+    font-variant-numeric: tabular-nums;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.square-drill-complete-score {
+    color: var(--success);
+    font-size: 18px;
+    font-weight: 600;
+}
+
+.square-drill-timer-bar {
+    width: 100%;
+    height: 4px;
+    background: var(--border-subtle);
+    overflow: hidden;
+    flex-shrink: 0;
+}
+
+.square-drill-timer-fill {
+    height: 100%;
+    background: var(--accent-light);
+    transition: width 100ms linear;
+}
+
+.square-drill-durations {
+    display: flex;
+    gap: 6px;
+}
+
+.square-drill-durations button {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 5px 4px;
+    font-size: 12px;
+}
+
+.square-drill-durations button span {
+    color: var(--fg-muted);
+    font-size: 10px;
+}
+
+.square-drill-durations button.active {
+    background: var(--selection);
+    color: var(--fg-bright);
+    outline: 1px solid var(--accent-light);
+}
+
+.square-drill-durations button:disabled {
+    opacity: 0.55;
+    cursor: default;
+}
+
+.square-drill-highscores {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    font-size: 12px;
+}
+
+.square-drill-highscores > div {
+    display: flex;
+    justify-content: space-between;
+    padding: 4px 7px;
+    background: var(--editor-bg);
+    border: 1px solid var(--border-subtle);
+}
+
+.square-drill-highscores span {
+    color: var(--fg-muted);
+}
+
+.square-drill-highscores strong {
+    color: var(--fg-bright);
+}

@@ -6,6 +6,7 @@ import {
 } from "./Services/backend";
 import AnalysisDocument from "../Documents/AnalysisDocument";
 import RepertoireTrainer from "../Documents/RepertoireTrainer";
+import SquareDrillTrainer from "../Documents/SquareDrillTrainer";
 import { AnalysisController } from "./Controllers/AnalysisController";
 import { RepertoireController } from "./Controllers/RepertoireController";
 import { TrainingController } from "./Controllers/TrainingController";
@@ -718,6 +719,17 @@ export class Workbench {
         const colorLabel =
             color === "both" ? "Both sides" : color === "w" ? "White" : "Black";
         this.log(`Started training ${parent.title} (${colorLabel})`);
+        return this._addTab(controller);
+    }
+
+    startSquareDrill({ duration = 60 } = {}) {
+        const trainer = new SquareDrillTrainer({ duration });
+        const controller = new TrainingController({
+            id: crypto.randomUUID(),
+            title: "Square Drill",
+            document: trainer,
+        });
+        this.log("Started timed square-clicking drill");
         return this._addTab(controller);
     }
 
