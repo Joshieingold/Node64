@@ -112,6 +112,34 @@ export default function EditorArea({ state, workbench, dispatch }) {
                             <Icon name="files" size={15} />
                         </div>
                     )}
+                    {active?.board && active.type !== "training" && (
+                        <div
+                            className="editor-action"
+                            title="Copy PGN"
+                            onClick={() => workbench.copyActivePgn()}
+                        >
+                            <Icon name="copy" size={15} />
+                        </div>
+                    )}
+                    {active?.board && active.type !== "training" && (
+                        <div
+                            className="editor-action"
+                            title="Copy current FEN"
+                            onClick={() => workbench.copyActiveFen()}
+                        >
+                            <Icon name="fen" size={15} />
+                        </div>
+                    )}
+                    {(active?.type === "analysis" ||
+                        active?.type === "review") && (
+                        <div
+                            className="editor-action"
+                            title="Paste PGN from clipboard"
+                            onClick={() => workbench.pastePgnToActive()}
+                        >
+                            <Icon name="paste" size={15} />
+                        </div>
+                    )}
                     <div
                         className="editor-action"
                         title="Quick Open (Ctrl+P)"

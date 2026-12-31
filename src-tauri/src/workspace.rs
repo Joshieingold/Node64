@@ -289,6 +289,11 @@ pub fn load_database(path: String) -> Result<Vec<PgnGame>, String> {
     Ok(split_database(&text))
 }
 
+#[tauri::command]
+pub fn parse_pgn_text(text: String) -> Result<Vec<PgnGame>, String> {
+    Ok(split_database(&text))
+}
+
 fn sanitize_file_component(value: &str) -> Option<String> {
     let cleaned: String = value
         .trim()

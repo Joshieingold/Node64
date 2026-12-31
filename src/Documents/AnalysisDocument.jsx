@@ -191,6 +191,38 @@ export default class AnalysisDocument extends StandardDocument {
         return tokens.join(" ");
     }
 
+    /** Append parsed PGN records as additional games and select the last one. */
+    appendPgnRecords(records) {
+        const incoming = (records ?? []).filter(
+            (record) => record && typeof record === "object",
+        );
+        if (incoming.length === 0) return 0;
+
+        const existing = [];
+        if (this.pgnGames?.length) {
+            this.syncActiveGame();
+            existing.push(...this.pgnGames);
+        } else {
+            const headers = this.pgnData.toHeaders();
+            const movetext = this.createPgnString().trim();
+            const hasHeaders = Object.values(headers).some(
+                (value) => String(value ?? "").trim().length > 0,
+            );
+            const hasMoves = movetext.length > 0;
+            if (hasHeaders || hasMoves) {
+                existing.push({
+                    headers,
+                    movetext: movetext || "*",
+                });
+            }
+        }
+
+        this.pgnGames = [...existing, ...incoming];
+        this.activeGameIndex = this.pgnGames.length - 1;
+        this._applyGame(this.pgnGames[this.activeGameIndex]);
+        return incoming.length;
+    }
+
     async loadPgn(path) {
         const games = await backend.loadDatabase(path);
         this.fileData.setPath(path);

@@ -12,7 +12,7 @@ use database::{
 use workspace::{
     combine_pgn_files, create_directory, create_file, decouple_pgn_file, delete_path,
     get_databases_dir, get_workspace_root, list_directory, load_database, load_document,
-    read_text_file, rename_path, save_document, write_text_file,
+    parse_pgn_text, read_text_file, rename_path, save_document, write_text_file,
 };
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -33,6 +33,7 @@ pub fn run() {
             rename_path,
             load_document,
             load_database,
+            parse_pgn_text,
             save_document,
             combine_pgn_files,
             decouple_pgn_file,

@@ -12,6 +12,8 @@ import { TrainingController } from "./Controllers/TrainingController";
 import { ReviewController } from "./Controllers/ReviewController";
 import { findNode } from "./Controllers/DocumentController";
 import { Commands } from "./Commands";
+import { copyText, readText } from "./clipboard";
+import { formatPgnText } from "../Documents/Utils/PgnFormat";
 import { getTrainingPreferences } from "./trainingPreferences";
 import {
     getDatabasePreferences,
@@ -546,6 +548,114 @@ export class Workbench {
 
     saveActive(options = {}) {
         return this.saveTab(this.activeTabId, options);
+    }
+
+    // -- Clipboard / PGN context -----------------------------------------
+
+    activePgnText() {
+        const controller = this._activeController();
+        const doc = controller?.document;
+        if (!doc || typeof doc.createPgnString !== "function") return "";
+        if (doc.pgnGames?.length) {
+            doc.syncActiveGame?.();
+            const active = doc.pgnGames[doc.activeGameIndex];
+            if (active) {
+                return formatPgnText(active.headers, active.movetext);
+            }
+        }
+        const headers = doc.pgnData?.toHeaders?.() ?? {};
+        const movetext = doc.createPgnString() || "*";
+        return formatPgnText(headers, movetext);
+    }
+
+    async copyActivePgn() {
+        const controller = this._activeController();
+        if (!controller?.document?.createPgnString) {
+            this.setStatus("No PGN is available in this tab", true);
+            return false;
+        }
+        try {
+            const text = this.activePgnText();
+            await copyText(text);
+            this.setStatus("Copied PGN to clipboard");
+            this.log(`Copied PGN from ${controller.title}`);
+            return true;
+        } catch (err) {
+            await this._handleError("Cannot copy PGN", err);
+            return false;
+        }
+    }
+
+    async copyActiveFen() {
+        const controller = this._activeController();
+        const fen = controller?.getView?.().fen;
+        if (!fen) {
+            this.setStatus("No position is available in this tab", true);
+            return false;
+        }
+        try {
+            await copyText(fen);
+            this.setStatus("Copied FEN to clipboard");
+            this.log(`Copied FEN from ${controller.title}`);
+            return true;
+        } catch (err) {
+            await this._handleError("Cannot copy FEN", err);
+            return false;
+        }
+    }
+
+    async pastePgnToActive() {
+        const controller = this._activeController();
+        const doc = controller?.document;
+        if (
+            !controller ||
+            controller.type === "training" ||
+            typeof doc?.appendPgnRecords !== "function"
+        ) {
+            this.setStatus("Open an analysis tab to paste a PGN", true);
+            return false;
+        }
+        try {
+            const text = await readText();
+            if (!text || !text.trim()) {
+                this.setStatus("Clipboard is empty", true);
+                return false;
+            }
+            const records = await backend.parsePgnText(text);
+            const valid = (records ?? []).filter((record) => {
+                const hasMoves =
+                    String(record?.movetext ?? "").trim().length > 0 &&
+                    String(record.movetext).trim() !== "*";
+                const headers = record?.headers ?? {};
+                const hasHeaders = [
+                    "whiteName",
+                    "blackName",
+                    "event",
+                    "date",
+                ].some(
+                    (field) =>
+                        String(headers[field] ?? "").trim().length > 0 &&
+                        String(headers[field]).trim() !== "?",
+                );
+                return hasMoves || hasHeaders;
+            });
+            if (valid.length === 0) {
+                this.setStatus(
+                    "Clipboard does not contain valid PGN data",
+                    true,
+                );
+                return false;
+            }
+            const added = doc.appendPgnRecords(valid);
+            controller.emit();
+            const message = `Added ${added} pasted game${added === 1 ? "" : "s"} to ${controller.title}`;
+            this.setStatus(message);
+            this.log(message);
+            return true;
+        } catch (err) {
+            await this._handleError("Cannot paste PGN", err);
+            return false;
+        }
     }
 
     dispatch = (type, payload = {}) => {

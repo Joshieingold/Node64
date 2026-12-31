@@ -20,6 +20,7 @@ export const backend = {
         invoke("rename_path", { oldPath, newPath }),
     loadDocument: (path) => invoke("load_document", { path }),
     loadDatabase: (path) => invoke("load_database", { path }),
+    parsePgnText: (text) => invoke("parse_pgn_text", { text }),
     saveDocument: (payload) => invoke("save_document", { payload }),
     combinePgnFiles: (paths, destination, name, deleteSources = false) =>
         invoke("combine_pgn_files", {

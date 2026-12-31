@@ -45,6 +45,33 @@ export default function TitleBar({ state, workbench, dispatch }) {
             ],
         },
         {
+            key: "edit",
+            label: "Edit",
+            items: [
+                {
+                    label: "Copy PGN",
+                    shortcut: "",
+                    action: () => workbench.copyActivePgn(),
+                    disabled: !state.view?.board,
+                },
+                {
+                    label: "Copy FEN",
+                    shortcut: "",
+                    action: () => workbench.copyActiveFen(),
+                    disabled: !state.view?.board,
+                },
+                { divider: true },
+                {
+                    label: "Paste PGN into Current Analysis",
+                    shortcut: "",
+                    action: () => workbench.pastePgnToActive(),
+                    disabled:
+                        state.view?.type !== "analysis" &&
+                        state.view?.type !== "review",
+                },
+            ],
+        },
+        {
             key: "view",
             label: "View",
             items: [
