@@ -33,7 +33,7 @@ export default class PgnDocument {
     }
 
     setHeaders(fields = {}) {
-        Object.assign(this, fields);
+        Object.assign(this, new PgnDocument(), fields ?? {});
     }
 
     toHeaders() {

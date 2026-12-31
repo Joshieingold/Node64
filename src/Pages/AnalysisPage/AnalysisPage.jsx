@@ -1,9 +1,10 @@
 import "./AnalysisPage.css";
-import { useCallback, useMemo } from "react";
+import { useCallback, useMemo, useState } from "react";
 import Notation from "../../Components/Notation/Notation";
 import EvalBar from "../../Components/StockFish/EvalBar";
 import EnginePanel from "../../Components/StockFish/EnginePanel";
 import { SaveButton } from "../../ReusableComponents/SaveButton";
+import GameInfoModal from "../../ReusableComponents/GameInfoModal";
 import ChessBoardView from "../../Components/ChessBoard/ChessBoard";
 import TabPanel from "../../ReusableComponents/TabPanel/TabPanel";
 import PlayerShowcase from "../../Components/PlayerShowcase/PlayerShowcase.jsx";
@@ -27,8 +28,99 @@ function gameLabel(game) {
     return `${game.index + 1}. ${white || "?"} vs ${black || "?"}${result}${event}`;
 }
 
+
+function cleanHeader(value) {
+    const text = String(value ?? "").trim();
+    if (
+        !text ||
+        text === "?" ||
+        text === "??" ||
+        /^\?+(\.\?+)*$/.test(text)
+    ) {
+        return "";
+    }
+    return text;
+}
+
+function resultTone(result) {
+    if (result === "1-0") return "white";
+    if (result === "0-1") return "black";
+    if (result === "½-½" || result === "1/2-1/2") return "draw";
+    return "unknown";
+}
+
+function AnalysisGameHeader({ headers = {}, onEdit }) {
+    const event = cleanHeader(headers.event) || "Untitled event";
+    const date = cleanHeader(headers.date);
+    const site = cleanHeader(headers.site);
+    const round = cleanHeader(headers.round);
+    const timeControl = cleanHeader(headers.timeControl);
+    const opening = cleanHeader(headers.opening);
+    const eco = cleanHeader(headers.eco);
+    const openingLabel = [eco, opening].filter(Boolean).join(" · ");
+    const details = [
+        date,
+        site,
+        round ? `Round ${round}` : "",
+        timeControl,
+    ].filter(Boolean);
+    const rawResult = cleanHeader(headers.result) || "*";
+    const result = rawResult === "1/2-1/2" ? "½-½" : rawResult;
+    const tone = resultTone(result);
+
+    return (
+        <div className="analysis-game-header">
+            <div className="analysis-game-heading">
+                <div className="analysis-game-event-row">
+                    <span className="analysis-game-event" title={event}>
+                        {event}
+                    </span>
+                    {openingLabel && (
+                        <span
+                            className="analysis-game-opening"
+                            title={openingLabel}
+                        >
+                            {openingLabel}
+                        </span>
+                    )}
+                </div>
+                <div className="analysis-game-details">
+                    {details.length > 0 ? (
+                        details.map((detail, index) => (
+                            <span key={`${detail}-${index}`}>{detail}</span>
+                        ))
+                    ) : (
+                        <span className="analysis-game-details-empty">
+                            No event details yet
+                        </span>
+                    )}
+                </div>
+            </div>
+            <div className="analysis-game-actions">
+                <span
+                    className={`analysis-game-result ${tone}`}
+                    title="Game result"
+                >
+                    {result}
+                </span>
+                {onEdit && (
+                    <button
+                        type="button"
+                        className="analysis-game-edit-button"
+                        onClick={onEdit}
+                        title="Edit event, players, and game information"
+                    >
+                        Edit Info
+                    </button>
+                )}
+            </div>
+        </div>
+    );
+}
+
 export default function AnalysisPage({ view, workbench, dispatch }) {
     const boardActions = useBoardActions(dispatch);
+    const [infoOpen, setInfoOpen] = useState(false);
     const { preferences: enginePreferences } = useEnginePreferences();
     const flipped = view.board.flipped;
     const games = view.games;
@@ -136,26 +228,40 @@ export default function AnalysisPage({ view, workbench, dispatch }) {
         <div className="analysis-page">
             <div className="content-container">
                 <div className="main-content">
-                    <div className={`player-info ${flipped ? "reverse" : ""}`}>
-                        <PlayerShowcase
-                            name={view.players.black.name}
-                            elo={view.players.black.elo}
-                            color="black"
+                    <div className="analysis-board-column">
+                        <AnalysisGameHeader
+                            headers={view.headers}
+                            onEdit={() => setInfoOpen(true)}
                         />
-                        <div className="board-stack">
-                            <MaterialDock material={view.board.material} />
-                            <div className="board-wrapper">
-                                <ChessBoardView
-                                    board={displayBoard}
-                                    {...boardActions}
-                                />
+                        <div
+                            className={`player-info ${flipped ? "reverse" : ""}`}
+                        >
+                            <PlayerShowcase
+                                name={view.players.black.name}
+                                elo={view.players.black.elo}
+                                title={view.players.black.title}
+                                color="black"
+                                active={view.board.turn === "b"}
+                                onEdit={() => setInfoOpen(true)}
+                            />
+                            <div className="board-stack">
+                                <MaterialDock material={view.board.material} />
+                                <div className="board-wrapper">
+                                    <ChessBoardView
+                                        board={displayBoard}
+                                        {...boardActions}
+                                    />
+                                </div>
                             </div>
+                            <PlayerShowcase
+                                name={view.players.white.name}
+                                elo={view.players.white.elo}
+                                title={view.players.white.title}
+                                color="white"
+                                active={view.board.turn === "w"}
+                                onEdit={() => setInfoOpen(true)}
+                            />
                         </div>
-                        <PlayerShowcase
-                            name={view.players.white.name}
-                            elo={view.players.white.elo}
-                            color="white"
-                        />
                     </div>
                     {enginePreferences.showEvalBar && (
                         <EvalBar engine={view.engine} flipped={flipped} />
@@ -274,6 +380,12 @@ export default function AnalysisPage({ view, workbench, dispatch }) {
                                     >
                                         Train
                                     </div>
+                                    <div
+                                        className="option"
+                                        onClick={() => setInfoOpen(true)}
+                                    >
+                                        Edit Info
+                                    </div>
                                     <SaveButton
                                         view={view}
                                         workbench={workbench}
@@ -284,6 +396,15 @@ export default function AnalysisPage({ view, workbench, dispatch }) {
                     </div>
                 </div>
             </div>
+            <GameInfoModal
+                open={infoOpen}
+                onClose={() => setInfoOpen(false)}
+                view={view}
+                workbench={workbench}
+                onApply={(headers) =>
+                    dispatch(Commands.UPDATE_HEADERS, { headers })
+                }
+            />
         </div>
     );
 }

@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import "./Modal.css";
 
-export default function Modal({ open, onClose, title, children, footer }) {
+export default function Modal({ open, onClose, title, className, children, footer }) {
     const contentRef = useRef(null);
 
     useEffect(() => {
@@ -26,7 +26,10 @@ export default function Modal({ open, onClose, title, children, footer }) {
 
     return (
         <div className="modal-overlay" onMouseDown={handleOverlayClick}>
-            <div className="modal-content" ref={contentRef}>
+            <div
+                className={`modal-content${className ? ` ${className}` : ""}`}
+                ref={contentRef}
+            >
                 <div className="modal-top">
                     <h3>{title}</h3>
                     <div className="modal-close" onClick={onClose}>

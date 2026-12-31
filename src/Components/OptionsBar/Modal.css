@@ -89,6 +89,12 @@
     border-color: #ff6b6b;
 }
 
+.modal-footer-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
 .save-analysis-note {
     padding: 7px 9px;
     background: rgba(137, 209, 133, 0.1);
