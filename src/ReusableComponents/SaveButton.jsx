@@ -25,7 +25,7 @@ function SaveModal({
             onClose={closeSave}
             title="Save PGN"
             footer={
-                <>
+                <div className="save-modal-footer">
                     <div className="file-options-container">
                         <div className="input-wrapper">
                             <label htmlFor="file-name-input">Name</label>
@@ -65,7 +65,7 @@ function SaveModal({
                             Save PGN
                         </button>
                     </div>
-                </>
+                </div>
             }
         >
             {hasReviewAnalysis && (

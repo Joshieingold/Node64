@@ -1,0 +1,135 @@
+.pgn-fields {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.pgn-fields .form-section {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.pgn-fields .pgn-section-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.pgn-fields .form-section h4 {
+    margin: 0;
+    color: var(--fg-muted);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.pgn-fields .player-data-container {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.pgn-fields .pgn-player-card {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    padding: 7px 9px 9px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+}
+
+.pgn-fields .pgn-player-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--fg);
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.pgn-fields .pgn-swatch {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+}
+
+.pgn-fields .pgn-swatch.white {
+    background: #f4f6f8;
+}
+
+.pgn-fields .pgn-swatch.black {
+    background: #111317;
+}
+
+.pgn-fields .pgn-player-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 0.8fr) minmax(0, 0.8fr);
+    gap: 5px 6px;
+    align-items: end;
+}
+
+.pgn-fields .general-data-container {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 5px 8px;
+    align-items: end;
+}
+
+.pgn-fields .input-block {
+    width: 100%;
+    min-width: 0;
+    gap: 2px;
+}
+
+.pgn-fields .input-block label {
+    color: var(--fg-muted);
+    font-size: 10px;
+    line-height: 1.2;
+}
+
+.pgn-fields .input-block input,
+.pgn-fields .input-block select {
+    width: 100%;
+    min-height: 27px;
+    padding: 3px 6px;
+    border-radius: 4px;
+    font-size: 12px;
+    line-height: 1.25;
+}
+
+.pgn-fields .input-block select {
+    padding-right: 20px;
+}
+
+.pgn-fields .suggestion-field {
+    min-width: 0;
+}
+
+.pgn-fields .suggestion-input-wrap {
+    width: 100%;
+}
+
+.pgn-fields .suggestion-list {
+    max-height: 150px;
+    border-radius: 4px;
+}
+
+.pgn-fields .suggestion-item {
+    padding: 4px 7px;
+    font-size: 11px;
+}
+
+@media (max-width: 720px) {
+    .pgn-fields .player-data-container {
+        grid-template-columns: 1fr;
+    }
+
+    .pgn-fields .general-data-container {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}

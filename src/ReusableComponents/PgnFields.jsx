@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import "../Components/OptionsBar/OptionsBar.css";
+import "./PgnFields.css";
 import Field from "./Field";
 import TextField from "./TextField";
 import SelectField from "./SelectField";
@@ -154,84 +154,100 @@ export default function PgnFields({
     terminationOptions,
 }) {
     return (
-        <>
+        <div className="pgn-fields">
             <div className="form-section">
-                <h4>Players</h4>
+                <div className="pgn-section-heading">
+                    <h4>Players</h4>
+                </div>
                 <div className="player-data-container">
-                    <div className="white-data">
-                        <SuggestionField
-                            label="White Name"
-                            id="white-name"
-                            value={pgn.whiteName}
-                            onChange={set("whiteName")}
-                            workbench={workbench}
-                            field="white"
-                        />
-                        <TextField
-                            label="Elo"
-                            id="white-elo"
-                            value={pgn.whiteElo}
-                            onChange={set("whiteElo")}
-                        />
-                        <SelectField
-                            label="Title"
-                            id="white-title"
-                            value={pgn.whiteTitle}
-                            onChange={set("whiteTitle")}
-                            options={TITLES}
-                        />
-                        <TextField
-                            label="FIDE ID"
-                            id="white-fide-id"
-                            value={pgn.whiteFideId}
-                            onChange={set("whiteFideId")}
-                        />
-                        <TextField
-                            label="National ID"
-                            id="white-national-id"
-                            value={pgn.whiteNationalId}
-                            onChange={set("whiteNationalId")}
-                        />
+                    <div className="white-data pgn-player-card">
+                        <div className="pgn-player-label">
+                            <span className="pgn-swatch white" />
+                            White
+                        </div>
+                        <div className="pgn-player-grid">
+                            <SuggestionField
+                                label="White Name"
+                                id="white-name"
+                                value={pgn.whiteName}
+                                onChange={set("whiteName")}
+                                workbench={workbench}
+                                field="white"
+                            />
+                            <TextField
+                                label="Elo"
+                                id="white-elo"
+                                value={pgn.whiteElo}
+                                onChange={set("whiteElo")}
+                            />
+                            <SelectField
+                                label="Title"
+                                id="white-title"
+                                value={pgn.whiteTitle}
+                                onChange={set("whiteTitle")}
+                                options={TITLES}
+                            />
+                            <TextField
+                                label="FIDE ID"
+                                id="white-fide-id"
+                                value={pgn.whiteFideId}
+                                onChange={set("whiteFideId")}
+                            />
+                            <TextField
+                                label="National ID"
+                                id="white-national-id"
+                                value={pgn.whiteNationalId}
+                                onChange={set("whiteNationalId")}
+                            />
+                        </div>
                     </div>
-                    <div className="black-data">
-                        <SuggestionField
-                            label="Black Name"
-                            id="black-name"
-                            value={pgn.blackName}
-                            onChange={set("blackName")}
-                            workbench={workbench}
-                            field="black"
-                        />
-                        <TextField
-                            label="Elo"
-                            id="black-elo"
-                            value={pgn.blackElo}
-                            onChange={set("blackElo")}
-                        />
-                        <SelectField
-                            label="Title"
-                            id="black-title"
-                            value={pgn.blackTitle}
-                            onChange={set("blackTitle")}
-                            options={TITLES}
-                        />
-                        <TextField
-                            label="FIDE ID"
-                            id="black-fide-id"
-                            value={pgn.blackFideId}
-                            onChange={set("blackFideId")}
-                        />
-                        <TextField
-                            label="National ID"
-                            id="black-national-id"
-                            value={pgn.blackNationalId}
-                            onChange={set("blackNationalId")}
-                        />
+                    <div className="black-data pgn-player-card">
+                        <div className="pgn-player-label">
+                            <span className="pgn-swatch black" />
+                            Black
+                        </div>
+                        <div className="pgn-player-grid">
+                            <SuggestionField
+                                label="Black Name"
+                                id="black-name"
+                                value={pgn.blackName}
+                                onChange={set("blackName")}
+                                workbench={workbench}
+                                field="black"
+                            />
+                            <TextField
+                                label="Elo"
+                                id="black-elo"
+                                value={pgn.blackElo}
+                                onChange={set("blackElo")}
+                            />
+                            <SelectField
+                                label="Title"
+                                id="black-title"
+                                value={pgn.blackTitle}
+                                onChange={set("blackTitle")}
+                                options={TITLES}
+                            />
+                            <TextField
+                                label="FIDE ID"
+                                id="black-fide-id"
+                                value={pgn.blackFideId}
+                                onChange={set("blackFideId")}
+                            />
+                            <TextField
+                                label="National ID"
+                                id="black-national-id"
+                                value={pgn.blackNationalId}
+                                onChange={set("blackNationalId")}
+                            />
+                        </div>
                     </div>
                 </div>
             </div>
             <div className="form-section">
-                <h4>Game Info</h4>
+                <div className="pgn-section-heading">
+                    <h4>Game Info</h4>
+                </div>
                 <div className="general-data-container">
                     <TextField
                         label="Time Control"
@@ -320,6 +336,6 @@ export default function PgnFields({
                     />
                 </div>
             </div>
-        </>
+        </div>
     );
 }
