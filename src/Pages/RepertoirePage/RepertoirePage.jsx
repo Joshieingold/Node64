@@ -93,6 +93,13 @@ export default function RepertoirePage({ view, workbench, dispatch }) {
                     onPromoteVariation={(nodeId) =>
                         dispatch(Commands.NOTATION_PROMOTE_VARIATION, { nodeId })
                     }
+                    onSetAnnotation={(nodeId, annotation, classification) =>
+                        dispatch(Commands.NOTATION_SET_ANNOTATION, {
+                            nodeId,
+                            annotation,
+                            classification,
+                        })
+                    }
                     onTrainFromNode={(nodeId) =>
                         dispatch(Commands.REQUEST_TRAINING, {
                             startNodeId: nodeId,

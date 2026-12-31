@@ -191,6 +191,15 @@ export class DocumentController {
                 if (node) doc.promoteVariation(node);
                 break;
             }
+            case Commands.NOTATION_SET_ANNOTATION: {
+                const node = findNode(doc.root, payload.nodeId);
+                if (!node) break;
+                node.userAnnotation = String(payload.annotation ?? "").trim();
+                node.userClassification = payload.classification || null;
+                this.dirty = true;
+                this.emit();
+                break;
+            }
             case Commands.ENGINE_TOGGLE:
                 if (!doc.stockfishData) break;
                 doc.stockfishData.toggle();

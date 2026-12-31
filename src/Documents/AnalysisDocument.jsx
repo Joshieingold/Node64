@@ -19,6 +19,10 @@ import {
     formatArrowsTag,
     parseArrowsFromComment,
 } from "./Utils/ArrowHelpers";
+import {
+    formatUserAnnotationTags,
+    parseUserAnnotationComment,
+} from "./Utils/AnnotationHelpers";
 
 export default class AnalysisDocument extends StandardDocument {
     constructor(onChange = null) {
@@ -125,6 +129,11 @@ export default class AnalysisDocument extends StandardDocument {
                 const reviewTags = formatReviewPgnTags(reviewMove);
                 if (reviewTags) tags.push(reviewTags);
             }
+            const userTags = formatUserAnnotationTags(
+                node.userAnnotation,
+                node.userClassification,
+            );
+            if (userTags) tags.push(userTags);
             return tags.length > 0 ? [`{${tags.join(" ")}}`] : [];
         };
         const renderChildren = (game, parentNode, ply, forceNumber = false) => {
@@ -501,6 +510,17 @@ export default class AnalysisDocument extends StandardDocument {
                         ...(currentNode.pgnReview ?? {}),
                         ...review,
                     };
+                }
+                const userAnnotation = parseUserAnnotationComment(commentText);
+                if (userAnnotation && currentNode.move) {
+                    if (userAnnotation.classification) {
+                        currentNode.userClassification =
+                            userAnnotation.classification;
+                    }
+                    if (userAnnotation.annotation) {
+                        currentNode.userAnnotation =
+                            userAnnotation.annotation;
+                    }
                 }
                 continue;
             }

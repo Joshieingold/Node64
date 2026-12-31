@@ -10,6 +10,8 @@ export function createNode(move, parent) {
         visits: 0,
         games: [],
         arrows: [],
+        userAnnotation: "",
+        userClassification: null,
     };
 }
 

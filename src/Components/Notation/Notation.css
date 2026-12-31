@@ -66,3 +66,80 @@
 .notation-variation.nested {
     margin-left: 1.2em;
 }
+
+.notation-badge {
+    margin-left: 4px;
+    font-size: 0.7em;
+    font-weight: 700;
+    vertical-align: super;
+    color: var(--fg-muted);
+    cursor: help;
+}
+
+.notation-badge.brilliant {
+    color: #26c2a3;
+}
+.notation-badge.best,
+.notation-badge.excellent {
+    color: #3fb950;
+}
+.notation-badge.good {
+    color: #58a6ff;
+}
+.notation-badge.inaccuracy {
+    color: #d29922;
+}
+.notation-badge.miss {
+    color: #f0883e;
+}
+.notation-badge.mistake,
+.notation-badge.blunder {
+    color: #f85149;
+}
+
+.notation-annotation-lines {
+    margin: 0 0 4px 10%;
+    padding: 4px 6px;
+    border-left: 2px solid var(--accent);
+    background: var(--secondary-bg);
+    color: var(--fg-muted);
+    font-size: 11px;
+    line-height: 1.4;
+    white-space: pre-wrap;
+}
+
+.notation-annotation-lines strong {
+    color: var(--fg);
+}
+
+.notation-annotation-form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: min(420px, 76vw);
+}
+
+.notation-annotation-form label {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    color: var(--fg-muted);
+    font-size: 12px;
+}
+
+.notation-annotation-form select,
+.notation-annotation-form textarea {
+    background: var(--editor-bg);
+    color: var(--fg-bright);
+    border: 1px solid var(--border);
+    padding: 6px 8px;
+    font-size: 12px;
+    resize: vertical;
+    font-family: inherit;
+}
+
+.notation-annotation-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}

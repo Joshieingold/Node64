@@ -41,6 +41,8 @@ function notationMove(node, currentNodeId, ply) {
         san: node.move.san,
         ply,
         active: node.id === currentNodeId,
+        annotation: node.userAnnotation ?? "",
+        classification: node.userClassification ?? null,
         variations: node.children
             .slice(1)
             .map((variation) => notationMove(variation, currentNodeId, ply + 1)),

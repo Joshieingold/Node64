@@ -14,6 +14,7 @@ export const Commands = {
     NOTATION_SELECT: "notation/select",
     NOTATION_DELETE_VARIATION: "notation/deleteVariation",
     NOTATION_PROMOTE_VARIATION: "notation/promoteVariation",
+    NOTATION_SET_ANNOTATION: "notation/setAnnotation",
     GRAPH_SELECT_NODE: "graph/selectNode",
     GAME_PREVIOUS: "game/previous",
     GAME_NEXT: "game/next",
