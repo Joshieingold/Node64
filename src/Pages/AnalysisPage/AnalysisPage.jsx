@@ -206,6 +206,26 @@ export default function AnalysisPage({ view, workbench, dispatch }) {
                                     + Chapter
                                 </button>
                             )}
+                            {view.type === "analysis" && (
+                                <button
+                                    type="button"
+                                    className="game-nav-button game-nav-delete"
+                                    title={
+                                        games?.total > 1
+                                            ? "Delete the current chapter"
+                                            : "A PGN must keep at least one chapter"
+                                    }
+                                    disabled={!games || games.total <= 1}
+                                    onClick={() =>
+                                        dispatch(
+                                            Commands.GAME_DELETE_CHAPTER,
+                                            { index: games.index },
+                                        )
+                                    }
+                                >
+                                    Delete Chapter
+                                </button>
+                            )}
                         </div>
                     )}
                     <EnginePanel

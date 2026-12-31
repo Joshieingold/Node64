@@ -324,6 +324,33 @@ export default class AnalysisDocument extends StandardDocument {
         return this.activeGameIndex;
     }
 
+    /** Delete a chapter (game record) and select an adjacent chapter. */
+    deleteChapter(index = this.activeGameIndex) {
+        if (!this.pgnGames?.length) return null;
+        if (this.pgnGames.length <= 1) return null;
+        this.syncActiveGame();
+        const numeric = Number(index);
+        const target = Number.isFinite(numeric)
+            ? Math.max(
+                  0,
+                  Math.min(
+                      this.pgnGames.length - 1,
+                      Math.trunc(numeric),
+                  ),
+              )
+            : this.activeGameIndex;
+        this.pgnGames = this.pgnGames.filter((_, i) => i !== target);
+        let nextIndex = this.activeGameIndex;
+        if (target < nextIndex) nextIndex -= 1;
+        nextIndex = Math.max(
+            0,
+            Math.min(this.pgnGames.length - 1, nextIndex),
+        );
+        this.activeGameIndex = nextIndex;
+        this._applyGame(this.pgnGames[nextIndex]);
+        return nextIndex;
+    }
+
     getGameRecordsForStats() {
         if (this.pgnGames?.length) {
             const activeHeaders = this.pgnData.toHeaders();

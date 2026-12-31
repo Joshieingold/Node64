@@ -20,6 +20,7 @@ export const Commands = {
     GAME_NEXT: "game/next",
     GAME_SELECT: "game/select",
     GAME_ADD_CHAPTER: "game/addChapter",
+    GAME_DELETE_CHAPTER: "game/deleteChapter",
     ENGINE_TOGGLE: "engine/toggle",
     ENGINE_RESTART: "engine/restart",
     ENGINE_REVIEW_START: "engine/reviewStart",

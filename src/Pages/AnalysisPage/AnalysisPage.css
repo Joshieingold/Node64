@@ -85,11 +85,17 @@
     opacity: 0.35;
     cursor: default;
 }
-.game-nav-button.game-nav-add {
+.game-nav-button.game-nav-add,
+.game-nav-button.game-nav-delete {
     width: auto;
     padding: 0 10px;
     font-size: 11px;
     white-space: nowrap;
+}
+
+.game-nav-button.game-nav-delete:not(:disabled):hover {
+    color: var(--error);
+    border-color: var(--error);
 }
 .game-nav-select {
     flex: 1;

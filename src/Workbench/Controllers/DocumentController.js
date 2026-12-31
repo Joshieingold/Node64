@@ -188,6 +188,14 @@ export class DocumentController {
                 this.emit();
                 break;
             }
+            case Commands.GAME_DELETE_CHAPTER: {
+                if (typeof doc.deleteChapter !== "function") break;
+                const result = doc.deleteChapter(payload.index);
+                if (result === null) break;
+                this.dirty = true;
+                this.emit();
+                break;
+            }
             case Commands.NOTATION_DELETE_VARIATION: {
                 const node = findNode(doc.root, payload.nodeId);
                 if (node) doc.deleteVariation(node);
