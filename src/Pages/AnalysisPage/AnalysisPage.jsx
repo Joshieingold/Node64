@@ -103,13 +103,15 @@ export default function AnalysisPage({ view, workbench, dispatch }) {
                             elo={view.players.black.elo}
                             color="black"
                         />
-                        <div className="board-wrapper">
-                            <ChessBoardView
-                                board={displayBoard}
-                                {...boardActions}
-                            />
+                        <div className="board-stack">
+                            <MaterialDock material={view.board.material} />
+                            <div className="board-wrapper">
+                                <ChessBoardView
+                                    board={displayBoard}
+                                    {...boardActions}
+                                />
+                            </div>
                         </div>
-                        <MaterialDock material={view.board.material} />
                         <PlayerShowcase
                             name={view.players.white.name}
                             elo={view.players.white.elo}

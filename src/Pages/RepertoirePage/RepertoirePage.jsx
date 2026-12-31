@@ -107,6 +107,7 @@ export default function RepertoirePage({ view, workbench, dispatch }) {
     return (
         <div className="repertoire-page">
             <div className="repertoire-board-container">
+                <MaterialDock material={view.board.material} />
                 <div className="repertoire-board-row">
                     {enginePreferences.showEvalBar && (
                         <EvalBar
@@ -121,7 +122,6 @@ export default function RepertoirePage({ view, workbench, dispatch }) {
                         />
                     </div>
                 </div>
-                <MaterialDock material={view.board.material} />
             </div>
             <div className="tab-panel-container">
                 <EnginePanel

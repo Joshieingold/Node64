@@ -14,6 +14,20 @@
     min-height: 0;
     width: 100%;
 }
+.board-stack {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    flex: 1;
+    min-height: 0;
+    min-width: 0;
+    width: 100%;
+}
+.board-stack > .material-dock {
+    flex-shrink: 0;
+}
 .board-wrapper {
     position: relative;
     display: flex;
@@ -58,8 +72,8 @@
     border-bottom: none;
 }
 .game-nav-button {
-    width: 24px;
-    height: 24px;
+    width: 28px;
+    height: 28px;
     padding: 0;
     font-size: 16px;
     line-height: 1;
@@ -74,9 +88,15 @@
 .game-nav-select {
     flex: 1;
     min-width: 0;
-    height: 24px;
-    padding: 0 6px;
+    height: auto;
+    min-height: 28px;
+    padding: 3px 6px;
     font-size: 12px;
+    line-height: 1.4;
+}
+.game-nav-select option {
+    padding: 4px 6px;
+    line-height: 1.4;
 }
 .game-nav-count {
     color: var(--fg-muted);

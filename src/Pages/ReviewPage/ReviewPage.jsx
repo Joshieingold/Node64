@@ -77,6 +77,7 @@ export default function ReviewPage({ view, workbench, dispatch }) {
     return (
         <div className="review-page">
             <div className="review-board-area">
+                <MaterialDock material={view.board.material} />
                 <div className="review-board-row">
                     {enginePreferences.showEvalBar && (
                         <EvalBar
@@ -92,30 +93,31 @@ export default function ReviewPage({ view, workbench, dispatch }) {
                     </div>
                 </div>
                 <div className="review-board-footer">
-                    <MaterialDock material={view.board.material} />
-                    {activeReviewMove && activeMeta && (
-                        <div
-                            className={`review-active-move ${activeMeta.tone}`}
-                        >
-                            <span
-                                className={`classification-badge ${activeMeta.tone}`}
+                    <div className="review-active-move-slot">
+                        {activeReviewMove && activeMeta && (
+                            <div
+                                className={`review-active-move ${activeMeta.tone}`}
                             >
-                                {activeMeta.label}
-                            </span>
-                            <span className="review-active-move-san">
-                                {activeReviewMove.san}
-                            </span>
-                            <span className="review-active-move-eval">
-                                {activeReviewMove.evalWhiteText ?? "--"}
-                            </span>
-                            {!activeReviewMove.isBest &&
-                                activeReviewMove.bestMoveSan && (
-                                    <span className="review-active-move-best">
-                                        Best: {activeReviewMove.bestMoveSan}
-                                    </span>
-                                )}
-                        </div>
-                    )}
+                                <span
+                                    className={`classification-badge ${activeMeta.tone}`}
+                                >
+                                    {activeMeta.label}
+                                </span>
+                                <span className="review-active-move-san">
+                                    {activeReviewMove.san}
+                                </span>
+                                <span className="review-active-move-eval">
+                                    {activeReviewMove.evalWhiteText ?? "--"}
+                                </span>
+                                {!activeReviewMove.isBest &&
+                                    activeReviewMove.bestMoveSan && (
+                                        <span className="review-active-move-best">
+                                            Best: {activeReviewMove.bestMoveSan}
+                                        </span>
+                                    )}
+                            </div>
+                        )}
+                    </div>
                 </div>
             </div>
 

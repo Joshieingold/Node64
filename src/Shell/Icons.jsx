@@ -1,7 +1,7 @@
 const PATHS = {
     files: "M3 1.5h6l3 3v10H3v-13zm6 0v3h3M5 7h6v1H5zm0 2.5h6v1H5zm0 2.5h4v1H5z",
     search:
-        "M10.5 3a5 5 0 1 0 2.9 9l2.8 2.8-1 1-2.8-2.8A5 5 0 0 0 10.5 3zm0 1.5a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7z",
+        "M7 2a5 5 0 1 0 0 10A5 5 0 0 0 7 2zM10.6 10.6L14 14",
     editors:
         "M2 2.5h12v11H2v-11zm1 1v9h4.5v-9H3zm5.5 0v9H13v-9H8.5z",
     terminal: "M2 3h12v10H2V3zm1.5 1.5v7h9v-7h-9zM5 6l2 2-2 2m3.5 0h3",

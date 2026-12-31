@@ -241,7 +241,12 @@ export default class RepertoireTrainer extends StandardDocument {
             }
         };
 
-        let parsed = tryMove(cleaned);
+        let normalized = cleaned;
+        const castling = cleaned.match(/^(o-o(?:-o)?)([+#]?)$/i);
+        if (castling) {
+            normalized = castling[1].toUpperCase() + castling[2];
+        }
+        let parsed = tryMove(normalized);
         if (!parsed) {
             const coordinate = cleaned.match(
                 /^([a-h][1-8])[-x]?([a-h][1-8])([qrbnQRBN])?$/,

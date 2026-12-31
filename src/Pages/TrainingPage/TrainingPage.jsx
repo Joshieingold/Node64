@@ -171,6 +171,7 @@ export default function TrainingPage({ view, workbench, dispatch }) {
                     </div>
                 ) : (
                     <div className="training-board-container">
+                        <MaterialDock material={view.board.material} />
                         <div className="training-board-row">
                             {enginePreferences.showEvalBar && (
                                 <EvalBar
@@ -186,7 +187,6 @@ export default function TrainingPage({ view, workbench, dispatch }) {
                                 />
                             </div>
                         </div>
-                        <MaterialDock material={view.board.material} />
                     </div>
                 )}
                 {trainingPreferences.typingMoves && !isComplete && (
