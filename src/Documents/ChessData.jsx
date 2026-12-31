@@ -1,6 +1,6 @@
 import { Chess } from "chess.js";
 import { createNode } from "./Utils/NodeHelpers";
-import { isCaptureMove, playMoveSound } from "./Utils/MoveSounds";
+import { isCaptureMove, isMateMove, playMoveSound } from "./Utils/MoveSounds";
 import { requestRustLegalMoves } from "../Engine/rustChess";
 
 export default class ChessData {
@@ -65,7 +65,10 @@ export default class ChessData {
 
     _playMoveSound(move) {
         if (!move || this._suppressSound) return;
-        playMoveSound({ capture: isCaptureMove(move) });
+        playMoveSound({
+            capture: isCaptureMove(move),
+            mate: isMateMove(move),
+        });
     }
 
     _buildMoveAnimation(move, forward) {
