@@ -8,7 +8,6 @@ import GameInfoModal from "../../ReusableComponents/GameInfoModal";
 import ChessBoardView from "../../Components/ChessBoard/ChessBoard";
 import TabPanel from "../../ReusableComponents/TabPanel/TabPanel";
 import PlayerShowcase from "../../Components/PlayerShowcase/PlayerShowcase.jsx";
-import MaterialDock from "../../Components/MaterialDock/MaterialDock.jsx";
 import PlayerStats from "../../Components/PlayerStats/PlayerStats.jsx";
 import OpeningExplorer from "../../Components/OpeningExplorer/OpeningExplorer.jsx";
 import { Commands } from "../../Workbench/Commands";
@@ -124,6 +123,11 @@ export default function AnalysisPage({ view, workbench, dispatch }) {
     const { preferences: enginePreferences } = useEnginePreferences();
     const flipped = view.board.flipped;
     const games = view.games;
+    const material = view.board.material ?? {
+        white: [],
+        black: [],
+        score: 0,
+    };
 
     const displayBoard = useMemo(() => {
         if (!enginePreferences.showBestMoveArrow) return view.board;
@@ -229,10 +233,6 @@ export default function AnalysisPage({ view, workbench, dispatch }) {
             <div className="content-container">
                 <div className="main-content">
                     <div className="analysis-board-column">
-                        <AnalysisGameHeader
-                            headers={view.headers}
-                            onEdit={() => setInfoOpen(true)}
-                        />
                         <div
                             className={`player-info ${flipped ? "reverse" : ""}`}
                         >
@@ -243,9 +243,12 @@ export default function AnalysisPage({ view, workbench, dispatch }) {
                                 color="black"
                                 active={view.board.turn === "b"}
                                 onEdit={() => setInfoOpen(true)}
+                                materialPieces={material.black}
+                                materialScore={
+                                    material.score < 0 ? -material.score : 0
+                                }
                             />
                             <div className="board-stack">
-                                <MaterialDock material={view.board.material} />
                                 <div className="board-wrapper">
                                     <ChessBoardView
                                         board={displayBoard}
@@ -260,6 +263,10 @@ export default function AnalysisPage({ view, workbench, dispatch }) {
                                 color="white"
                                 active={view.board.turn === "w"}
                                 onEdit={() => setInfoOpen(true)}
+                                materialPieces={material.white}
+                                materialScore={
+                                    material.score > 0 ? material.score : 0
+                                }
                             />
                         </div>
                     </div>
@@ -269,7 +276,12 @@ export default function AnalysisPage({ view, workbench, dispatch }) {
                 </div>
                 <div className="right-content-container">
                     {(games?.total > 1 || view.type === "analysis") && (
-                        <div className="game-nav">
+                        <div className="analysis-chapters-panel">
+                            <AnalysisGameHeader
+                                headers={view.headers}
+                                onEdit={() => setInfoOpen(true)}
+                            />
+                            <div className="game-nav">
                             {games?.total > 1 && (
                                 <>
                                     <button
@@ -352,6 +364,7 @@ export default function AnalysisPage({ view, workbench, dispatch }) {
                                     Delete Chapter
                                 </button>
                             )}
+                            </div>
                         </div>
                     )}
                     <EnginePanel

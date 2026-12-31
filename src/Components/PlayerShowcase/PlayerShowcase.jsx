@@ -1,4 +1,17 @@
 import "./PlayerShowcase.css";
+import {
+    getPieceSrc,
+    useBoardPreferences,
+} from "../ChessBoard/boardPreferences";
+
+const PIECE_NAMES = {
+    p: "pawn",
+    n: "knight",
+    b: "bishop",
+    r: "rook",
+    q: "queen",
+    k: "king",
+};
 
 function cleanTitle(title) {
     const value = String(title ?? "").trim();
@@ -13,7 +26,10 @@ export default function PlayerShowcase({
     color = "white",
     active = false,
     onEdit,
+    materialPieces = [],
+    materialScore = 0,
 }) {
+    const { preferences } = useBoardPreferences();
     const isBlack = color === "black";
     const fallbackName = isBlack ? "Black" : "White";
     const cleanName = String(name ?? "").trim();
@@ -31,6 +47,21 @@ export default function PlayerShowcase({
             : rawElo;
     const displayTitle = cleanTitle(title);
     const colorLabel = isBlack ? "Black" : "White";
+    const pieces = materialPieces ?? [];
+    const advantage = Number(materialScore) || 0;
+    const materialLabel =
+        pieces.length > 0 || advantage > 0
+            ? `${colorLabel} material: ${
+                  pieces.length > 0
+                      ? pieces
+                            .map(
+                                (piece) =>
+                                    PIECE_NAMES[piece.type] ?? piece.type,
+                            )
+                            .join(", ")
+                      : "even"
+              }${advantage > 0 ? ` (+${advantage})` : ""}`
+            : "";
 
     return (
         <div
@@ -67,6 +98,35 @@ export default function PlayerShowcase({
                 </div>
             </div>
             <div className="player-right">
+                {(pieces.length > 0 || advantage > 0) && (
+                    <div
+                        className="player-material"
+                        title={materialLabel}
+                        aria-label={materialLabel}
+                    >
+                        {pieces.length > 0 && (
+                            <div className="player-material-pieces">
+                                {pieces.map((piece, index) => (
+                                    <img
+                                        key={`${piece.color}${piece.type}-${index}`}
+                                        className="player-material-piece"
+                                        src={getPieceSrc(
+                                            piece,
+                                            preferences.pieceSet,
+                                        )}
+                                        alt=""
+                                        draggable={false}
+                                    />
+                                ))}
+                            </div>
+                        )}
+                        {advantage > 0 && (
+                            <span className="player-material-score">
+                                +{advantage}
+                            </span>
+                        )}
+                    </div>
+                )}
                 <span className="player-rating">
                     {displayElo === "Unrated" ? (
                         "Unrated"

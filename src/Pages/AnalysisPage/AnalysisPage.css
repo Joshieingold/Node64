@@ -64,12 +64,13 @@
 .game-nav {
     display: flex;
     align-items: center;
+    flex-wrap: wrap;
     gap: 6px;
     width: 100%;
     padding: 6px 8px;
     background: var(--sidebar-bg);
     border: 1px solid var(--border);
-    border-bottom: none;
+    border-radius: 6px;
 }
 .game-nav-button {
     width: 28px;
@@ -126,18 +127,23 @@
     min-height: 0;
     min-width: 0;
 }
+.analysis-chapters-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    width: 100%;
+    flex-shrink: 0;
+}
 .analysis-game-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
+    gap: 8px;
     width: 100%;
-    max-width: 640px;
-    align-self: center;
-    padding: 8px 10px 8px 12px;
+    padding: 7px 8px 7px 10px;
     background: var(--sidebar-bg);
     border: 1px solid var(--border);
-    border-radius: 8px;
+    border-radius: 6px;
     flex-shrink: 0;
 }
 .analysis-game-heading {
@@ -155,7 +161,7 @@
 }
 .analysis-game-event {
     color: var(--fg-bright);
-    font-size: 13px;
+    font-size: 12px;
     font-weight: 600;
     white-space: nowrap;
     overflow: hidden;
@@ -177,13 +183,13 @@
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: 4px 8px;
+    gap: 2px 7px;
     color: var(--fg-muted);
-    font-size: 11px;
+    font-size: 10px;
 }
 .analysis-game-details > span + span::before {
     content: "·";
-    margin-right: 8px;
+    margin-right: 7px;
     color: var(--border);
 }
 .analysis-game-details-empty {
@@ -192,11 +198,11 @@
 .analysis-game-actions {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 5px;
     flex-shrink: 0;
 }
 .analysis-game-result {
-    padding: 3px 8px;
+    padding: 2px 6px;
     border-radius: 4px;
     border: 1px solid var(--border);
     background: var(--bg);
@@ -222,7 +228,7 @@
     color: #e3b341;
 }
 .analysis-game-edit-button {
-    padding: 4px 9px;
+    padding: 3px 7px;
     border: 1px solid var(--border);
     border-radius: 4px;
     background: var(--bg);
