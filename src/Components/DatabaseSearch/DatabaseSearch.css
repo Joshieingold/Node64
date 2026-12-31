@@ -360,3 +360,33 @@
     opacity: 0.4;
     cursor: default;
 }
+
+.db-search-view-tabs {
+    display: flex;
+    align-items: flex-end;
+    gap: 16px;
+    margin-bottom: -2px;
+    border-bottom: 1px solid var(--border-subtle);
+    flex-shrink: 0;
+}
+
+.db-search-view-tab {
+    padding: 2px 2px 6px;
+    border: none;
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
+    background: transparent;
+    color: var(--fg-muted);
+    font-size: 11px;
+    cursor: pointer;
+}
+
+.db-search-view-tab:hover {
+    background: transparent;
+    color: var(--fg-bright);
+}
+
+.db-search-view-tab.active {
+    color: var(--fg-bright);
+    border-bottom-color: var(--accent);
+}

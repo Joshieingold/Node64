@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import "./ChessBoard.css";
 import Frame from "./Layers/Frame/Frame";
 import SquareLayer from "./Layers/SquareLayer/SquareLayer";
@@ -55,6 +55,10 @@ export default function ChessBoardView({
     const [availableSize, setAvailableSize] = useState(null);
     const viewportRef = useRef(null);
     const boardRef = useRef(null);
+    const dragDataRef = useRef(null);
+    const ghostRef = useRef(null);
+    const interactionRef = useRef({ onMove, onSquareClick });
+    interactionRef.current = { onMove, onSquareClick };
     const { preferences, updatePreferences } = useBoardPreferences();
     const activePieceSet = pieceSet ?? preferences.pieceSet;
     const activeLightSquare = lightSquare ?? preferences.lightSquare;
@@ -109,33 +113,70 @@ export default function ChessBoardView({
         window.addEventListener("pointercancel", handleUp);
     };
 
+    const applyGhostTransform = useCallback(() => {
+        const data = dragDataRef.current;
+        const ghost = ghostRef.current;
+        if (!data || !ghost) return;
+        const squareSize = data.rect.width / 8;
+        const x = data.x - data.rect.left - squareSize / 2;
+        const y = data.y - data.rect.top - squareSize / 2;
+        ghost.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+    }, []);
+
+    const handleSetDrag = useCallback((next) => {
+        dragDataRef.current = next ? { ...next } : null;
+        setDrag(next);
+    }, []);
+
+    useLayoutEffect(() => {
+        if (drag?.moved) applyGhostTransform();
+    }, [drag?.moved, applyGhostTransform]);
+
+    const dragActive = drag != null;
     useEffect(() => {
-        if (!drag) return;
+        if (!dragActive) return undefined;
         const handlePointerMove = (e) => {
-            setDrag((d) => {
-                if (!d) return d;
-                const dx = e.clientX - d.startX;
-                const dy = e.clientY - d.startY;
-                const moved = d.moved || Math.hypot(dx, dy) > 4;
-                return { ...d, x: e.clientX, y: e.clientY, moved };
-            });
-        };
-        const handlePointerUp = (e) => {
-            const targetSquare = squareFromPointer(e, drag.rect, flipped);
-            if (drag.isDraggablePiece && drag.moved) {
-                onMove(drag.square, targetSquare);
-            } else {
-                onSquareClick(targetSquare);
+            const data = dragDataRef.current;
+            if (!data) return;
+            data.x = e.clientX;
+            data.y = e.clientY;
+            if (
+                !data.moved &&
+                Math.hypot(
+                    data.x - data.startX,
+                    data.y - data.startY,
+                ) > 4
+            ) {
+                data.moved = true;
+                setDrag((d) => (d ? { ...d, moved: true } : d));
             }
-            setDrag(null);
+            if (data.moved) applyGhostTransform();
         };
+        const finishDrag = (e, cancelled) => {
+            const data = dragDataRef.current;
+            dragDataRef.current = null;
+            setDrag(null);
+            if (!data || cancelled) return;
+            const targetSquare = squareFromPointer(e, data.rect, flipped);
+            const { onMove: moveHandler, onSquareClick: clickHandler } =
+                interactionRef.current;
+            if (data.isDraggablePiece && data.moved) {
+                moveHandler(data.square, targetSquare);
+            } else {
+                clickHandler(targetSquare);
+            }
+        };
+        const handlePointerUp = (e) => finishDrag(e, false);
+        const handlePointerCancel = (e) => finishDrag(e, true);
         window.addEventListener("pointermove", handlePointerMove);
         window.addEventListener("pointerup", handlePointerUp);
+        window.addEventListener("pointercancel", handlePointerCancel);
         return () => {
             window.removeEventListener("pointermove", handlePointerMove);
             window.removeEventListener("pointerup", handlePointerUp);
+            window.removeEventListener("pointercancel", handlePointerCancel);
         };
-    }, [drag, flipped, onMove, onSquareClick]);
+    }, [dragActive, flipped, applyGhostTransform]);
 
     useEffect(() => {
         const el = boardRef.current;
@@ -240,11 +281,15 @@ export default function ChessBoardView({
                     board={board}
                     flipped={flipped}
                     boardRef={boardRef}
-                    setDrag={setDrag}
+                    setDrag={handleSetDrag}
                     onSelectSquare={onSelectSquare}
                 />
                 {!blindfold && (
-                    <DragGhostLayer drag={drag} pieceSet={activePieceSet} />
+                    <DragGhostLayer
+                        drag={drag}
+                        pieceSet={activePieceSet}
+                        ghostRef={ghostRef}
+                    />
                 )}
             </Frame>
         </div>

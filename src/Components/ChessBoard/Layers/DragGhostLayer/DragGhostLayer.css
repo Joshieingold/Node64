@@ -1,5 +1,4 @@
-.piece {
-    position: absolute;
-    width: 12.5%;
-    height: 12.5%;
+.dragging-piece {
+    will-change: transform;
+    pointer-events: none;
 }

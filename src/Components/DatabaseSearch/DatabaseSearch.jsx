@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { backend } from "../../Workbench/Services/backend";
+import DatabasePlayers from "../OpeningExplorer/DatabasePlayers";
 import FenBoardPicker from "./FenBoardPicker";
 import "./DatabaseSearch.css";
 
@@ -183,6 +184,7 @@ export default function DatabaseSearch({ state, workbench }) {
     const selectedDatabase = state?.selectedDatabase ?? "";
     const databaseRevision = state?.databaseRevision ?? 0;
     const [filters, setFilters] = useState(EMPTY_FILTERS);
+    const [view, setView] = useState("games");
     const [showBoard, setShowBoard] = useState(false);
     const [offset, setOffset] = useState(0);
     const [refreshToken, setRefreshToken] = useState(0);
@@ -286,6 +288,37 @@ export default function DatabaseSearch({ state, workbench }) {
             </div>
 
             {selectedDatabase && (
+                <div
+                    className="db-search-view-tabs"
+                    role="tablist"
+                    aria-label="Database view"
+                >
+                    <button
+                        type="button"
+                        role="tab"
+                        aria-selected={view === "games"}
+                        className={`db-search-view-tab ${
+                            view === "games" ? "active" : ""
+                        }`}
+                        onClick={() => setView("games")}
+                    >
+                        Games
+                    </button>
+                    <button
+                        type="button"
+                        role="tab"
+                        aria-selected={view === "players"}
+                        className={`db-search-view-tab ${
+                            view === "players" ? "active" : ""
+                        }`}
+                        onClick={() => setView("players")}
+                    >
+                        Player stats
+                    </button>
+                </div>
+            )}
+
+            {selectedDatabase && view === "games" && (
                 <div className="db-search-play-row">
                     <button
                         type="button"
@@ -333,6 +366,13 @@ export default function DatabaseSearch({ state, workbench }) {
                         Manage Databases
                     </button>
                 </div>
+            ) : view === "players" ? (
+                <DatabasePlayers
+                    key={selectedDatabase}
+                    workbench={workbench}
+                    selectedDatabase={selectedDatabase}
+                    databaseRevision={databaseRevision}
+                />
             ) : (
                 <>
                     <div className="db-search-filters">
