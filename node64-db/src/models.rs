@@ -58,6 +58,7 @@ pub struct SearchFilters {
     pub event: Option<String>,
     pub move_sequence: Option<String>, // e.g. "1.e4 c6 2.d4 d5"
     pub fen: Option<String>,           // exact position search
+    pub piece_fen: Option<String>,     // piece placement only (ignores turn/castling)
     pub limit: Option<i64>,
     pub offset: Option<i64>,
     pub sort_by: Option<String>, // "date" | "white" | "black" | "elo"

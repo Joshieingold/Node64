@@ -1,0 +1,583 @@
+import { useEffect, useRef, useState } from "react";
+import { backend } from "../../Workbench/Services/backend";
+import FenBoardPicker from "./FenBoardPicker";
+import "./DatabaseSearch.css";
+
+const PAGE_SIZE = 50;
+
+const EMPTY_FILTERS = {
+    player: "",
+    white: "",
+    black: "",
+    event: "",
+    opening: "",
+    eco: "",
+    result: "",
+    dateFrom: "",
+    dateTo: "",
+    minElo: "",
+    moveSequence: "",
+    fen: "",
+    pieceFen: "",
+};
+
+function formatCount(value) {
+    return Number(value ?? 0).toLocaleString();
+}
+
+function formatPct(value) {
+    const rounded = Math.round((value ?? 0) * 10) / 10;
+    return Number.isInteger(rounded) ? `${rounded}` : rounded.toFixed(1);
+}
+
+function gameOpening(game) {
+    const eco = String(game.eco ?? "").trim();
+    const opening = String(game.openingName ?? "").trim();
+    if (eco && opening) return `${eco} ${opening}`;
+    return eco || opening;
+}
+
+function gameMeta(game) {
+    const parts = [];
+    if (game.date && !game.date.startsWith("????")) parts.push(game.date);
+    if (game.event) parts.push(game.event);
+    if (game.whiteElo || game.blackElo) {
+        parts.push(
+            `${game.whiteElo ?? "?"} / ${game.blackElo ?? "?"}`,
+        );
+    }
+    const opening = gameOpening(game);
+    if (opening) parts.push(opening);
+    return parts.join(" · ");
+}
+
+function buildPayload(filters, offset) {
+    const payload = {
+        limit: PAGE_SIZE,
+        offset,
+        sortBy: "date",
+        sortDesc: true,
+    };
+    const textFields = [
+        ["player", "player"],
+        ["white", "white"],
+        ["black", "black"],
+        ["event", "event"],
+        ["opening", "openingName"],
+        ["eco", "eco"],
+        ["result", "result"],
+        ["dateFrom", "dateFrom"],
+        ["dateTo", "dateTo"],
+        ["moveSequence", "moveSequence"],
+        ["fen", "fen"],
+        ["pieceFen", "pieceFen"],
+    ];
+    for (const [key, field] of textFields) {
+        const value = String(filters[key] ?? "").trim();
+        if (value) payload[field] = value;
+    }
+    const minElo = String(filters.minElo ?? "").trim();
+    if (minElo) {
+        const parsed = Number(minElo);
+        if (Number.isFinite(parsed) && parsed > 0) {
+            payload.minElo = Math.round(parsed);
+        }
+    }
+    return payload;
+}
+
+function SuggestionInput({
+    label,
+    field,
+    value,
+    onChange,
+    workbench,
+    placeholder,
+}) {
+    const [suggestions, setSuggestions] = useState([]);
+    const [open, setOpen] = useState(false);
+    const wrapRef = useRef(null);
+    const requestRef = useRef(0);
+
+    useEffect(() => {
+        const close = (event) => {
+            if (wrapRef.current && !wrapRef.current.contains(event.target)) {
+                setOpen(false);
+            }
+        };
+        document.addEventListener("mousedown", close);
+        return () => document.removeEventListener("mousedown", close);
+    }, []);
+
+    const loadSuggestions = async (text) => {
+        const requestId = ++requestRef.current;
+        const results = await workbench.fieldSuggestions(field, text, 12);
+        if (requestId !== requestRef.current) return;
+        setSuggestions(Array.isArray(results) ? results : []);
+    };
+
+    return (
+        <label className="db-search-field" ref={wrapRef}>
+            <span>{label}</span>
+            <div className="db-search-suggestion-wrap">
+                <input
+                    type="text"
+                    value={value}
+                    placeholder={placeholder}
+                    autoComplete="off"
+                    onChange={(event) => {
+                        onChange(event.target.value);
+                        setOpen(true);
+                        loadSuggestions(event.target.value);
+                    }}
+                    onFocus={() => {
+                        setOpen(true);
+                        loadSuggestions(value);
+                    }}
+                    onKeyDown={(event) => {
+                        if (event.key === "Escape") setOpen(false);
+                    }}
+                />
+                {open && suggestions.length > 0 && (
+                    <div className="db-search-suggestions" role="listbox">
+                        {suggestions.map((suggestion) => (
+                            <button
+                                type="button"
+                                key={suggestion}
+                                role="option"
+                                className="db-search-suggestion"
+                                onMouseDown={(event) =>
+                                    event.preventDefault()
+                                }
+                                onClick={() => {
+                                    onChange(suggestion);
+                                    setOpen(false);
+                                    setSuggestions([]);
+                                }}
+                            >
+                                {suggestion}
+                            </button>
+                        ))}
+                    </div>
+                )}
+            </div>
+        </label>
+    );
+}
+
+export default function DatabaseSearch({ state, workbench }) {
+    const selectedDatabase = state?.selectedDatabase ?? "";
+    const databaseRevision = state?.databaseRevision ?? 0;
+    const [filters, setFilters] = useState(EMPTY_FILTERS);
+    const [showBoard, setShowBoard] = useState(false);
+    const [offset, setOffset] = useState(0);
+    const [refreshToken, setRefreshToken] = useState(0);
+    const [result, setResult] = useState({ games: [], totalCount: 0 });
+    const [stats, setStats] = useState(null);
+    const [loading, setLoading] = useState(false);
+    const [error, setError] = useState("");
+
+    useEffect(() => {
+        setOffset(0);
+    }, [selectedDatabase, databaseRevision]);
+
+    useEffect(() => {
+        if (!selectedDatabase) {
+            setResult({ games: [], totalCount: 0 });
+            setStats(null);
+            setError("");
+            setLoading(false);
+            return undefined;
+        }
+        let cancelled = false;
+        const payload = buildPayload(filters, offset);
+        setLoading(true);
+        setError("");
+        const timer = window.setTimeout(
+            async () => {
+                try {
+                    const [searchResult, searchStats] = await Promise.all([
+                        backend.n64SearchGames(payload),
+                        backend.n64SearchStats(payload),
+                    ]);
+                    if (cancelled) return;
+                    setResult({
+                        games: Array.isArray(searchResult?.games)
+                            ? searchResult.games
+                            : [],
+                        totalCount: Number(searchResult?.totalCount ?? 0),
+                    });
+                    setStats(searchStats ?? null);
+                } catch (err) {
+                    if (cancelled) return;
+                    setResult({ games: [], totalCount: 0 });
+                    setStats(null);
+                    setError(err?.message ?? String(err));
+                } finally {
+                    if (!cancelled) setLoading(false);
+                }
+            },
+            250,
+        );
+        return () => {
+            cancelled = true;
+            window.clearTimeout(timer);
+        };
+    }, [filters, offset, selectedDatabase, databaseRevision, refreshToken]);
+
+    const updateFilter = (key, value) => {
+        setOffset(0);
+        setFilters((prev) => ({ ...prev, [key]: value }));
+    };
+
+    const resetFilters = () => {
+        setOffset(0);
+        setFilters(EMPTY_FILTERS);
+        setShowBoard(false);
+    };
+
+    const games = result.games;
+    const totalCount = result.totalCount;
+    const hasNext = offset + games.length < totalCount;
+    const hasPrev = offset > 0;
+    const hasActiveFilters = Object.values(filters).some(
+        (value) => String(value ?? "").trim().length > 0,
+    );
+
+    return (
+        <div className="db-search">
+            <div className="db-search-dbrow">
+                <select
+                    aria-label="Selected database"
+                    value={selectedDatabase}
+                    onChange={(event) =>
+                        workbench.setDefaultDatabase(event.target.value)
+                    }
+                >
+                    <option value="">No database selected</option>
+                    {(state?.databases ?? []).map((database) => (
+                        <option key={database.name} value={database.name}>
+                            {database.name} ({formatCount(database.gameCount)})
+                        </option>
+                    ))}
+                </select>
+                <button
+                    type="button"
+                    title="Manage chess databases"
+                    onClick={() => workbench.setDatabaseManagerOpen(true)}
+                >
+                    Manage
+                </button>
+            </div>
+
+            {!selectedDatabase ? (
+                <div className="db-search-empty">
+                    Choose or create a database to query its games directly.
+                    <button
+                        type="button"
+                        className="db-search-primary"
+                        onClick={() => workbench.setDatabaseManagerOpen(true)}
+                    >
+                        Manage Databases
+                    </button>
+                </div>
+            ) : (
+                <>
+                    <div className="db-search-filters">
+                        <SuggestionInput
+                            label="Player"
+                            field="player"
+                            value={filters.player}
+                            onChange={(value) => updateFilter("player", value)}
+                            workbench={workbench}
+                            placeholder="White or black"
+                        />
+                        <div className="db-search-pair">
+                            <SuggestionInput
+                                label="White"
+                                field="white"
+                                value={filters.white}
+                                onChange={(value) =>
+                                    updateFilter("white", value)
+                                }
+                                workbench={workbench}
+                                placeholder="White name"
+                            />
+                            <SuggestionInput
+                                label="Black"
+                                field="black"
+                                value={filters.black}
+                                onChange={(value) =>
+                                    updateFilter("black", value)
+                                }
+                                workbench={workbench}
+                                placeholder="Black name"
+                            />
+                        </div>
+                        <SuggestionInput
+                            label="Event"
+                            field="event"
+                            value={filters.event}
+                            onChange={(value) => updateFilter("event", value)}
+                            workbench={workbench}
+                            placeholder="Event name"
+                        />
+                        <div className="db-search-pair">
+                            <SuggestionInput
+                                label="Opening"
+                                field="opening"
+                                value={filters.opening}
+                                onChange={(value) =>
+                                    updateFilter("opening", value)
+                                }
+                                workbench={workbench}
+                                placeholder="Opening name"
+                            />
+                            <SuggestionInput
+                                label="ECO"
+                                field="eco"
+                                value={filters.eco}
+                                onChange={(value) => updateFilter("eco", value)}
+                                workbench={workbench}
+                                placeholder="e.g. B12"
+                            />
+                        </div>
+                        <div className="db-search-pair">
+                            <label className="db-search-field">
+                                <span>Date from</span>
+                                <input
+                                    type="text"
+                                    value={filters.dateFrom}
+                                    placeholder="YYYY.MM.DD"
+                                    onChange={(event) =>
+                                        updateFilter(
+                                            "dateFrom",
+                                            event.target.value,
+                                        )
+                                    }
+                                />
+                            </label>
+                            <label className="db-search-field">
+                                <span>Date to</span>
+                                <input
+                                    type="text"
+                                    value={filters.dateTo}
+                                    placeholder="YYYY.MM.DD"
+                                    onChange={(event) =>
+                                        updateFilter(
+                                            "dateTo",
+                                            event.target.value,
+                                        )
+                                    }
+                                />
+                            </label>
+                        </div>
+                        <div className="db-search-pair">
+                            <label className="db-search-field">
+                                <span>Result</span>
+                                <select
+                                    value={filters.result}
+                                    onChange={(event) =>
+                                        updateFilter(
+                                            "result",
+                                            event.target.value,
+                                        )
+                                    }
+                                >
+                                    <option value="">Any</option>
+                                    <option value="1-0">1-0</option>
+                                    <option value="0-1">0-1</option>
+                                    <option value="1/2-1/2">½-½</option>
+                                </select>
+                            </label>
+                            <label className="db-search-field">
+                                <span>Min Elo</span>
+                                <input
+                                    type="number"
+                                    min={0}
+                                    value={filters.minElo}
+                                    placeholder="Both players"
+                                    onChange={(event) =>
+                                        updateFilter(
+                                            "minElo",
+                                            event.target.value,
+                                        )
+                                    }
+                                />
+                            </label>
+                        </div>
+                        <label className="db-search-field">
+                            <span>FEN (exact position)</span>
+                            <input
+                                type="text"
+                                value={filters.fen}
+                                placeholder="rnbqkbnr/… w KQkq - 0 1"
+                                onChange={(event) =>
+                                    updateFilter("fen", event.target.value)
+                                }
+                            />
+                        </label>
+                        <label className="db-search-field">
+                            <span>Move sequence</span>
+                            <input
+                                type="text"
+                                value={filters.moveSequence}
+                                placeholder="1.e4 c6 2.d4 d5"
+                                onChange={(event) =>
+                                    updateFilter(
+                                        "moveSequence",
+                                        event.target.value,
+                                    )
+                                }
+                            />
+                        </label>
+
+                        <div className="db-search-board-toggle">
+                            <button
+                                type="button"
+                                className={showBoard ? "active" : ""}
+                                onClick={() => setShowBoard((open) => !open)}
+                            >
+                                {showBoard ? "Hide visual board" : "Visual FEN board"}
+                            </button>
+                            {filters.pieceFen && (
+                                <button
+                                    type="button"
+                                    className="db-search-clear-board"
+                                    title="Clear visual board filter"
+                                    onClick={() =>
+                                        updateFilter("pieceFen", "")
+                                    }
+                                >
+                                    Clear
+                                </button>
+                            )}
+                        </div>
+                        {showBoard && (
+                            <div className="db-search-board-panel">
+                                <p>
+                                    Click a piece, then click squares to place
+                                    it. Right-click a square to erase. Matches
+                                    piece placement regardless of side to move
+                                    or castling rights.
+                                </p>
+                                <FenBoardPicker
+                                    value={
+                                        filters.pieceFen ||
+                                        "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR"
+                                    }
+                                    onChange={(placement) =>
+                                        updateFilter("pieceFen", placement)
+                                    }
+                                />
+                            </div>
+                        )}
+
+                        <div className="db-search-actions">
+                            <button
+                                type="button"
+                                className="db-search-primary"
+                                onClick={() => {
+                                    setOffset(0);
+                                    setRefreshToken((value) => value + 1);
+                                }}
+                            >
+                                Search
+                            </button>
+                            <button
+                                type="button"
+                                disabled={!hasActiveFilters}
+                                onClick={resetFilters}
+                            >
+                                Reset
+                            </button>
+                        </div>
+                    </div>
+
+                    <div className="db-search-summary">
+                        {loading && games.length === 0 ? (
+                            <span>Searching database…</span>
+                        ) : error ? (
+                            <span className="db-search-error">{error}</span>
+                        ) : (
+                            <>
+                                <span>
+                                    {formatCount(totalCount)} game
+                                    {totalCount === 1 ? "" : "s"}
+                                </span>
+                                {stats && totalCount > 0 && (
+                                    <span className="db-search-stats">
+                                        W {formatPct(stats.whiteWinPct)}% · D{" "}
+                                        {formatPct(stats.drawPct)}% · L{" "}
+                                        {formatPct(stats.blackWinPct)}%
+                                    </span>
+                                )}
+                            </>
+                        )}
+                    </div>
+
+                    <div className="db-search-results">
+                        {!loading &&
+                            !error &&
+                            games.length === 0 && (
+                                <div className="db-search-empty">
+                                    No games match these filters.
+                                </div>
+                            )}
+                        {games.map((game) => (
+                            <button
+                                type="button"
+                                key={game.id}
+                                className="db-search-result"
+                                title="Open this game in an analysis tab"
+                                onClick={() => workbench.openDatabaseGame(game.id)}
+                            >
+                                <span className="db-search-result-players">
+                                    <span>{game.white || "Unknown"}</span>
+                                    <span className="db-search-vs">vs</span>
+                                    <span>{game.black || "Unknown"}</span>
+                                    <span className="db-search-result-score">
+                                        {game.result || "*"}
+                                    </span>
+                                </span>
+                                <span className="db-search-result-meta">
+                                    {gameMeta(game) || "No metadata"}
+                                </span>
+                            </button>
+                        ))}
+                    </div>
+
+                    {(hasPrev || hasNext) && (
+                        <div className="db-search-pager">
+                            <button
+                                type="button"
+                                disabled={!hasPrev}
+                                onClick={() =>
+                                    setOffset((current) =>
+                                        Math.max(0, current - PAGE_SIZE),
+                                    )
+                                }
+                            >
+                                ‹ Prev
+                            </button>
+                            <span>
+                                {offset + 1}–
+                                {Math.min(totalCount, offset + games.length)} of{" "}
+                                {formatCount(totalCount)}
+                            </span>
+                            <button
+                                type="button"
+                                disabled={!hasNext}
+                                onClick={() =>
+                                    setOffset((current) => current + PAGE_SIZE)
+                                }
+                            >
+                                Next ›
+                            </button>
+                        </div>
+                    )}
+                </>
+            )}
+        </div>
+    );
+}

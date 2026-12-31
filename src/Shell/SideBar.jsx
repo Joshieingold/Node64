@@ -1,10 +1,12 @@
 import { useState } from "react";
 import Explorer from "../Components/Explorer/Explorer";
+import DatabaseSearch from "../Components/DatabaseSearch/DatabaseSearch";
 import Icon from "./Icons";
 
 const TITLES = {
     explorer: "Explorer",
     search: "Search",
+    database: "Database Search",
     editors: "Open Editors",
 };
 
@@ -45,6 +47,9 @@ export default function SideBar({ state, workbench }) {
                         searchQuery={query}
                     />
                 </div>
+            )}
+            {view === "database" && (
+                <DatabaseSearch state={state} workbench={workbench} />
             )}
             {view === "editors" && (
                 <div className="open-editors-list">

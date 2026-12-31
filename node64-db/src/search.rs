@@ -98,6 +98,10 @@ fn build_where(
         clauses.push("g.event LIKE ?".to_string());
         args.push(SqlValue::Text(format!("%{event}%")));
     }
+    if let Some(opening) = &filters.opening_name {
+        clauses.push("g.opening_name LIKE ?".to_string());
+        args.push(SqlValue::Text(format!("%{opening}%")));
+    }
     if let Some(from) = &filters.date_from {
         clauses.push("g.date >= ?".to_string());
         args.push(SqlValue::Text(from.clone()));
@@ -122,6 +126,29 @@ fn build_where(
                 .to_string(),
         );
         args.push(SqlValue::Integer(hash));
+    }
+
+    // Piece-placement search: ignore side to move, castling rights and en
+    // passant so a visually-built board matches any game that reached the
+    // same arrangement of pieces.
+    if let Some(piece_fen) = &filters.piece_fen {
+        let fen = if piece_fen.split_whitespace().count() >= 4 {
+            piece_fen.clone()
+        } else {
+            format!("{piece_fen} w - - 0 1")
+        };
+        let board = Board::from_fen(&fen).map_err(|e| format!("bad FEN: {e}"))?;
+        let placement = board
+            .to_fen()
+            .split_whitespace()
+            .next()
+            .unwrap_or_default()
+            .to_string();
+        clauses.push(
+            "g.id IN (SELECT gp.game_id FROM game_positions gp JOIN positions p ON p.id = gp.position_id WHERE p.fen LIKE ?)"
+                .to_string(),
+        );
+        args.push(SqlValue::Text(format!("{placement} %")));
     }
 
     // Move sequence search: replay the given SAN sequence from the

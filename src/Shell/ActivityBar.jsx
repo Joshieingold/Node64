@@ -3,6 +3,7 @@ import Icon from "./Icons";
 const VIEWS = [
     { key: "explorer", icon: "files", label: "Explorer" },
     { key: "search", icon: "search", label: "Search" },
+    { key: "database", icon: "database", label: "Database Search" },
     { key: "editors", icon: "editors", label: "Open Editors" },
 ];
 
