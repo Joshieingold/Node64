@@ -23,6 +23,8 @@ import {
 } from "./databasePreferences";
 
 const MAX_LOG_ENTRIES = 100;
+const START_POSITION_FEN =
+    "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 
 function extractLineMoves(movetext) {
     const cleaned = String(movetext ?? "")
@@ -771,7 +773,7 @@ export class Workbench {
         }
         return this.startPlayVsEngine({
             source: parent,
-            fen: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+            fen: START_POSITION_FEN,
             userColor: ["w", "b"].includes(userColor) ? userColor : "w",
             lineMoves,
             lineLabel: lineMoves.join(" "),
@@ -790,7 +792,7 @@ export class Workbench {
                 .join(" ");
             const title = opening ? `${players} (${opening})` : players;
             return this.startPlayVsEngine({
-                fen: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+                fen: START_POSITION_FEN,
                 userColor: ["w", "b"].includes(userColor) ? userColor : "w",
                 lineMoves,
                 lineLabel: opening || `${lineMoves.length} moves`,
@@ -802,6 +804,72 @@ export class Workbench {
         }
     }
 
+    async getTrainingBookMove({
+        fen,
+        databaseName,
+        player,
+        maxPlies = 30,
+    } = {}) {
+        const target = databaseName || this.selectedDatabase;
+        if (!target) return null;
+        if (this.selectedDatabase !== target) {
+            const opened = await this.setDefaultDatabase(target);
+            if (!opened) return null;
+        }
+        try {
+            return await backend.n64BookMove(
+                fen,
+                player || null,
+                maxPlies ?? 30,
+            );
+        } catch {
+            return null;
+        }
+    }
+
+    async startDatabasePlay({
+        mode = "database",
+        player = null,
+        databaseName = null,
+        userColor = "w",
+    } = {}) {
+        const target = databaseName || this.selectedDatabase;
+        if (!target) {
+            this.setStatus("Select a database first", true);
+            return null;
+        }
+        const cleanPlayer = String(player ?? "").trim();
+        const kind = mode === "player" ? "player" : "database";
+        if (kind === "player" && !cleanPlayer) {
+            this.setStatus("Enter a player name first", true);
+            return null;
+        }
+        if (this.selectedDatabase !== target) {
+            const opened = await this.setDefaultDatabase(target);
+            if (!opened) return null;
+        }
+        const sourceTitle =
+            kind === "player"
+                ? `${cleanPlayer} (${target})`
+                : `${target} database`;
+        return this.startPlayVsEngine({
+            fen: START_POSITION_FEN,
+            userColor: ["w", "b"].includes(userColor) ? userColor : "w",
+            title: sourceTitle,
+            tabTitle:
+                kind === "player"
+                    ? `Play ${cleanPlayer}`
+                    : `Play ${target}`,
+            book: {
+                kind,
+                databaseName: target,
+                player: cleanPlayer,
+                maxPlies: 30,
+            },
+            bookProvider: (context) => this.getTrainingBookMove(context),
+        });
+    }
+
     startPlayVsEngine({
         source = null,
         fen = null,
@@ -809,6 +877,9 @@ export class Workbench {
         lineMoves = [],
         lineLabel = "",
         title = null,
+        tabTitle = null,
+        book = null,
+        bookProvider = null,
     } = {}) {
         const parent = source ?? this._activeController();
         let startFen = fen;
@@ -840,13 +911,17 @@ export class Workbench {
             sourceTitle,
             lineMoves,
             lineLabel,
+            book,
+            bookProvider,
         });
         trainer.startSession();
         const controller = new TrainingController({
             id: crypto.randomUUID(),
-            title: lineMoves?.length
-                ? `Play Line: ${sourceTitle}`
-                : `Play vs Stockfish: ${sourceTitle}`,
+            title:
+                tabTitle ??
+                (lineMoves?.length
+                    ? `Play Line: ${sourceTitle}`
+                    : `Play vs Stockfish: ${sourceTitle}`),
             document: trainer,
         });
         this.log(`Started ${controller.title}`);

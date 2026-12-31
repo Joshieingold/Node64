@@ -5,8 +5,8 @@ use crate::db::{self, DbState, DB_EXTENSION};
 use crate::explorer;
 use crate::import;
 use crate::models::{
-    DatabaseInfo, ExplorerResult, GameRecord, GameStats, ImportSummary, PlayerListEntry,
-    PlayerProfile, SearchFilters, SearchResult,
+    BookMove, DatabaseInfo, ExplorerResult, GameRecord, GameStats, ImportSummary,
+    PlayerListEntry, PlayerProfile, SearchFilters, SearchResult,
 };
 use crate::players;
 use crate::search;
@@ -256,6 +256,16 @@ pub fn n64_explorer_by_moves(
 }
 
 #[tauri::command]
+pub fn n64_book_move(
+    fen: String,
+    player: Option<String>,
+    max_ply: Option<i64>,
+    state: State<DbState>,
+) -> Result<Option<BookMove>, String> {
+    state.with_conn(|conn| explorer::book_move(conn, &fen, player.as_deref(), max_ply))
+}
+
+#[tauri::command]
 pub fn n64_representative_games(
     fen: String,
     limit: Option<i64>,
@@ -318,6 +328,59 @@ mod tests {
         let record = get_game_record(&conn, game_id).unwrap();
         assert_eq!(record.white.as_deref(), Some("A"));
         assert_eq!(record.movetext, "e4 e5");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn book_move_filters_by_player_side_and_ply() {
+        use crate::chess::san::parse_san;
+        use crate::chess::Board;
+
+        let dir =
+            std::env::temp_dir().join(format!("node64_cmd_test_{}", crate::util::new_uuid_v4()));
+        let path = dir.join("book_test.n64db");
+        db::create_database(&path).unwrap();
+        let conn = rusqlite::Connection::open(&path).unwrap();
+        let pgn = "\
+[White \"Alice\"]\n[Black \"Bob\"]\n[Result \"*\"]\n\n1. e4 e5 2. Nf3 Nc6 *\n\n\
+[White \"Alice\"]\n[Black \"Carol\"]\n[Result \"*\"]\n\n1. e4 c5 *\n\n\
+[White \"Dave\"]\n[Black \"Alice\"]\n[Result \"*\"]\n\n1. d4 d5 *\n\n\
+[White \"Eve\"]\n[Black \"Alice\"]\n[Result \"*\"]\n\n1. e4 e5 2. Nf3 d6 *\n";
+        let summary = import::import_pgn_text(&conn, pgn, "test").unwrap();
+        assert_eq!(summary.imported, 4);
+
+        let start = explorer::book_move(&conn, START_FEN, None, None)
+            .unwrap()
+            .unwrap();
+        assert_eq!(start.san, "e4");
+        assert_eq!(start.games, 3);
+
+        let alice_start = explorer::book_move(&conn, START_FEN, Some("alice"), None)
+            .unwrap()
+            .unwrap();
+        assert_eq!(alice_start.san, "e4");
+        assert_eq!(alice_start.games, 2);
+
+        let mut board = Board::from_fen(START_FEN).unwrap();
+        let mv = parse_san(&board, "e4").unwrap();
+        board = board.apply(&mv);
+        let after_e4 = board.to_fen();
+
+        let reply = explorer::book_move(&conn, &after_e4, None, None)
+            .unwrap()
+            .unwrap();
+        assert_eq!(reply.san, "e5");
+        assert_eq!(reply.games, 2);
+
+        let alice_reply = explorer::book_move(&conn, &after_e4, Some("Alice"), None)
+            .unwrap()
+            .unwrap();
+        assert_eq!(alice_reply.san, "e5");
+        assert_eq!(alice_reply.games, 1);
+
+        assert!(explorer::book_move(&conn, &after_e4, None, Some(1))
+            .unwrap()
+            .is_none());
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

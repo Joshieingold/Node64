@@ -87,6 +87,19 @@ export class TrainingController extends DocumentController {
                               startFen: trainer.startFen,
                               sourceTitle: trainer.sourceTitle,
                               userColor: trainer.userColor,
+                              book: trainer.book
+                                  ? {
+                                        kind: trainer.book.kind,
+                                        databaseName:
+                                            trainer.book.databaseName,
+                                        player: trainer.book.player,
+                                        maxPlies: trainer.book.maxPlies,
+                                    }
+                                  : null,
+                              bookActive: !!trainer.bookActive,
+                              bookPlies: trainer.bookPlies ?? 0,
+                              bookHits: trainer.bookHits ?? 0,
+                              bookLastGames: trainer.bookLastGames ?? 0,
                           }
                         : null,
             },

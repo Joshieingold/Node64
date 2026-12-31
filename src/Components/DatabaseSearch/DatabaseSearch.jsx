@@ -270,6 +270,43 @@ export default function DatabaseSearch({ state, workbench }) {
                 </button>
             </div>
 
+            {selectedDatabase && (
+                <div className="db-search-play-row">
+                    <button
+                        type="button"
+                        title={`Play against ${selectedDatabase}'s most common opening moves; Stockfish takes over out of book`}
+                        onClick={() =>
+                            workbench.startDatabasePlay({
+                                mode: "database",
+                                databaseName: selectedDatabase,
+                            })
+                        }
+                    >
+                        Play vs database
+                    </button>
+                    <button
+                        type="button"
+                        disabled={!filters.player.trim()}
+                        title={
+                            filters.player.trim()
+                                ? `Play against ${filters.player.trim()}'s opening moves from ${selectedDatabase}`
+                                : "Enter a player name in the Player filter first"
+                        }
+                        onClick={() =>
+                            workbench.startDatabasePlay({
+                                mode: "player",
+                                player: filters.player.trim(),
+                                databaseName: selectedDatabase,
+                            })
+                        }
+                    >
+                        {filters.player.trim()
+                            ? `Play vs ${filters.player.trim()}`
+                            : "Play vs player"}
+                    </button>
+                </div>
+            )}
+
             {!selectedDatabase ? (
                 <div className="db-search-empty">
                     Choose or create a database to query its games directly.

@@ -2,7 +2,7 @@ use rusqlite::{params, Connection};
 
 use crate::chess::san::parse_san;
 use crate::chess::{Board, START_FEN};
-use crate::models::{ExplorerMove, ExplorerResult, GameSummary};
+use crate::models::{BookMove, ExplorerMove, ExplorerResult, GameSummary};
 use crate::zobrist::{hash_board, hash_to_i64};
 
 /// Build the opening explorer view for a given position (FEN) or, if none
@@ -200,4 +200,64 @@ pub fn representative_games(
         .map_err(|e| e.to_string())?;
 
     Ok(games)
+}
+
+/// Pick the most popular move from the open database for the given FEN.
+///
+/// `player` optionally restricts the book to a specific player's games on
+/// the side to move (so their own moves are what the engine follows).
+/// `max_ply` keeps the lookup to opening/middlegame book depth; once a
+/// position is missing or out of range the caller falls back to Stockfish.
+pub fn book_move(
+    conn: &Connection,
+    fen: &str,
+    player: Option<&str>,
+    max_ply: Option<i64>,
+) -> Result<Option<BookMove>, String> {
+    use crate::chess::Color;
+
+    let board = Board::from_fen(fen).map_err(|e| format!("bad FEN: {e}"))?;
+    let hash = hash_to_i64(hash_board(&board));
+    let position_id: Option<i64> = conn
+        .query_row(
+            "SELECT id FROM positions WHERE zobrist_hash = ?1",
+            params![hash],
+            |r| r.get(0),
+        )
+        .ok();
+    let Some(position_id) = position_id else {
+        return Ok(None);
+    };
+
+    let max_ply = max_ply.unwrap_or(30).clamp(1, 200);
+    let player_key = player
+        .map(|name| name.trim().to_lowercase())
+        .filter(|name| !name.is_empty())
+        .unwrap_or_default();
+    let player_clause = match board.side_to_move {
+        Color::White => "LOWER(TRIM(COALESCE(g.white, ''))) = ?3",
+        Color::Black => "LOWER(TRIM(COALESCE(g.black, ''))) = ?3",
+    };
+    let sql = format!(
+        "SELECT gp.move_san, COUNT(*) AS c
+         FROM game_positions gp
+         JOIN games g ON g.id = gp.game_id
+         WHERE gp.position_id = ?1
+           AND gp.move_san IS NOT NULL
+           AND gp.ply < ?2
+           AND (?3 = '' OR {player_clause})
+         GROUP BY gp.move_san
+         ORDER BY c DESC, gp.move_san ASC
+         LIMIT 1"
+    );
+    let mut stmt = conn.prepare(&sql).map_err(|e| e.to_string())?;
+    let row = stmt
+        .query_row(params![position_id, max_ply, player_key], |row| {
+            Ok(BookMove {
+                san: row.get(0)?,
+                games: row.get(1)?,
+            })
+        })
+        .ok();
+    Ok(row)
 }

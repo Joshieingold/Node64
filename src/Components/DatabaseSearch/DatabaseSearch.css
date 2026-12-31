@@ -321,3 +321,35 @@
     line-height: 1.5;
     text-align: center;
 }
+
+.db-search-play-row {
+    display: flex;
+    gap: 4px;
+    flex-shrink: 0;
+}
+
+.db-search-play-row button {
+    flex: 1;
+    min-width: 0;
+    padding: 4px 6px;
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    background: var(--badge-bg);
+    color: var(--fg);
+    font-size: 11px;
+    cursor: pointer;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.db-search-play-row button:hover:not(:disabled) {
+    background: var(--selection);
+    border-color: var(--accent-light);
+    color: var(--fg-bright);
+}
+
+.db-search-play-row button:disabled {
+    opacity: 0.4;
+    cursor: default;
+}

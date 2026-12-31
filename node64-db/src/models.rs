@@ -113,6 +113,13 @@ pub struct ExplorerResult {
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct BookMove {
+    pub san: String,
+    pub games: i64,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct PlayerRecord {
     pub games: i64,
     pub wins: i64,

@@ -53,12 +53,25 @@ function PlayVsEnginePage({ view, workbench, dispatch, boardActions }) {
         play.lineLength > 0 && play.linePly >= play.lineLength;
     const lineDeviated =
         play.lineLength > 0 && !play.lineActive && !lineExhausted;
+    const engineStatusText = (thinking = true) => {
+        if (play.engineStatus === "line") {
+            return thinking ? "Following opening line…" : "Line move played";
+        }
+        if (play.engineStatus === "book") {
+            return thinking
+                ? "Looking up database opening move…"
+                : "Database book move played";
+        }
+        return thinking
+            ? "Stockfish is thinking…"
+            : play.engineStatus === "error"
+              ? "Engine error"
+              : "Ready";
+    };
     const bannerText = gameOver
         ? play.resultText || "Game over"
         : play.engineThinking
-          ? play.engineStatus === "line"
-              ? "Following opening line…"
-              : "Stockfish is thinking…"
+          ? engineStatusText(true)
           : play.engineError
             ? `Engine error: ${play.engineError}`
             : "Your move";
@@ -80,6 +93,11 @@ function PlayVsEnginePage({ view, workbench, dispatch, boardActions }) {
                                   play.linePly,
                                   play.lineLength,
                               )}/${play.lineLength}`
+                            : ""}
+                        {play.book
+                            ? ` · Book ${play.bookPlies} move${
+                                  play.bookPlies === 1 ? "" : "s"
+                              }`
                             : ""}
                     </div>
                 </div>
@@ -188,6 +206,44 @@ function PlayVsEnginePage({ view, workbench, dispatch, boardActions }) {
                             </div>
                         </div>
                     )}
+                    {play.book && (
+                        <div className="engine-play-line-info">
+                            <div>
+                                <span>Opponent</span>
+                                <strong>
+                                    {play.book.kind === "player"
+                                        ? play.book.player
+                                        : play.book.databaseName}
+                                </strong>
+                            </div>
+                            <div>
+                                <span>Book source</span>
+                                <strong>
+                                    {play.book.kind === "player"
+                                        ? `${play.book.databaseName} · player moves`
+                                        : `${play.book.databaseName} · database moves`}
+                                </strong>
+                            </div>
+                            <div>
+                                <span>Book moves played</span>
+                                <strong>
+                                    {play.bookPlies}
+                                    {play.bookLastGames > 0
+                                        ? ` · last seen ${play.bookLastGames} game${
+                                              play.bookLastGames === 1
+                                                  ? ""
+                                                  : "s"
+                                          }`
+                                        : ""}
+                                </strong>
+                            </div>
+                            <div className="engine-play-line-state">
+                                {play.bookActive
+                                    ? "Following the database opening book. Stockfish takes over when out of book."
+                                    : "Out of book — Stockfish plays on its own."}
+                            </div>
+                        </div>
+                    )}
                 </section>
 
                 <section className="training-panel-section">
@@ -196,16 +252,16 @@ function PlayVsEnginePage({ view, workbench, dispatch, boardActions }) {
                         {play.engineError ? (
                             <span className="wrong">{play.engineError}</span>
                         ) : play.engineThinking ? (
-                            <span>
-                                {play.engineStatus === "line"
-                                    ? "Following opening line…"
-                                    : "Thinking…"}
-                            </span>
+                            <span>{engineStatusText(true)}</span>
                         ) : (
-                            <span className="ready">
-                                {play.engineStatus === "line"
-                                    ? "Line move played"
-                                    : "Ready"}
+                            <span
+                                className={
+                                    play.engineStatus === "error"
+                                        ? "wrong"
+                                        : "ready"
+                                }
+                            >
+                                {engineStatusText(false)}
                             </span>
                         )}
                     </div>

@@ -23,6 +23,8 @@ export default class PlayVsEngineTrainer extends StandardDocument {
         sourceTitle = "Position",
         lineMoves = [],
         lineLabel = "",
+        book = null,
+        bookProvider = null,
     } = {}) {
         super();
         this.mode = "engine-play";
@@ -48,6 +50,29 @@ export default class PlayVsEngineTrainer extends StandardDocument {
         this.lineLabel = lineLabel || "";
         this.lineActive = this.lineMoves.length > 0;
         this.linePly = 0;
+
+        this.book =
+            book && typeof book === "object"
+                ? {
+                      kind: book.kind === "player" ? "player" : "database",
+                      databaseName: String(book.databaseName ?? "").trim(),
+                      player: String(book.player ?? "").trim(),
+                      maxPlies:
+                          Number(book.maxPlies) > 0
+                              ? Math.trunc(Number(book.maxPlies))
+                              : 30,
+                  }
+                : null;
+        this.bookProvider =
+            typeof bookProvider === "function" ? bookProvider : null;
+        this.bookActive = !!(
+            this.book &&
+            this.bookProvider &&
+            this.lineMoves.length === 0
+        );
+        this.bookPlies = 0;
+        this.bookHits = 0;
+        this.bookLastGames = 0;
 
         this.status = "playing";
         this.resultText = "";
@@ -111,6 +136,14 @@ export default class PlayVsEngineTrainer extends StandardDocument {
         this._engineToken++;
         this.lineActive = this.lineMoves.length > 0;
         this.linePly = 0;
+        this.bookActive = !!(
+            this.book &&
+            this.bookProvider &&
+            this.lineMoves.length === 0
+        );
+        this.bookPlies = 0;
+        this.bookHits = 0;
+        this.bookLastGames = 0;
         this.status = "playing";
         this.resultText = "";
         this.engineThinking = false;
@@ -299,6 +332,45 @@ export default class PlayVsEngineTrainer extends StandardDocument {
                 return;
             }
             this.lineActive = false;
+        }
+
+        if (this.bookActive && this.book && this.bookProvider) {
+            this.engineThinking = true;
+            this.engineStatus = "book";
+            this.engineError = "";
+            this.notify();
+            let bookMove = null;
+            try {
+                bookMove = await this.bookProvider({
+                    fen: this.chessData.game.fen(),
+                    kind: this.book.kind,
+                    databaseName: this.book.databaseName,
+                    player: this.book.player,
+                    maxPlies: this.book.maxPlies,
+                    ply: this.chessData.getCurrentPath().length,
+                });
+            } catch {
+                bookMove = null;
+            }
+            if (this._disposed || token !== this._engineToken) return;
+            if (this.status !== "playing" || this.isUserTurn()) {
+                this.engineThinking = false;
+                this.notify();
+                return;
+            }
+            if (bookMove?.san) {
+                const played = this._playSan(bookMove.san);
+                if (played) {
+                    this.bookPlies++;
+                    this.bookHits++;
+                    this.bookLastGames = Number(bookMove.games ?? 0);
+                    this.engineThinking = false;
+                    this.engineStatus = "book";
+                    this._afterMove(played, { byEngine: true });
+                    return;
+                }
+            }
+            this.bookActive = false;
         }
 
         this.engineThinking = true;

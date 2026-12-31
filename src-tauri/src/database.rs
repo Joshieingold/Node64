@@ -4,7 +4,7 @@
 //! SQLite-backed database commands live there and delegate to `node64_db`.
 
 use node64_db::models::{
-    DatabaseInfo, ExplorerResult, GameRecord, GameStats, GameSummary, ImportSummary,
+    BookMove, DatabaseInfo, ExplorerResult, GameRecord, GameStats, GameSummary, ImportSummary,
     PlayerListEntry, PlayerProfile, SearchFilters, SearchResult,
 };
 use node64_db::DbState;
@@ -128,6 +128,16 @@ pub fn n64_explorer_by_moves(
     state: State<'_, DbState>,
 ) -> Result<ExplorerResult, String> {
     node64_db::commands::n64_explorer_by_moves(move_sequence, state)
+}
+
+#[tauri::command]
+pub fn n64_book_move(
+    fen: String,
+    player: Option<String>,
+    max_ply: Option<i64>,
+    state: State<'_, DbState>,
+) -> Result<Option<BookMove>, String> {
+    node64_db::commands::n64_book_move(fen, player, max_ply, state)
 }
 
 #[tauri::command]
