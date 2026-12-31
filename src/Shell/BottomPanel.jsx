@@ -1,4 +1,5 @@
 import Icon from "./Icons";
+import AnnotationPanel from "../Components/Notation/AnnotationPanel";
 
 const TABS = [
     { key: "problems", label: "PROBLEMS" },
@@ -8,11 +9,16 @@ const TABS = [
 
 export default function BottomPanel({ state, workbench }) {
     const { view, entries } = state.panel;
+    const tabs = state.annotationEditor
+        ? [...TABS, { key: "annotation", label: "ANNOTATION" }]
+        : TABS;
     return (
-        <div className="bottom-panel">
+        <div
+            className={`bottom-panel ${view === "annotation" ? "annotation-open" : ""}`}
+        >
             <div className="panel-header">
                 <div className="panel-tabs">
-                    {TABS.map((tab) => (
+                    {tabs.map((tab) => (
                         <div
                             key={tab.key}
                             className={`panel-tab ${view === tab.key ? "active" : ""}`}
@@ -126,6 +132,15 @@ export default function BottomPanel({ state, workbench }) {
                             </div>
                         )}
                     </div>
+                )}
+                {view === "annotation" && state.annotationEditor && (
+                    <AnnotationPanel
+                        editor={state.annotationEditor}
+                        onSave={(payload) =>
+                            workbench.saveAnnotationEditor(payload)
+                        }
+                        onCancel={() => workbench.closeAnnotationEditor()}
+                    />
                 )}
             </div>
         </div>

@@ -17,9 +17,11 @@
 .db-search-dbrow select {
     flex: 1;
     min-width: 0;
-    height: 26px;
-    padding: 0 6px;
-    font-size: 11px;
+    height: auto;
+    min-height: 30px;
+    padding: 4px 24px 4px 8px;
+    font-size: 12px;
+    line-height: 1.4;
 }
 
 .db-search-dbrow button {
@@ -49,19 +51,23 @@
     min-width: 0;
     color: var(--fg-muted);
     font-size: 11px;
+    line-height: 1.4;
 }
 
 .db-search-field input,
 .db-search-field select {
     width: 100%;
     min-width: 0;
-    height: 25px;
-    padding: 0 6px;
-    font-size: 11px;
+    height: auto;
+    min-height: 27px;
+    padding: 4px 7px;
+    font-size: 12px;
+    line-height: 1.4;
     cursor: text;
 }
 
 .db-search-field select {
+    padding-right: 24px;
     cursor: pointer;
 }
 
@@ -74,8 +80,9 @@
     top: calc(100% + 2px);
     left: 0;
     right: 0;
-    z-index: 40;
-    max-height: 160px;
+    z-index: 60;
+    width: 100%;
+    max-height: 200px;
     overflow-y: auto;
     display: flex;
     flex-direction: column;
@@ -85,18 +92,18 @@
 }
 
 .db-search-suggestion {
-    padding: 4px 6px;
+    padding: 5px 7px;
     background: transparent;
     border: none;
     border-bottom: 1px solid var(--border-subtle);
     border-radius: 0;
     color: var(--fg);
-    font-size: 11px;
+    font-size: 12px;
+    line-height: 1.4;
     text-align: left;
     cursor: pointer;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    white-space: normal;
+    overflow-wrap: anywhere;
 }
 
 .db-search-suggestion:hover {

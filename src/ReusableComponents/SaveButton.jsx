@@ -18,6 +18,8 @@ function SuggestionField({
     const [suggestions, setSuggestions] = useState([]);
     const [open, setOpen] = useState(false);
     const wrapRef = useRef(null);
+    const requestRef = useRef(0);
+    const timerRef = useRef(null);
 
     useEffect(() => {
         const close = (event) => {
@@ -26,16 +28,29 @@ function SuggestionField({
             }
         };
         document.addEventListener("mousedown", close);
-        return () => document.removeEventListener("mousedown", close);
+        return () => {
+            document.removeEventListener("mousedown", close);
+            window.clearTimeout(timerRef.current);
+        };
     }, []);
 
-    const loadSuggestions = async (text) => {
+    const loadSuggestions = (text, delay = 0) => {
         if (!workbench?.selectedDatabase) {
             setSuggestions([]);
             return;
         }
-        const results = await workbench.fieldSuggestions(field, text, 15);
-        setSuggestions(Array.isArray(results) ? results : []);
+        const requestId = ++requestRef.current;
+        window.clearTimeout(timerRef.current);
+        const run = async () => {
+            const results = await workbench.fieldSuggestions(field, text, 15);
+            if (requestId !== requestRef.current) return;
+            setSuggestions(Array.isArray(results) ? results : []);
+        };
+        if (delay > 0) {
+            timerRef.current = window.setTimeout(run, delay);
+        } else {
+            void run();
+        }
     };
 
     const handleFocus = () => {
@@ -47,10 +62,12 @@ function SuggestionField({
         const next = event.target.value;
         onChange(next);
         setOpen(true);
-        loadSuggestions(next);
+        loadSuggestions(next, 180);
     };
 
     const choose = (suggestion) => {
+        requestRef.current++;
+        window.clearTimeout(timerRef.current);
         onChange(suggestion);
         setSuggestions([]);
         setOpen(false);

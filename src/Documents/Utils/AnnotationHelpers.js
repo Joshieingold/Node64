@@ -11,6 +11,17 @@ export const ANNOTATION_SYMBOLS = {
     blunder: "??",
 };
 
+export const ANNOTATION_DESCRIPTIONS = {
+    brilliant: "A brilliant, game-changing move",
+    best: "The best move in the position",
+    excellent: "A very strong move",
+    good: "A solid, reasonable move",
+    inaccuracy: "A weak move that gives up some advantage",
+    miss: "Missed a winning tactic or opportunity",
+    mistake: "A bad move that hands the opponent an edge",
+    blunder: "A serious error losing material or the game",
+};
+
 export function classificationLabel(classification) {
     return CLASSIFICATION_META[classification]?.label ?? classification ?? "";
 }

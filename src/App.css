@@ -91,7 +91,17 @@ select {
     border: 1px solid transparent;
     border-radius: 2px;
     padding: 4px 8px;
+    line-height: 1.4;
     outline: none;
+}
+
+select {
+    padding-right: 24px;
+}
+
+select option {
+    background: var(--sidebar-bg);
+    color: var(--fg-bright);
 }
 input:focus,
 select:focus {

@@ -53,6 +53,9 @@ CREATE INDEX IF NOT EXISTS idx_games_eco     ON games(eco);
 CREATE INDEX IF NOT EXISTS idx_games_date    ON games(date);
 CREATE INDEX IF NOT EXISTS idx_games_result  ON games(result);
 CREATE INDEX IF NOT EXISTS idx_games_uuid    ON games(uuid);
+CREATE INDEX IF NOT EXISTS idx_games_opening ON games(opening_name);
+CREATE INDEX IF NOT EXISTS idx_games_event   ON games(event);
+CREATE INDEX IF NOT EXISTS idx_games_site    ON games(site);
 
 -- ---------------------------------------------------------------------
 -- Game <-> Position join table. One row per ply per game.
@@ -72,6 +75,8 @@ CREATE TABLE IF NOT EXISTS game_positions (
 
 CREATE INDEX IF NOT EXISTS idx_gp_position ON game_positions(position_id);
 CREATE INDEX IF NOT EXISTS idx_gp_game     ON game_positions(game_id);
+CREATE INDEX IF NOT EXISTS idx_gp_position_ply_move
+    ON game_positions(position_id, ply, move_san);
 
 -- ---------------------------------------------------------------------
 -- Bookkeeping

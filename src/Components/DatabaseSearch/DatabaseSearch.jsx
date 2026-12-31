@@ -98,6 +98,7 @@ function SuggestionInput({
     const [open, setOpen] = useState(false);
     const wrapRef = useRef(null);
     const requestRef = useRef(0);
+    const timerRef = useRef(null);
 
     useEffect(() => {
         const close = (event) => {
@@ -106,14 +107,25 @@ function SuggestionInput({
             }
         };
         document.addEventListener("mousedown", close);
-        return () => document.removeEventListener("mousedown", close);
+        return () => {
+            document.removeEventListener("mousedown", close);
+            window.clearTimeout(timerRef.current);
+        };
     }, []);
 
-    const loadSuggestions = async (text) => {
+    const loadSuggestions = (text, delay = 0) => {
         const requestId = ++requestRef.current;
-        const results = await workbench.fieldSuggestions(field, text, 12);
-        if (requestId !== requestRef.current) return;
-        setSuggestions(Array.isArray(results) ? results : []);
+        window.clearTimeout(timerRef.current);
+        const run = async () => {
+            const results = await workbench.fieldSuggestions(field, text, 12);
+            if (requestId !== requestRef.current) return;
+            setSuggestions(Array.isArray(results) ? results : []);
+        };
+        if (delay > 0) {
+            timerRef.current = window.setTimeout(run, delay);
+        } else {
+            void run();
+        }
     };
 
     return (
@@ -128,7 +140,7 @@ function SuggestionInput({
                     onChange={(event) => {
                         onChange(event.target.value);
                         setOpen(true);
-                        loadSuggestions(event.target.value);
+                        loadSuggestions(event.target.value, 180);
                     }}
                     onFocus={() => {
                         setOpen(true);
@@ -150,6 +162,8 @@ function SuggestionInput({
                                     event.preventDefault()
                                 }
                                 onClick={() => {
+                                    requestRef.current++;
+                                    window.clearTimeout(timerRef.current);
                                     onChange(suggestion);
                                     setOpen(false);
                                     setSuggestions([]);
@@ -195,6 +209,7 @@ export default function DatabaseSearch({ state, workbench }) {
         setError("");
         const timer = window.setTimeout(
             async () => {
+                // Keep searches batched while the user types.
                 try {
                     const [searchResult, searchStats] = await Promise.all([
                         backend.n64SearchGames(payload),
@@ -217,7 +232,7 @@ export default function DatabaseSearch({ state, workbench }) {
                     if (!cancelled) setLoading(false);
                 }
             },
-            250,
+            350,
         );
         return () => {
             cancelled = true;
@@ -329,28 +344,22 @@ export default function DatabaseSearch({ state, workbench }) {
                             workbench={workbench}
                             placeholder="White or black"
                         />
-                        <div className="db-search-pair">
-                            <SuggestionInput
-                                label="White"
-                                field="white"
-                                value={filters.white}
-                                onChange={(value) =>
-                                    updateFilter("white", value)
-                                }
-                                workbench={workbench}
-                                placeholder="White name"
-                            />
-                            <SuggestionInput
-                                label="Black"
-                                field="black"
-                                value={filters.black}
-                                onChange={(value) =>
-                                    updateFilter("black", value)
-                                }
-                                workbench={workbench}
-                                placeholder="Black name"
-                            />
-                        </div>
+                        <SuggestionInput
+                            label="White"
+                            field="white"
+                            value={filters.white}
+                            onChange={(value) => updateFilter("white", value)}
+                            workbench={workbench}
+                            placeholder="White name"
+                        />
+                        <SuggestionInput
+                            label="Black"
+                            field="black"
+                            value={filters.black}
+                            onChange={(value) => updateFilter("black", value)}
+                            workbench={workbench}
+                            placeholder="Black name"
+                        />
                         <SuggestionInput
                             label="Event"
                             field="event"
@@ -359,26 +368,24 @@ export default function DatabaseSearch({ state, workbench }) {
                             workbench={workbench}
                             placeholder="Event name"
                         />
-                        <div className="db-search-pair">
-                            <SuggestionInput
-                                label="Opening"
-                                field="opening"
-                                value={filters.opening}
-                                onChange={(value) =>
-                                    updateFilter("opening", value)
-                                }
-                                workbench={workbench}
-                                placeholder="Opening name"
-                            />
-                            <SuggestionInput
-                                label="ECO"
-                                field="eco"
-                                value={filters.eco}
-                                onChange={(value) => updateFilter("eco", value)}
-                                workbench={workbench}
-                                placeholder="e.g. B12"
-                            />
-                        </div>
+                        <SuggestionInput
+                            label="Opening"
+                            field="opening"
+                            value={filters.opening}
+                            onChange={(value) =>
+                                updateFilter("opening", value)
+                            }
+                            workbench={workbench}
+                            placeholder="Opening name"
+                        />
+                        <SuggestionInput
+                            label="ECO"
+                            field="eco"
+                            value={filters.eco}
+                            onChange={(value) => updateFilter("eco", value)}
+                            workbench={workbench}
+                            placeholder="e.g. B12"
+                        />
                         <div className="db-search-pair">
                             <label className="db-search-field">
                                 <span>Date from</span>

@@ -95,9 +95,11 @@
 }
 
 .engine-setting-field select {
-    height: 26px;
-    padding: 0 6px;
+    height: auto;
+    min-height: 28px;
+    padding: 4px 24px 4px 7px;
     font-size: 12px;
+    line-height: 1.4;
 }
 
 .engine-setting-field input[type="range"] {

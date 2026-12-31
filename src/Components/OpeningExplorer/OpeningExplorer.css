@@ -48,9 +48,11 @@
 .db-explorer-database-row select {
     flex: 1;
     min-width: 0;
-    height: 28px;
-    padding: 0 8px;
+    height: auto;
+    min-height: 30px;
+    padding: 4px 24px 4px 8px;
     font-size: 12px;
+    line-height: 1.4;
 }
 
 .db-explorer-database-row button,

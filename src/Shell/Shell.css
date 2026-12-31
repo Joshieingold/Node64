@@ -410,6 +410,7 @@
 .bottom-panel {
     height: 180px;
     min-height: 120px;
+    max-height: 60vh;
     display: flex;
     flex-direction: column;
     border-top: 1px solid var(--border);
@@ -454,6 +455,10 @@
 }
 .panel-close:hover {
     color: var(--fg-bright);
+}
+.bottom-panel.annotation-open {
+    height: 250px;
+    min-height: 210px;
 }
 .panel-body {
     flex: 1;

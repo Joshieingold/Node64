@@ -15,7 +15,8 @@
 
 .suggestion-input-wrap {
     position: relative;
-    width: 12rem;
+    width: 14rem;
+    max-width: 100%;
 }
 
 .suggestion-input-wrap input {
@@ -29,7 +30,8 @@
     left: 0;
     right: 0;
     z-index: 50;
-    max-height: 180px;
+    width: 100%;
+    max-height: 200px;
     overflow-y: auto;
     background-color: var(--sidebar-bg);
     border: 1px solid var(--border);
@@ -45,11 +47,11 @@
     border-bottom: 1px solid var(--border);
     color: var(--fg);
     font-size: 12px;
+    line-height: 1.4;
     text-align: left;
     cursor: pointer;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    white-space: normal;
+    overflow-wrap: anywhere;
 }
 
 .suggestion-item:last-child {
@@ -82,9 +84,16 @@
     background-color: var(--secondary-bg);
     color: white;
     padding: 0.5rem;
-    width: 12rem;
+    width: 14rem;
+    max-width: 100%;
+    min-height: 2.2rem;
+    line-height: 1.4;
     border-radius: 0.3rem;
     border: 1px solid var(--border);
+}
+
+.input-block select {
+    padding-right: 1.75rem;
 }
 
 .player-data-container {

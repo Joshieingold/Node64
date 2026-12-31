@@ -54,6 +54,10 @@ export class Workbench {
         this.activeTabId = null;
         this.sidebar = { visible: true, view: "explorer" };
         this.panel = { visible: false, view: "output" };
+        this.annotationEditor = null;
+        this._annotationPrevPanel = null;
+        this._viewCache = null;
+        this.suggestionCache = new Map();
         this.status = { message: "Ready", isError: false };
         this.workspaceRoot = "";
         this.explorerRevision = 0;
@@ -85,6 +89,15 @@ export class Workbench {
 
     _buildSnapshot() {
         const active = this._activeController();
+        let view = null;
+        if (active) {
+            if (this._viewCache?.controller === active) {
+                view = this._viewCache.view;
+            } else {
+                view = active.getView();
+                this._viewCache = { controller: active, view };
+            }
+        }
         return {
             tabs: this.tabs.map((c) => ({
                 id: c.id,
@@ -96,6 +109,9 @@ export class Workbench {
             activeTabId: this.activeTabId,
             sidebar: { ...this.sidebar },
             panel: { ...this.panel, entries: [...this.logs] },
+            annotationEditor: this.annotationEditor
+                ? { ...this.annotationEditor }
+                : null,
             status: { ...this.status },
             workspaceRoot: this.workspaceRoot,
             explorerRevision: this.explorerRevision,
@@ -107,7 +123,7 @@ export class Workbench {
             databaseRevision: this.databaseRevision,
             databaseManagerOpen: this.databaseManagerOpen,
             databaseImporting: this.databaseImporting,
-            view: active ? active.getView() : null,
+            view,
         };
     }
 
@@ -120,10 +136,14 @@ export class Workbench {
     }
 
     _addTab(controller) {
-        const unsubscribe = controller.subscribe(() => this._notify());
+        const unsubscribe = controller.subscribe(() => {
+            this._viewCache = null;
+            this._notify();
+        });
         this.controllerUnsubscribes.set(controller.id, unsubscribe);
         this.tabs.push(controller);
         this.activeTabId = controller.id;
+        this._viewCache = null;
         this._notify();
         return controller;
     }
@@ -200,6 +220,7 @@ export class Workbench {
                     // Ignore close failures when the database disappeared.
                 }
             }
+            this.suggestionCache.clear();
             this.databaseRevision++;
             this._notify();
             return this.databases;
@@ -230,6 +251,7 @@ export class Workbench {
             return false;
         }
         this.selectedDatabase = target;
+        this.suggestionCache.clear();
         updateDatabasePreferences({ defaultDatabase: target });
         this.databaseRevision++;
         this.log(
@@ -395,8 +417,19 @@ export class Workbench {
 
     async fieldSuggestions(field, query = "", limit = 20) {
         if (!this.selectedDatabase) return [];
+        const key = `${this.selectedDatabase}\u0000${field}\u0000${String(
+            query,
+        ).trim()}\u0000${limit}`;
+        const cached = this.suggestionCache.get(key);
+        if (cached) return cached;
         try {
-            return (await backend.n64FieldSuggestions(field, query, limit)) ?? [];
+            const results =
+                (await backend.n64FieldSuggestions(field, query, limit)) ?? [];
+            if (this.suggestionCache.size >= 300) {
+                this.suggestionCache.clear();
+            }
+            this.suggestionCache.set(key, results);
+            return results;
         } catch {
             return [];
         }
@@ -444,7 +477,15 @@ export class Workbench {
 
     activateTab(id) {
         if (this.activeTabId === id) return;
+        if (this.annotationEditor) {
+            this.annotationEditor = null;
+            if (this._annotationPrevPanel) {
+                this.panel = this._annotationPrevPanel;
+            }
+            this._annotationPrevPanel = null;
+        }
         this.activeTabId = id;
+        this._viewCache = null;
         this._notify();
     }
 
@@ -458,10 +499,74 @@ export class Workbench {
             this.controllerUnsubscribes.delete(removed.id);
         }
         removed.dispose();
+        if (this.annotationEditor?.controllerId === removed.id) {
+            this.annotationEditor = null;
+            if (this._annotationPrevPanel) {
+                this.panel = this._annotationPrevPanel;
+            }
+            this._annotationPrevPanel = null;
+        }
         if (this.activeTabId === id) {
             const next = this.tabs[Math.min(index, this.tabs.length - 1)];
             this.activeTabId = next ? next.id : null;
         }
+        this._viewCache = null;
+        this._notify();
+    }
+
+    // -- Annotations ------------------------------------------------------
+
+    openAnnotationEditor(payload = {}) {
+        const active = this._activeController();
+        const doc = active?.document;
+        if (
+            !active ||
+            !doc ||
+            typeof doc.root === "undefined" ||
+            payload.nodeId == null
+        ) {
+            return false;
+        }
+        if (!this.annotationEditor) {
+            this._annotationPrevPanel = { ...this.panel };
+        }
+        this.annotationEditor = {
+            nodeId: payload.nodeId,
+            san: String(payload.san ?? ""),
+            annotation: String(payload.annotation ?? ""),
+            classification: payload.classification ?? "",
+            controllerId: active.id,
+        };
+        this.panel = { ...this.panel, visible: true, view: "annotation" };
+        this._notify();
+        return true;
+    }
+
+    saveAnnotationEditor({ nodeId, annotation, classification } = {}) {
+        const editor = this.annotationEditor;
+        if (!editor) return false;
+        const controller =
+            this.tabs.find((tab) => tab.id === editor.controllerId) ??
+            this._activeController();
+        if (controller) {
+            controller.dispatch(Commands.NOTATION_SET_ANNOTATION, {
+                nodeId: nodeId ?? editor.nodeId,
+                annotation: String(annotation ?? "").trim(),
+                classification: classification || null,
+            });
+        }
+        this.closeAnnotationEditor();
+        return !!controller;
+    }
+
+    closeAnnotationEditor() {
+        if (!this.annotationEditor) return;
+        this.annotationEditor = null;
+        this.panel = this._annotationPrevPanel ?? {
+            ...this.panel,
+            view: "output",
+        };
+        this._annotationPrevPanel = null;
         this._notify();
     }
 
@@ -981,11 +1086,20 @@ export class Workbench {
     }
 
     togglePanel() {
+        if (this.panel.visible && this.annotationEditor) {
+            this.annotationEditor = null;
+            this._annotationPrevPanel = null;
+            this.panel = { ...this.panel, view: "output" };
+        }
         this.panel = { ...this.panel, visible: !this.panel.visible };
         this._notify();
     }
 
     setPanelView(view) {
+        if (this.annotationEditor && view !== "annotation") {
+            this.annotationEditor = null;
+            this._annotationPrevPanel = null;
+        }
         if (this.panel.visible && this.panel.view === view) {
             this.panel = { ...this.panel, visible: false };
         } else {

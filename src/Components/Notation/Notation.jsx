@@ -1,11 +1,7 @@
 import "./Notation.css";
 import ContextMenu from "../../ReusableComponents/ContextMenu";
-import Modal from "../OptionsBar/Modal";
 import { useEffect, useRef, useState } from "react";
-import {
-    CLASSIFICATION_META,
-    CLASSIFICATION_ORDER,
-} from "../../Engine/analysis";
+import { CLASSIFICATION_META } from "../../Engine/analysis";
 import { ANNOTATION_SYMBOLS } from "../../Documents/Utils/AnnotationHelpers";
 
 function MoveBadge({ classification, annotation }) {
@@ -32,9 +28,9 @@ export default function Notation({
     onTrainFromNode,
     onPlayLine,
     onSetAnnotation,
+    onRequestAnnotation,
 }) {
     const [contextMenu, setContextMenu] = useState(null);
-    const [annotationEditor, setAnnotationEditor] = useState(null);
     const containerRef = useRef(null);
 
     useEffect(() => {
@@ -69,7 +65,7 @@ export default function Notation({
     const closeContextMenu = () => setContextMenu(null);
 
     const openAnnotationEditor = (nodeId) => {
-        if (!onSetAnnotation) return;
+        if (!onRequestAnnotation && !onSetAnnotation) return;
         let found = null;
         const walk = (move) => {
             if (!move || found) return;
@@ -85,22 +81,21 @@ export default function Notation({
             walk(row.black);
             if (found) break;
         }
-        setAnnotationEditor({
+        const payload = {
             nodeId,
             san: found?.san ?? "",
             annotation: found?.annotation ?? "",
             classification: found?.classification ?? "",
-        });
-    };
-
-    const saveAnnotation = () => {
-        if (!annotationEditor) return;
-        onSetAnnotation?.(
-            annotationEditor.nodeId,
-            annotationEditor.annotation,
-            annotationEditor.classification || null,
-        );
-        setAnnotationEditor(null);
+        };
+        if (onRequestAnnotation) {
+            onRequestAnnotation(payload);
+        } else {
+            onSetAnnotation?.(
+                payload.nodeId,
+                payload.annotation,
+                payload.classification || null,
+            );
+        }
     };
 
     return (
@@ -111,7 +106,7 @@ export default function Notation({
                     y={contextMenu.y}
                     onClose={closeContextMenu}
                     items={[
-                        ...(onSetAnnotation
+                        ...(onRequestAnnotation || onSetAnnotation
                             ? [
                                   {
                                       label: "Annotate move…",
@@ -154,67 +149,6 @@ export default function Notation({
                         },
                     ]}
                 />
-            )}
-            {annotationEditor && (
-                <Modal
-                    open
-                    onClose={() => setAnnotationEditor(null)}
-                    title={`Annotate ${annotationEditor.san || "move"}`}
-                    footer={
-                        <div className="notation-annotation-actions">
-                            <button
-                                type="button"
-                                className="modal-btn"
-                                onClick={() => setAnnotationEditor(null)}
-                            >
-                                Cancel
-                            </button>
-                            <button
-                                type="button"
-                                className="modal-btn primary"
-                                onClick={saveAnnotation}
-                            >
-                                Save annotation
-                            </button>
-                        </div>
-                    }
-                >
-                    <div className="notation-annotation-form">
-                        <label>
-                            <span>Move determination</span>
-                            <select
-                                value={annotationEditor.classification}
-                                onChange={(event) =>
-                                    setAnnotationEditor((prev) => ({
-                                        ...prev,
-                                        classification: event.target.value,
-                                    }))
-                                }
-                            >
-                                <option value="">None</option>
-                                {CLASSIFICATION_ORDER.map((key) => (
-                                    <option key={key} value={key}>
-                                        {CLASSIFICATION_META[key]?.label ?? key}
-                                    </option>
-                                ))}
-                            </select>
-                        </label>
-                        <label>
-                            <span>Annotation</span>
-                            <textarea
-                                rows={4}
-                                value={annotationEditor.annotation}
-                                onChange={(event) =>
-                                    setAnnotationEditor((prev) => ({
-                                        ...prev,
-                                        annotation: event.target.value,
-                                    }))
-                                }
-                                placeholder="Write your notes about this move…"
-                            />
-                        </label>
-                    </div>
-                </Modal>
             )}
             {notation.rows.map((row) => (
                 <div key={row.number} className="notation-row-block">

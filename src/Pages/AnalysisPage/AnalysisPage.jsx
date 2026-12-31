@@ -71,6 +71,9 @@ export default function AnalysisPage({ view, workbench, dispatch }) {
                             classification,
                         })
                     }
+                    onRequestAnnotation={(payload) =>
+                        workbench.openAnnotationEditor(payload)
+                    }
                     onTrainFromNode={(nodeId) =>
                         dispatch(Commands.REQUEST_TRAINING, {
                             startNodeId: nodeId,

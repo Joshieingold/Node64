@@ -79,7 +79,7 @@ pub fn n64_import_pgn_file(
 }
 
 #[tauri::command]
-pub fn n64_search_games(
+pub async fn n64_search_games(
     filters: SearchFilters,
     state: State<'_, DbState>,
 ) -> Result<SearchResult, String> {
@@ -87,7 +87,7 @@ pub fn n64_search_games(
 }
 
 #[tauri::command]
-pub fn n64_search_stats(
+pub async fn n64_search_stats(
     filters: SearchFilters,
     state: State<'_, DbState>,
 ) -> Result<GameStats, String> {
@@ -95,7 +95,7 @@ pub fn n64_search_stats(
 }
 
 #[tauri::command]
-pub fn n64_field_suggestions(
+pub async fn n64_field_suggestions(
     field: String,
     query: Option<String>,
     limit: Option<i64>,
@@ -105,7 +105,7 @@ pub fn n64_field_suggestions(
 }
 
 #[tauri::command]
-pub fn n64_get_game(game_id: i64, state: State<'_, DbState>) -> Result<GameRecord, String> {
+pub async fn n64_get_game(game_id: i64, state: State<'_, DbState>) -> Result<GameRecord, String> {
     node64_db::commands::n64_get_game(game_id, state)
 }
 
@@ -115,7 +115,7 @@ pub fn n64_delete_game(game_id: i64, state: State<'_, DbState>) -> Result<(), St
 }
 
 #[tauri::command]
-pub fn n64_explorer_by_fen(
+pub async fn n64_explorer_by_fen(
     fen: Option<String>,
     state: State<'_, DbState>,
 ) -> Result<ExplorerResult, String> {
@@ -123,7 +123,7 @@ pub fn n64_explorer_by_fen(
 }
 
 #[tauri::command]
-pub fn n64_explorer_by_moves(
+pub async fn n64_explorer_by_moves(
     move_sequence: String,
     state: State<'_, DbState>,
 ) -> Result<ExplorerResult, String> {
@@ -131,7 +131,7 @@ pub fn n64_explorer_by_moves(
 }
 
 #[tauri::command]
-pub fn n64_book_move(
+pub async fn n64_book_move(
     fen: String,
     player: Option<String>,
     max_ply: Option<i64>,
@@ -141,7 +141,7 @@ pub fn n64_book_move(
 }
 
 #[tauri::command]
-pub fn n64_representative_games(
+pub async fn n64_representative_games(
     fen: String,
     limit: Option<i64>,
     state: State<'_, DbState>,
@@ -150,7 +150,7 @@ pub fn n64_representative_games(
 }
 
 #[tauri::command]
-pub fn n64_list_players(
+pub async fn n64_list_players(
     query: Option<String>,
     limit: Option<i64>,
     state: State<'_, DbState>,
@@ -159,7 +159,7 @@ pub fn n64_list_players(
 }
 
 #[tauri::command]
-pub fn n64_player_profile(
+pub async fn n64_player_profile(
     name: String,
     state: State<'_, DbState>,
 ) -> Result<PlayerProfile, String> {
