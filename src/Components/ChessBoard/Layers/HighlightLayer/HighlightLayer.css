@@ -25,3 +25,20 @@
     top: 50%;
     transform: translate(-50%, -50%);
 }
+
+.legal-move.legal-hover,
+.legal-capture.legal-hover {
+    background-color: rgba(255, 255, 255, 0.22);
+    box-shadow: inset 0 0 0 4px var(--legal-move-color);
+}
+
+.legal-move.legal-hover::after {
+    transform: translate(-50%, -50%) scale(1.4);
+    filter: brightness(1.15);
+}
+
+.legal-capture.legal-hover::after {
+    inset: 1%;
+    border-width: 8px;
+    filter: brightness(1.2);
+}

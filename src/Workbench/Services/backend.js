@@ -68,6 +68,11 @@ export const backend = {
     n64ListPlayers: (query = "", limit = 100) =>
         invoke("n64_list_players", { query, limit }),
     n64PlayerProfile: (name) => invoke("n64_player_profile", { name }),
+
+    // Heavy chess calculations executed in Rust
+    n64LegalMoves: (fen, square = null) =>
+        invoke("n64_legal_moves", { fen, square }),
+    n64ClassifyMove: (payload) => invoke("n64_classify_move", payload),
 };
 
 export function kindFromFileName(fileName) {

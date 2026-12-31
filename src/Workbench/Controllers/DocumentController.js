@@ -5,6 +5,7 @@ import {
     createEngineView,
     createNotationView,
     createRepertoireView,
+    snapshotRepertoireTree,
 } from "./views";
 
 export function findNode(root, id) {
@@ -63,9 +64,91 @@ export class DocumentController {
         return this.document.fileData?.path || "";
     }
 
+    _getNotationView(doc, treeVersion, currentNodeId) {
+        const cache = this._notationCache;
+        if (
+            cache &&
+            cache.root === doc.root &&
+            cache.treeVersion === treeVersion &&
+            cache.currentNodeId === currentNodeId
+        ) {
+            return cache.view;
+        }
+        const view = createNotationView(doc.root, currentNodeId);
+        this._notationCache = {
+            root: doc.root,
+            treeVersion,
+            currentNodeId,
+            view,
+        };
+        return view;
+    }
+
+    _getRepertoireView(doc, treeVersion, currentNodeId) {
+        const cache = this._repertoireCache;
+        if (
+            cache &&
+            cache.root === doc.root &&
+            cache.treeVersion === treeVersion
+        ) {
+            if (cache.view.selectedNodeId !== currentNodeId) {
+                cache.view = createRepertoireView(
+                    cache.rootSnapshot,
+                    currentNodeId,
+                );
+            }
+            return cache.view;
+        }
+        const rootSnapshot = snapshotRepertoireTree(doc.root);
+        const view = createRepertoireView(rootSnapshot, currentNodeId);
+        this._repertoireCache = {
+            root: doc.root,
+            treeVersion,
+            rootSnapshot,
+            view,
+        };
+        return view;
+    }
+
+    _getBoardView(doc, animation, currentNodeId) {
+        const orientation = doc.Orientation ?? "w";
+        const arrows = doc.currentNode?.arrows ?? [];
+        const key = [
+            doc.game.fen(),
+            currentNodeId ?? "",
+            doc.selectedSquare ?? "",
+            doc.legalMoves.join(","),
+            arrows
+                .map((arrow) => `${arrow.from}${arrow.to}${arrow.color ?? ""}`)
+                .join(","),
+            animation?.id ?? "",
+            orientation,
+            this.flipped ? "b" : "w",
+            doc.currentNode?.userClassification ?? "",
+            doc.currentNode?.move
+                ? `${doc.currentNode.move.from}${doc.currentNode.move.to}`
+                : "",
+        ].join("|");
+        if (this._boardCache?.key === key) return this._boardCache.view;
+        const view = createBoardView(doc, {
+            orientation,
+            flipped: this.flipped,
+            animation: animation
+                ? {
+                      id: animation.id,
+                      moves: animation.moves.map((move) => ({ ...move })),
+                  }
+                : null,
+        });
+        this._boardCache = { key, view };
+        return view;
+    }
+
     getView() {
         const doc = this.document;
         const animation = doc.chessData?.animation ?? null;
+        const treeVersion = doc.chessData?.treeVersion ?? 0;
+        const currentNodeId = doc.currentNode?.id ?? null;
         return {
             id: this.id,
             type: this.type,
@@ -73,19 +156,14 @@ export class DocumentController {
             path: this.path,
             dirty: this.dirty,
             fen: doc._getCurrentFen?.() ?? doc.game.fen(),
-            board: createBoardView(doc, {
-                orientation: doc.Orientation ?? "w",
-                flipped: this.flipped,
-                animation: animation
-                    ? {
-                          id: animation.id,
-                          moves: animation.moves.map((move) => ({ ...move })),
-                      }
-                    : null,
-            }),
-            notation: createNotationView(doc.root, doc.currentNode.id),
-            repertoire: createRepertoireView(doc.root, doc.currentNode.id),
-            currentNodeId: doc.currentNode?.id ?? null,
+            board: this._getBoardView(doc, animation, currentNodeId),
+            notation: this._getNotationView(doc, treeVersion, currentNodeId),
+            repertoire: this._getRepertoireView(
+                doc,
+                treeVersion,
+                currentNodeId,
+            ),
+            currentNodeId,
             players: doc.getPlayerNames(),
             engine: doc.stockfishData ? createEngineView(doc.stockfishData) : null,
             review: doc.reviewData ? doc.reviewData.getView() : null,
@@ -211,6 +289,7 @@ export class DocumentController {
                 if (!node) break;
                 node.userAnnotation = String(payload.annotation ?? "").trim();
                 node.userClassification = payload.classification || null;
+                doc.chessData?._bumpTreeVersion?.();
                 this.dirty = true;
                 this.emit();
                 break;

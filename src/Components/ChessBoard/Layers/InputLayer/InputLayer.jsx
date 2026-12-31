@@ -19,19 +19,18 @@ export default function InputLayer({
         const square = "abcdefgh"[x] + (8 - y);
         const piece = board.squares[y * 8 + x];
         const isTurnPiece = piece && piece.color === board.turn;
+        const wasSelected = board.selectedSquare === square;
+        const isDraggablePiece = !!isTurnPiece;
 
-        let isDraggablePiece = false;
-        if (
-            isTurnPiece &&
-            (!board.selectedSquare || board.selectedSquare === square)
-        ) {
-            isDraggablePiece = true;
+        if (isDraggablePiece && !wasSelected) {
+            onSelectSquare(square);
         }
 
         setDrag({
             square,
             piece: isDraggablePiece ? piece : null,
             isDraggablePiece,
+            wasSelected,
             startX: e.clientX,
             startY: e.clientY,
             x: e.clientX,

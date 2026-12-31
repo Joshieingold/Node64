@@ -29,7 +29,8 @@ export default function ReviewPage({ view, workbench, dispatch }) {
 
     const displayBoard = useMemo(() => {
         let arrows = [...(view.board.arrows ?? [])];
-        let moveAnnotation = null;
+        let moveAnnotation = view.board.moveAnnotation ?? null;
+        let changed = false;
 
         if (enginePreferences.showBestMoveArrow) {
             const arrow = bestMoveArrow(view.engine);
@@ -39,6 +40,7 @@ export default function ReviewPage({ view, workbench, dispatch }) {
                         !(existing.from === arrow.from && existing.to === arrow.to),
                 );
                 arrows.push(arrow);
+                changed = true;
             }
         }
 
@@ -50,15 +52,11 @@ export default function ReviewPage({ view, workbench, dispatch }) {
                     to: move.to,
                     classification: activeReviewMove.classification,
                 };
+                changed = true;
             }
         }
 
-        if (
-            arrows.length === (view.board.arrows?.length ?? 0) &&
-            !moveAnnotation
-        ) {
-            return view.board;
-        }
+        if (!changed) return view.board;
         return { ...view.board, arrows, moveAnnotation };
     }, [
         view.board,

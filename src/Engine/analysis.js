@@ -392,23 +392,34 @@ export function reviewMoveFromEngine({
     bestUci,
     bestSan,
     pvSan,
+    determination = null,
 }) {
     const afterMover = negateScore(afterRaw);
-    const outcome = classifyMove({
-        before,
-        afterMover,
-        playedUci: move.uci,
-        bestUci,
-    });
-    const classification = isBrilliantMove({
-        fenBefore: move.fenBefore,
-        uci: move.uci,
-        afterMover,
-        playedIsBest: outcome.classification === "best",
-    })
-        ? "brilliant"
-        : outcome.classification;
-    const { winLoss, cpl } = outcome;
+    let classification;
+    let winLoss;
+    let cpl;
+    if (determination?.classification) {
+        classification = determination.classification;
+        winLoss = determination.winLoss ?? 0;
+        cpl = determination.cpl ?? null;
+    } else {
+        const outcome = classifyMove({
+            before,
+            afterMover,
+            playedUci: move.uci,
+            bestUci,
+        });
+        classification = isBrilliantMove({
+            fenBefore: move.fenBefore,
+            uci: move.uci,
+            afterMover,
+            playedIsBest: outcome.classification === "best",
+        })
+            ? "brilliant"
+            : outcome.classification;
+        winLoss = outcome.winLoss;
+        cpl = outcome.cpl;
+    }
     const afterTurn = move.fenAfter.split(" ")[1] || "w";
     const evalWhite = scoreToWhitePov(afterRaw, afterTurn);
     return {

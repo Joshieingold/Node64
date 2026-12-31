@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import "./ChessBoard.css";
 import Frame from "./Layers/Frame/Frame";
 import SquareLayer from "./Layers/SquareLayer/SquareLayer";
@@ -38,7 +38,7 @@ function colorFromModifiers(e) {
  * reports user intent through callbacks; it has no knowledge of documents,
  * chess rules, or keyboard shortcuts.
  */
-export default function ChessBoardView({
+function ChessBoardView({
     board,
     onSquareClick = () => {},
     onSelectSquare = () => {},
@@ -53,10 +53,14 @@ export default function ChessBoardView({
     const [drag, setDrag] = useState(null);
     const [arrowDrag, setArrowDrag] = useState(null);
     const [availableSize, setAvailableSize] = useState(null);
+    const [dragHoverSquare, setDragHoverSquare] = useState(null);
     const viewportRef = useRef(null);
     const boardRef = useRef(null);
     const dragDataRef = useRef(null);
+    const dragHoverRef = useRef(null);
     const ghostRef = useRef(null);
+    const legalMovesRef = useRef(board.legalMoves ?? []);
+    legalMovesRef.current = board.legalMoves ?? [];
     const interactionRef = useRef({ onMove, onSquareClick });
     interactionRef.current = { onMove, onSquareClick };
     const { preferences, updatePreferences } = useBoardPreferences();
@@ -150,11 +154,25 @@ export default function ChessBoardView({
                 data.moved = true;
                 setDrag((d) => (d ? { ...d, moved: true } : d));
             }
-            if (data.moved) applyGhostTransform();
+            if (data.moved) {
+                applyGhostTransform();
+                const hovered = squareFromPointer(e, data.rect, flipped);
+                const nextHover =
+                    data.isDraggablePiece &&
+                    legalMovesRef.current.includes(hovered)
+                        ? hovered
+                        : null;
+                if (dragHoverRef.current !== nextHover) {
+                    dragHoverRef.current = nextHover;
+                    setDragHoverSquare(nextHover);
+                }
+            }
         };
         const finishDrag = (e, cancelled) => {
             const data = dragDataRef.current;
             dragDataRef.current = null;
+            dragHoverRef.current = null;
+            setDragHoverSquare(null);
             setDrag(null);
             if (!data || cancelled) return;
             const targetSquare = squareFromPointer(e, data.rect, flipped);
@@ -162,6 +180,10 @@ export default function ChessBoardView({
                 interactionRef.current;
             if (data.isDraggablePiece && data.moved) {
                 moveHandler(data.square, targetSquare);
+            } else if (data.isDraggablePiece && !data.moved) {
+                if (data.wasSelected) {
+                    clickHandler(data.square);
+                }
             } else {
                 clickHandler(targetSquare);
             }
@@ -263,7 +285,11 @@ export default function ChessBoardView({
                     moveAnnotation={board.moveAnnotation}
                     flipped={flipped}
                 />
-                <HighlightLayer board={board} flipped={flipped} />
+                <HighlightLayer
+                    board={board}
+                    flipped={flipped}
+                    dragHoverSquare={dragHoverSquare}
+                />
                 <PieceLayer
                     squares={board.squares}
                     drag={drag}
@@ -295,3 +321,55 @@ export default function ChessBoardView({
         </div>
     );
 }
+
+function sameArrows(a, b) {
+    const left = a ?? [];
+    const right = b ?? [];
+    if (left === right) return true;
+    if (left.length !== right.length) return false;
+    for (let i = 0; i < left.length; i++) {
+        if (
+            left[i].from !== right[i].from ||
+            left[i].to !== right[i].to ||
+            left[i].color !== right[i].color
+        ) {
+            return false;
+        }
+    }
+    return true;
+}
+
+function sameBoard(prev, next) {
+    if (prev === next) return true;
+    if (!prev || !next) return false;
+    return (
+        prev.squares === next.squares &&
+        prev.turn === next.turn &&
+        prev.flipped === next.flipped &&
+        prev.selectedSquare === next.selectedSquare &&
+        prev.legalMoves === next.legalMoves &&
+        prev.checkedKingSquare === next.checkedKingSquare &&
+        prev.lastMove === next.lastMove &&
+        prev.moveAnnotation === next.moveAnnotation &&
+        prev.animation === next.animation &&
+        prev.material === next.material &&
+        sameArrows(prev.arrows, next.arrows)
+    );
+}
+
+function areBoardPropsEqual(prev, next) {
+    return (
+        sameBoard(prev.board, next.board) &&
+        prev.onSquareClick === next.onSquareClick &&
+        prev.onSelectSquare === next.onSelectSquare &&
+        prev.onMove === next.onMove &&
+        prev.onToggleArrow === next.onToggleArrow &&
+        prev.onClearArrows === next.onClearArrows &&
+        prev.pieceSet === next.pieceSet &&
+        prev.lightSquare === next.lightSquare &&
+        prev.darkSquare === next.darkSquare &&
+        prev.blindfold === next.blindfold
+    );
+}
+
+export default memo(ChessBoardView, areBoardPropsEqual);

@@ -1,6 +1,6 @@
 import "./Notation.css";
 import ContextMenu from "../../ReusableComponents/ContextMenu";
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import { CLASSIFICATION_META } from "../../Engine/analysis";
 import { ANNOTATION_SYMBOLS } from "../../Documents/Utils/AnnotationHelpers";
 
@@ -20,7 +20,7 @@ function MoveBadge({ classification, annotation }) {
     );
 }
 
-export default function Notation({
+function Notation({
     notation,
     onSelectNode,
     onDeleteVariation,
@@ -64,8 +64,7 @@ export default function Notation({
     };
     const closeContextMenu = () => setContextMenu(null);
 
-    const openAnnotationEditor = (nodeId) => {
-        if (!onRequestAnnotation && !onSetAnnotation) return;
+    const findMove = (nodeId) => {
         let found = null;
         const walk = (move) => {
             if (!move || found) return;
@@ -81,6 +80,17 @@ export default function Notation({
             walk(row.black);
             if (found) break;
         }
+        return found;
+    };
+
+    const contextNode = contextMenu ? findMove(contextMenu.nodeId) : null;
+    const hasAnnotation = !!(
+        contextNode?.annotation || contextNode?.classification
+    );
+
+    const openAnnotationEditor = (nodeId) => {
+        if (!onRequestAnnotation && !onSetAnnotation) return;
+        const found = findMove(nodeId);
         const payload = {
             nodeId,
             san: found?.san ?? "",
@@ -115,6 +125,19 @@ export default function Notation({
                                               contextMenu.nodeId,
                                           ),
                                   },
+                                  ...(hasAnnotation && onSetAnnotation
+                                      ? [
+                                            {
+                                                label: "Delete annotation",
+                                                onClick: () =>
+                                                    onSetAnnotation(
+                                                        contextMenu.nodeId,
+                                                        "",
+                                                        null,
+                                                    ),
+                                            },
+                                        ]
+                                      : []),
                                   { divider: true },
                               ]
                             : []),
@@ -314,3 +337,5 @@ function VariationLine({ node, onMoveClick, onContextMenu }) {
 
     return <>{elements}</>;
 }
+
+export default memo(Notation);

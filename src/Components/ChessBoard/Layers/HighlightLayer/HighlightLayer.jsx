@@ -1,7 +1,7 @@
 import "./HighlightLayer.css";
 import { transformXY } from "../LayerFunctions";
 
-export default function HighlightLayer({ board, flipped }) {
+export default function HighlightLayer({ board, flipped, dragHoverSquare }) {
     const highlights = [];
     for (let y = 0; y < 8; y++) {
         for (let x = 0; x < 8; x++) {
@@ -18,10 +18,13 @@ export default function HighlightLayer({ board, flipped }) {
             }
             if (board.legalMoves.includes(square)) {
                 const piece = board.squares[y * 8 + x];
+                const hovered = square === dragHoverSquare;
                 highlights.push(
                     <div
                         key={`legal-${square}`}
-                        className={piece ? "legal-capture" : "legal-move"}
+                        className={`${piece ? "legal-capture" : "legal-move"}${
+                            hovered ? " legal-hover" : ""
+                        }`}
                         style={{ left: `${t.x * 12.5}%`, top: `${t.y * 12.5}%` }}
                     />,
                 );

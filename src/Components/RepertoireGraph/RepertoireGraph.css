@@ -170,6 +170,52 @@
     fill: #fff;
 }
 
+.node .node-annotation-badge circle {
+    stroke: rgba(255, 255, 255, 0.9);
+    stroke-width: 1.5;
+    fill: #58a6ff;
+}
+
+.node .node-annotation-badge text {
+    fill: #fff;
+    pointer-events: none;
+}
+
+.node .node-annotation-badge.brilliant circle {
+    fill: #26c2a3;
+}
+.node .node-annotation-badge.best circle,
+.node .node-annotation-badge.excellent circle {
+    fill: #3fb950;
+}
+.node .node-annotation-badge.good circle {
+    fill: #58a6ff;
+}
+.node .node-annotation-badge.inaccuracy circle {
+    fill: #d29922;
+}
+.node .node-annotation-badge.miss circle {
+    fill: #f0883e;
+}
+.node .node-annotation-badge.mistake circle,
+.node .node-annotation-badge.blunder circle {
+    fill: #f85149;
+}
+
+.node-annotation-detail {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    flex-wrap: wrap;
+    color: var(--fg);
+    font-size: 12px;
+}
+
+.node-annotation-text {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
 .node-details {
     display: flex;
     flex-direction: column;

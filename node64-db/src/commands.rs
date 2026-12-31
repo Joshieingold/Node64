@@ -1,6 +1,10 @@
 use std::path::{Path, PathBuf};
 use tauri::State;
 
+use crate::chess::analysis::{
+    classify_move_determination, legal_moves_response, LegalMovesResponse, MoveDetermination,
+    ScoreInput,
+};
 use crate::db::{self, DbState, DB_EXTENSION};
 use crate::explorer;
 use crate::import;
@@ -298,6 +302,35 @@ pub fn n64_list_players(
 #[tauri::command]
 pub fn n64_player_profile(name: String, state: State<DbState>) -> Result<PlayerProfile, String> {
     state.with_conn(|conn| players::player_profile(conn, &name))
+}
+
+// ---------------------------------------------------------------------
+// Chess calculations
+// ---------------------------------------------------------------------
+
+#[tauri::command]
+pub fn n64_legal_moves(
+    fen: String,
+    square: Option<String>,
+) -> Result<LegalMovesResponse, String> {
+    legal_moves_response(&fen, square.as_deref())
+}
+
+#[tauri::command]
+pub fn n64_classify_move(
+    fen_before: String,
+    played_uci: String,
+    before: ScoreInput,
+    after_mover: ScoreInput,
+    best_uci: Option<String>,
+) -> Result<MoveDetermination, String> {
+    classify_move_determination(
+        &fen_before,
+        &played_uci,
+        &before,
+        &after_mover,
+        best_uci.as_deref(),
+    )
 }
 
 #[cfg(test)]

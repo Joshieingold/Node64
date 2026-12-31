@@ -1,5 +1,5 @@
 import "./RepertoirePage.css";
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import RepertoireGraph from "../../Components/RepertoireGraph/RepertoireGraph";
 import TranspositionsPanel from "../../Components/RepertoireGraph/TranspositionsPanel";
 import Notation from "../../Components/Notation/Notation";
@@ -30,6 +30,54 @@ export default function RepertoirePage({ view, workbench, dispatch }) {
         return { ...view.board, arrows: [...arrows, arrow] };
     }, [view.board, view.engine, enginePreferences.showBestMoveArrow]);
 
+    const colorChoice = view.colorChoice ?? "w";
+
+    const selectGraphNode = useCallback(
+        (nodeId) => dispatch(Commands.GRAPH_SELECT_NODE, { nodeId }),
+        [dispatch],
+    );
+    const selectNotationNode = useCallback(
+        (nodeId) => dispatch(Commands.NOTATION_SELECT, { nodeId }),
+        [dispatch],
+    );
+    const deleteVariation = useCallback(
+        (nodeId) => dispatch(Commands.NOTATION_DELETE_VARIATION, { nodeId }),
+        [dispatch],
+    );
+    const promoteVariation = useCallback(
+        (nodeId) => dispatch(Commands.NOTATION_PROMOTE_VARIATION, { nodeId }),
+        [dispatch],
+    );
+    const setAnnotation = useCallback(
+        (nodeId, annotation, classification) =>
+            dispatch(Commands.NOTATION_SET_ANNOTATION, {
+                nodeId,
+                annotation,
+                classification,
+            }),
+        [dispatch],
+    );
+    const requestAnnotation = useCallback(
+        (payload) => workbench.openAnnotationEditor(payload),
+        [workbench],
+    );
+    const trainFromNode = useCallback(
+        (nodeId) =>
+            dispatch(Commands.REQUEST_TRAINING, {
+                startNodeId: nodeId,
+                userColor: colorChoice,
+            }),
+        [dispatch, colorChoice],
+    );
+    const playLine = useCallback(
+        (nodeId) =>
+            dispatch(Commands.REQUEST_PLAY_LINE, {
+                nodeId,
+                userColor: colorChoice,
+            }),
+        [dispatch, colorChoice],
+    );
+
     const tabs = [
         {
             key: "NodeView",
@@ -37,27 +85,13 @@ export default function RepertoirePage({ view, workbench, dispatch }) {
             content: (
                 <RepertoireGraph
                     repertoire={view.repertoire}
-                    onSelectNode={(nodeId) =>
-                        dispatch(Commands.GRAPH_SELECT_NODE, { nodeId })
-                    }
-                    onDeleteVariation={(nodeId) =>
-                        dispatch(Commands.NOTATION_DELETE_VARIATION, { nodeId })
-                    }
-                    onPromoteVariation={(nodeId) =>
-                        dispatch(Commands.NOTATION_PROMOTE_VARIATION, { nodeId })
-                    }
-                    onTrainFromNode={(nodeId) =>
-                        dispatch(Commands.REQUEST_TRAINING, {
-                            startNodeId: nodeId,
-                            userColor: view.colorChoice ?? "w",
-                        })
-                    }
-                    onPlayLine={(nodeId) =>
-                        dispatch(Commands.REQUEST_PLAY_LINE, {
-                            nodeId,
-                            userColor: view.colorChoice ?? "w",
-                        })
-                    }
+                    onSelectNode={selectGraphNode}
+                    onDeleteVariation={deleteVariation}
+                    onPromoteVariation={promoteVariation}
+                    onTrainFromNode={trainFromNode}
+                    onPlayLine={playLine}
+                    onSetAnnotation={setAnnotation}
+                    onRequestAnnotation={requestAnnotation}
                 />
             ),
         },
@@ -78,9 +112,7 @@ export default function RepertoirePage({ view, workbench, dispatch }) {
             content: (
                 <TranspositionsPanel
                     repertoire={view.repertoire}
-                    onSelectNode={(nodeId) =>
-                        dispatch(Commands.GRAPH_SELECT_NODE, { nodeId })
-                    }
+                    onSelectNode={selectGraphNode}
                 />
             ),
         },
@@ -90,37 +122,13 @@ export default function RepertoirePage({ view, workbench, dispatch }) {
             content: (
                 <Notation
                     notation={view.notation}
-                    onSelectNode={(nodeId) =>
-                        dispatch(Commands.NOTATION_SELECT, { nodeId })
-                    }
-                    onDeleteVariation={(nodeId) =>
-                        dispatch(Commands.NOTATION_DELETE_VARIATION, { nodeId })
-                    }
-                    onPromoteVariation={(nodeId) =>
-                        dispatch(Commands.NOTATION_PROMOTE_VARIATION, { nodeId })
-                    }
-                    onSetAnnotation={(nodeId, annotation, classification) =>
-                        dispatch(Commands.NOTATION_SET_ANNOTATION, {
-                            nodeId,
-                            annotation,
-                            classification,
-                        })
-                    }
-                    onRequestAnnotation={(payload) =>
-                        workbench.openAnnotationEditor(payload)
-                    }
-                    onTrainFromNode={(nodeId) =>
-                        dispatch(Commands.REQUEST_TRAINING, {
-                            startNodeId: nodeId,
-                            userColor: view.colorChoice ?? "w",
-                        })
-                    }
-                    onPlayLine={(nodeId) =>
-                        dispatch(Commands.REQUEST_PLAY_LINE, {
-                            nodeId,
-                            userColor: view.colorChoice ?? "w",
-                        })
-                    }
+                    onSelectNode={selectNotationNode}
+                    onDeleteVariation={deleteVariation}
+                    onPromoteVariation={promoteVariation}
+                    onSetAnnotation={setAnnotation}
+                    onRequestAnnotation={requestAnnotation}
+                    onTrainFromNode={trainFromNode}
+                    onPlayLine={playLine}
                 />
             ),
         },

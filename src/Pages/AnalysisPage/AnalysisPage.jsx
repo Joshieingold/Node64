@@ -1,5 +1,5 @@
 import "./AnalysisPage.css";
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import Notation from "../../Components/Notation/Notation";
 import EvalBar from "../../Components/StockFish/EvalBar";
 import EnginePanel from "../../Components/StockFish/EnginePanel";
@@ -48,6 +48,49 @@ export default function AnalysisPage({ view, workbench, dispatch }) {
         enginePreferences.showBestMoveArrow,
     ]);
 
+    const userColor = view.board?.orientation === "b" ? "b" : "w";
+    const selectNode = useCallback(
+        (nodeId) => dispatch(Commands.NOTATION_SELECT, { nodeId }),
+        [dispatch],
+    );
+    const deleteVariation = useCallback(
+        (nodeId) => dispatch(Commands.NOTATION_DELETE_VARIATION, { nodeId }),
+        [dispatch],
+    );
+    const promoteVariation = useCallback(
+        (nodeId) => dispatch(Commands.NOTATION_PROMOTE_VARIATION, { nodeId }),
+        [dispatch],
+    );
+    const setAnnotation = useCallback(
+        (nodeId, annotation, classification) =>
+            dispatch(Commands.NOTATION_SET_ANNOTATION, {
+                nodeId,
+                annotation,
+                classification,
+            }),
+        [dispatch],
+    );
+    const requestAnnotation = useCallback(
+        (payload) => workbench.openAnnotationEditor(payload),
+        [workbench],
+    );
+    const trainFromNode = useCallback(
+        (nodeId) =>
+            dispatch(Commands.REQUEST_TRAINING, {
+                startNodeId: nodeId,
+                userColor,
+            }),
+        [dispatch, userColor],
+    );
+    const playLine = useCallback(
+        (nodeId) =>
+            dispatch(Commands.REQUEST_PLAY_LINE, {
+                nodeId,
+                userColor,
+            }),
+        [dispatch, userColor],
+    );
+
     const tabs = [
         {
             key: "ScoreSheet",
@@ -55,39 +98,13 @@ export default function AnalysisPage({ view, workbench, dispatch }) {
             content: (
                 <Notation
                     notation={view.notation}
-                    onSelectNode={(nodeId) =>
-                        dispatch(Commands.NOTATION_SELECT, { nodeId })
-                    }
-                    onDeleteVariation={(nodeId) =>
-                        dispatch(Commands.NOTATION_DELETE_VARIATION, { nodeId })
-                    }
-                    onPromoteVariation={(nodeId) =>
-                        dispatch(Commands.NOTATION_PROMOTE_VARIATION, { nodeId })
-                    }
-                    onSetAnnotation={(nodeId, annotation, classification) =>
-                        dispatch(Commands.NOTATION_SET_ANNOTATION, {
-                            nodeId,
-                            annotation,
-                            classification,
-                        })
-                    }
-                    onRequestAnnotation={(payload) =>
-                        workbench.openAnnotationEditor(payload)
-                    }
-                    onTrainFromNode={(nodeId) =>
-                        dispatch(Commands.REQUEST_TRAINING, {
-                            startNodeId: nodeId,
-                            userColor:
-                                view.board?.orientation === "b" ? "b" : "w",
-                        })
-                    }
-                    onPlayLine={(nodeId) =>
-                        dispatch(Commands.REQUEST_PLAY_LINE, {
-                            nodeId,
-                            userColor:
-                                view.board?.orientation === "b" ? "b" : "w",
-                        })
-                    }
+                    onSelectNode={selectNode}
+                    onDeleteVariation={deleteVariation}
+                    onPromoteVariation={promoteVariation}
+                    onSetAnnotation={setAnnotation}
+                    onRequestAnnotation={requestAnnotation}
+                    onTrainFromNode={trainFromNode}
+                    onPlayLine={playLine}
                 />
             ),
         },

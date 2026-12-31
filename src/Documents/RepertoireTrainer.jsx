@@ -112,8 +112,13 @@ export default class RepertoireTrainer extends StandardDocument {
         this.chessData.currentNode = this.chessData.root;
         this.answerNode = this.trainStartNode;
 
-        for (const node of this._pathToStart()) {
-            this._playAnswerMove(node);
+        this.chessData._suppressSound = true;
+        try {
+            for (const node of this._pathToStart()) {
+                this._playAnswerMove(node);
+            }
+        } finally {
+            this.chessData._suppressSound = false;
         }
 
         this.chessData.rebuildBoard();

@@ -1,4 +1,11 @@
-import { useRef, useMemo, useCallback, useState, useEffect } from "react";
+import {
+    memo,
+    useRef,
+    useMemo,
+    useCallback,
+    useState,
+    useEffect,
+} from "react";
 import "./RepertoireGraph.css";
 import ContextMenu from "../../ReusableComponents/ContextMenu";
 import {
@@ -6,6 +13,7 @@ import {
     formatMoveList,
     layoutPositionGraph,
 } from "../../Documents/Utils/PositionGraph";
+import { ANNOTATION_SYMBOLS } from "../../Documents/Utils/AnnotationHelpers";
 
 const COLUMN_WIDTH = 60;
 const ROW_HEIGHT = 78;
@@ -28,13 +36,15 @@ function indexTree(root) {
     return byId;
 }
 
-export default function RepertoireGraph({
+function RepertoireGraph({
     repertoire,
     onSelectNode,
     onDeleteVariation,
     onPromoteVariation,
     onTrainFromNode,
     onPlayLine,
+    onRequestAnnotation,
+    onSetAnnotation,
 }) {
     const [contextMenu, setContextMenu] = useState(null);
 
@@ -237,6 +247,32 @@ export default function RepertoireGraph({
         contextNodeId != null
             ? graph.treeToNode.get(contextNodeId)?.treeNode.id ?? contextNodeId
             : null;
+    const contextTreeNode =
+        contextTreeId != null
+            ? nodesById.get(contextTreeId) ?? null
+            : null;
+    const contextHasAnnotation = !!(
+        contextTreeNode?.annotation || contextTreeNode?.classification
+    );
+    const openAnnotationEditor = (nodeId) => {
+        if (!onRequestAnnotation && !onSetAnnotation) return;
+        const treeNode = nodesById.get(nodeId);
+        const payload = {
+            nodeId,
+            san: treeNode?.move?.san ?? "",
+            annotation: treeNode?.annotation ?? "",
+            classification: treeNode?.classification ?? "",
+        };
+        if (onRequestAnnotation) {
+            onRequestAnnotation(payload);
+        } else {
+            onSetAnnotation?.(
+                payload.nodeId,
+                payload.annotation,
+                payload.classification || null,
+            );
+        }
+    };
 
     return (
         <div className="node-graph">
@@ -246,6 +282,30 @@ export default function RepertoireGraph({
                     y={contextMenu.y}
                     onClose={closeContextMenu}
                     items={[
+                        ...((onRequestAnnotation || onSetAnnotation) &&
+                        contextTreeNode?.move
+                            ? [
+                                  {
+                                      label: "Annotate move…",
+                                      onClick: () =>
+                                          openAnnotationEditor(contextTreeId),
+                                  },
+                                  ...(contextHasAnnotation && onSetAnnotation
+                                      ? [
+                                            {
+                                                label: "Delete annotation",
+                                                onClick: () =>
+                                                    onSetAnnotation(
+                                                        contextTreeId,
+                                                        "",
+                                                        null,
+                                                    ),
+                                            },
+                                        ]
+                                      : []),
+                                  { divider: true },
+                              ]
+                            : []),
                         ...(onTrainFromNode
                             ? [
                                   {
@@ -394,11 +454,18 @@ export default function RepertoireGraph({
                                     : graphNode.isTransposition
                                       ? "T"
                                       : getLabel(treeNode);
+                                const annotationSymbol = treeNode.classification
+                                    ? ANNOTATION_SYMBOLS[treeNode.classification] ?? "●"
+                                    : null;
                                 const tooltip = `${graphNode.numberedPath}\n${graphNode.fen}${
                                     graphNode.isTransposition
                                         ? `\n${graphNode.incoming.length} ways in`
                                         : ""
-                                }`;
+                                }${
+                                    treeNode.classification
+                                        ? `\n${treeNode.classification} ${annotationSymbol ?? ""}`
+                                        : ""
+                                }${treeNode.annotation ? `\n${treeNode.annotation}` : ""}`;
                                 return (
                                     <g
                                         className={nodeClass}
@@ -420,6 +487,22 @@ export default function RepertoireGraph({
                                         >
                                             {label}
                                         </text>
+                                        {annotationSymbol && (
+                                            <g
+                                                className={`node-annotation-badge ${treeNode.classification}`}
+                                                transform={`translate(${NODE_R * 0.78}, ${-NODE_R * 0.78})`}
+                                            >
+                                                <circle r={8} />
+                                                <text
+                                                    textAnchor="middle"
+                                                    dy="0.34em"
+                                                    fontSize={8}
+                                                    fontWeight={700}
+                                                >
+                                                    {annotationSymbol}
+                                                </text>
+                                            </g>
+                                        )}
                                     </g>
                                 );
                             })}
@@ -434,6 +517,35 @@ export default function RepertoireGraph({
                         : formatMoveList(selectedPathSans)}
                 </div>
                 <span className="fen-span">{selectedGraphNode.fen}</span>
+                {(selectedGraphNode.treeNode?.classification ||
+                    selectedGraphNode.treeNode?.annotation) && (
+                    <div className="node-annotation-detail">
+                        {selectedGraphNode.treeNode.classification && (
+                            <span
+                                className={`classification-badge ${
+                                    selectedGraphNode.treeNode.classification
+                                }`}
+                            >
+                                {selectedGraphNode.treeNode.classification}
+                                {ANNOTATION_SYMBOLS[
+                                    selectedGraphNode.treeNode.classification
+                                ]
+                                    ? ` ${
+                                          ANNOTATION_SYMBOLS[
+                                              selectedGraphNode.treeNode
+                                                  .classification
+                                          ]
+                                      }`
+                                    : ""}
+                            </span>
+                        )}
+                        {selectedGraphNode.treeNode.annotation && (
+                            <span className="node-annotation-text">
+                                {selectedGraphNode.treeNode.annotation}
+                            </span>
+                        )}
+                    </div>
+                )}
                 {selectedGraphNode.isTransposition && (
                     <div className="transposition-details">
                         <span className="transposition-badge">
@@ -463,3 +575,5 @@ export default function RepertoireGraph({
         </div>
     );
 }
+
+export default memo(RepertoireGraph);

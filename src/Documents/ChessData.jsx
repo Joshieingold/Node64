@@ -1,5 +1,7 @@
 import { Chess } from "chess.js";
 import { createNode } from "./Utils/NodeHelpers";
+import { isCaptureMove, playMoveSound } from "./Utils/MoveSounds";
+import { requestRustLegalMoves } from "../Engine/rustChess";
 
 export default class ChessData {
     constructor(onChange = null) {
@@ -12,11 +14,58 @@ export default class ChessData {
         this.currentNode = this.root;
         this.animation = null;
         this._animationId = 0;
+        this.treeVersion = 0;
+        this._rustLegalCache = new Map();
+        this._rustLegalPending = new Set();
+        this._suppressSound = false;
         this.onChange = onChange;
     }
 
     _emit() {
+        this._prefetchLegalMoves();
         if (this.onChange) this.onChange();
+    }
+
+    _bumpTreeVersion() {
+        this.treeVersion++;
+    }
+
+    _prefetchLegalMoves() {
+        if (typeof window === "undefined" || !window.__TAURI_INTERNALS__) {
+            return;
+        }
+        const fen = this.game.fen();
+        if (
+            this._rustLegalCache.has(fen) ||
+            this._rustLegalPending.has(fen)
+        ) {
+            return;
+        }
+        this._rustLegalPending.add(fen);
+        requestRustLegalMoves(fen)
+            .then((result) => {
+                if (!result) return;
+                if (this._rustLegalCache.size >= 160) {
+                    const oldest = this._rustLegalCache.keys().next().value;
+                    if (oldest !== undefined) {
+                        this._rustLegalCache.delete(oldest);
+                    }
+                }
+                this._rustLegalCache.set(fen, result);
+            })
+            .finally(() => {
+                this._rustLegalPending.delete(fen);
+            });
+    }
+
+    _cachedLegalMoves() {
+        const cached = this._rustLegalCache.get(this.game.fen());
+        return cached?.moves ?? null;
+    }
+
+    _playMoveSound(move) {
+        if (!move || this._suppressSound) return;
+        playMoveSound({ capture: isCaptureMove(move) });
     }
 
     _buildMoveAnimation(move, forward) {
@@ -47,8 +96,10 @@ export default class ChessData {
     _setNavigationAnimation(fromNode, toNode) {
         if (toNode && toNode.parent === fromNode && toNode.move) {
             this.animation = this._buildMoveAnimation(toNode.move, true);
+            this._playMoveSound(toNode.move);
         } else if (fromNode && fromNode.parent === toNode && fromNode.move) {
             this.animation = this._buildMoveAnimation(fromNode.move, false);
+            this._playMoveSound(fromNode.move);
         } else {
             this.animation = null;
         }
@@ -58,6 +109,7 @@ export default class ChessData {
         this.root = createNode(null, null);
         this.currentNode = this.root;
         this.animation = null;
+        this._bumpTreeVersion();
     }
 
     getPathFromRoot(node) {
@@ -98,6 +150,7 @@ export default class ChessData {
         const idx = parent.children.indexOf(node);
         if (idx === -1) return;
         parent.children.splice(idx, 1);
+        this._bumpTreeVersion();
         if (parent.activeChildIndex >= parent.children.length) {
             parent.activeChildIndex = Math.max(0, parent.children.length - 1);
         }
@@ -127,6 +180,7 @@ export default class ChessData {
         parent.children.splice(idx, 1);
         parent.children.unshift(node);
         parent.activeChildIndex = 0;
+        this._bumpTreeVersion();
         this._emit();
     }
 
@@ -189,6 +243,7 @@ export default class ChessData {
         if (!child) {
             child = createNode(result, this.currentNode);
             this.currentNode.children.push(child);
+            this._bumpTreeVersion();
         }
         this.currentNode.activeChildIndex =
             this.currentNode.children.indexOf(child);
@@ -196,6 +251,7 @@ export default class ChessData {
         this.lastMove = result;
         this.animation = null;
         this.clearSelection();
+        this._playMoveSound(result);
         this._emit();
         return result;
     }
@@ -236,6 +292,8 @@ export default class ChessData {
     }
 
     getCheckedKingSquare() {
+        const cached = this._rustLegalCache.get(this.game.fen());
+        if (cached) return cached.checkedKingSquare ?? null;
         if (!this.game.inCheck()) return null;
         const board = this.game.board();
         const color = this.game.turn();
@@ -257,6 +315,10 @@ export default class ChessData {
         return this.game.get(square);
     }
     getLegalMoves(square) {
+        const cached = this._cachedLegalMoves();
+        if (cached) {
+            return cached.filter((move) => move.from === square);
+        }
         return this.game.moves({ square, verbose: true });
     }
     isLegal(square) {

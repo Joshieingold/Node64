@@ -1,4 +1,5 @@
 import { computeMaterial } from "../../Documents/Utils/Material";
+import { classificationLabel } from "../../Documents/Utils/AnnotationHelpers";
 
 /**
  * Pure, serializable view-model builders. UI components receive these plain
@@ -22,10 +23,23 @@ export function createBoardView(doc, extra = {}) {
             );
         }
     }
+    const currentNode = doc.currentNode;
+    const manualAnnotation =
+        currentNode?.move && currentNode.userClassification
+            ? {
+                  from: currentNode.move.from,
+                  to: currentNode.move.to,
+                  classification: currentNode.userClassification,
+                  classificationLabel: classificationLabel(
+                      currentNode.userClassification,
+                  ),
+              }
+            : null;
     return {
         squares,
         turn: doc.game.turn(),
         lastMove: doc.lastMove ? { ...doc.lastMove } : null,
+        moveAnnotation: manualAnnotation,
         selectedSquare: doc.selectedSquare,
         legalMoves: [...doc.legalMoves],
         checkedKingSquare: doc.getCheckedKingSquare(),
@@ -70,18 +84,22 @@ export function createNotationView(root, currentNodeId) {
     return { rows };
 }
 
-function snapshotNode(node, parentId) {
+export function snapshotRepertoireTree(node, parentId = null) {
     return {
         id: node.id,
         parentId,
         move: node.move ? { ...node.move } : null,
-        children: node.children.map((child) => snapshotNode(child, node.id)),
+        annotation: node.userAnnotation ?? "",
+        classification: node.userClassification ?? null,
+        children: node.children.map((child) =>
+            snapshotRepertoireTree(child, node.id),
+        ),
     };
 }
 
-export function createRepertoireView(root, currentNodeId) {
+export function createRepertoireView(rootSnapshot, currentNodeId) {
     return {
-        root: snapshotNode(root, null),
+        root: rootSnapshot,
         selectedNodeId: currentNodeId,
     };
 }

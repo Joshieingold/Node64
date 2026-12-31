@@ -56,3 +56,53 @@
         inset 0 0 0 3px #ff5d5d,
         inset 0 0 18px rgba(255, 93, 93, 0.6);
 }
+
+.move-classification-badge {
+    position: absolute;
+    width: 12.5%;
+    height: 12.5%;
+    pointer-events: none;
+    z-index: 8;
+}
+
+.move-classification-badge span {
+    position: absolute;
+    top: 3%;
+    right: 3%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 32%;
+    height: 32%;
+    padding: 0 0.18em;
+    box-sizing: border-box;
+    border-radius: 999px;
+    border: 1.5px solid rgba(255, 255, 255, 0.85);
+    background: #58a6ff;
+    color: #fff;
+    font-size: clamp(8px, 1.1vw, 15px);
+    font-weight: 800;
+    line-height: 1;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+}
+
+.move-classification-badge.brilliant span {
+    background: #26c2a3;
+}
+.move-classification-badge.best span,
+.move-classification-badge.excellent span {
+    background: #3fb950;
+}
+.move-classification-badge.good span {
+    background: #58a6ff;
+}
+.move-classification-badge.inaccuracy span {
+    background: #d29922;
+}
+.move-classification-badge.miss span {
+    background: #f0883e;
+}
+.move-classification-badge.mistake span,
+.move-classification-badge.blunder span {
+    background: #f85149;
+}

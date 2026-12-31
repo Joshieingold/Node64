@@ -7,6 +7,12 @@ import {
     uciToSan,
 } from "./analysis";
 import { getEnginePreferences } from "../Workbench/enginePreferences";
+import { classifyMoveWithRust } from "./rustChess";
+
+function negateScoreValue(score) {
+    if (!score) return null;
+    return { type: score.type, value: -score.value };
+}
 
 function cloneCounts(counts = {}) {
     return { ...counts };
@@ -257,6 +263,14 @@ export default class GameReview {
             this.currentDepth = 0;
             const after = await analyzePosition(moves[i].fenAfter);
             if (!after || runId !== this.runId) return;
+            const determination = await classifyMoveWithRust({
+                fenBefore: moves[i].fenBefore,
+                playedUci: moves[i].uci,
+                before: before.score,
+                afterMover: negateScoreValue(after.score),
+                bestUci: before.bestUci,
+            });
+            if (runId !== this.runId) return;
             const reviewed = reviewMoveFromEngine({
                 move: moves[i],
                 before: before.score,
@@ -264,6 +278,7 @@ export default class GameReview {
                 bestUci: before.bestUci,
                 bestSan: before.bestSan,
                 pvSan: before.pvSan,
+                determination,
             });
             this.moves = [...this.moves, reviewed];
             this.summary = summarizeReviewMoves(this.moves);

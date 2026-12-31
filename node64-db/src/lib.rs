@@ -77,6 +77,8 @@ pub fn handler_names() -> &'static [&'static str] {
         "n64_representative_games",
         "n64_list_players",
         "n64_player_profile",
+        "n64_legal_moves",
+        "n64_classify_move",
     ]
 }
 

@@ -3,6 +3,7 @@
 //! Tauri's command macros must be expanded in the application crate, so the
 //! SQLite-backed database commands live there and delegate to `node64_db`.
 
+use node64_db::chess::analysis::{LegalMovesResponse, MoveDetermination, ScoreInput};
 use node64_db::models::{
     BookMove, DatabaseInfo, ExplorerResult, GameRecord, GameStats, GameSummary, ImportSummary,
     PlayerListEntry, PlayerProfile, SearchFilters, SearchResult,
@@ -164,4 +165,23 @@ pub async fn n64_player_profile(
     state: State<'_, DbState>,
 ) -> Result<PlayerProfile, String> {
     node64_db::commands::n64_player_profile(name, state)
+}
+
+#[tauri::command]
+pub fn n64_legal_moves(
+    fen: String,
+    square: Option<String>,
+) -> Result<LegalMovesResponse, String> {
+    node64_db::commands::n64_legal_moves(fen, square)
+}
+
+#[tauri::command]
+pub fn n64_classify_move(
+    fen_before: String,
+    played_uci: String,
+    before: ScoreInput,
+    after_mover: ScoreInput,
+    best_uci: Option<String>,
+) -> Result<MoveDetermination, String> {
+    node64_db::commands::n64_classify_move(fen_before, played_uci, before, after_mover, best_uci)
 }
