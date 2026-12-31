@@ -988,7 +988,8 @@ export default function TrainingPage({ view, workbench, dispatch }) {
 
                 {hint && awaitingUser && (
                     <div className="training-hint">
-                        Hint: <strong>{hint.san}</strong> ({hint.from} →{" "}
+                        {hint.auto ? "Line expects" : "Hint"}:{" "}
+                        <strong>{hint.san}</strong> ({hint.from} →{" "}
                         {hint.to})
                     </div>
                 )}

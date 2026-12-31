@@ -178,12 +178,38 @@ export default class RepertoireTrainer extends StandardDocument {
         return this.chessData.game.turn() === this.userColor;
     }
 
+    _hasBranchingUserMove(expected) {
+        const parent = expected?.parent ?? this.trainStartNode;
+        if (!parent) return false;
+        const color = expected?.move?.color;
+        const branchingMoves = parent.children.filter(
+            (child) =>
+                !color || !child.move?.color || child.move.color === color,
+        );
+        return branchingMoves.length > 1;
+    }
+
+    _autoHintForExpected(expected) {
+        if (!expected || !this._hasBranchingUserMove(expected)) {
+            this.hint = null;
+            return;
+        }
+        this.hint = {
+            san: expected.move.san,
+            from: expected.move.from,
+            to: expected.move.to,
+            auto: true,
+        };
+    }
+
     _maybePlayOpponentMove() {
         if (!this.currentLine || this.lineMoveIndex >= this.currentLine.length) {
             this._completeLine();
             return;
         }
         if (this.isUserTurn()) {
+            const expected = this.currentLine[this.lineMoveIndex];
+            this._autoHintForExpected(expected);
             this.status = "awaiting-user";
             this.notify();
             return;
