@@ -7,6 +7,7 @@ export default class ChessData {
         this.selectedSquare = null;
         this.legalMoves = [];
         this.root = createNode(null, null);
+        this.startFen = null;
         this.lastMove = null;
         this.currentNode = this.root;
         this.animation = null;
@@ -282,7 +283,7 @@ export default class ChessData {
     }
 
     rebuildBoard() {
-        this.game = new Chess();
+        this.game = this.startFen ? new Chess(this.startFen) : new Chess();
         const path = this.getPathFromRoot(this.currentNode);
         for (const node of path) {
             this.game.move({

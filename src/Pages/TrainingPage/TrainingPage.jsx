@@ -30,6 +30,236 @@ const COLOR_LABELS = {
     both: "Both sides",
 };
 
+function PlayVsEnginePage({ view, workbench, dispatch, boardActions }) {
+    const { preferences: trainingPreferences, updatePreferences } =
+        useTrainingPreferences();
+    const play = view.training.play;
+    const gameOver = play.status === "game-over";
+    const userColor = play.userColor ?? view.training.userColor;
+    const lineExhausted =
+        play.lineLength > 0 && play.linePly >= play.lineLength;
+    const lineDeviated =
+        play.lineLength > 0 && !play.lineActive && !lineExhausted;
+    const bannerText = gameOver
+        ? play.resultText || "Game over"
+        : play.engineThinking
+          ? play.engineStatus === "line"
+              ? "Following opening line…"
+              : "Stockfish is thinking…"
+          : play.engineError
+            ? `Engine error: ${play.engineError}`
+            : "Your move";
+
+    return (
+        <div className="training-page engine-play-page">
+            <div className="training-main">
+                <div className="training-header">
+                    <div className="training-source">
+                        <span className="training-title">
+                            {play.sourceTitle || view.title}
+                        </span>
+                        <span className="training-subtitle">{view.title}</span>
+                    </div>
+                    <div className="training-line-info">
+                        {userColor === "b" ? "Playing Black" : "Playing White"}
+                        {play.lineLength > 0
+                            ? ` · Line ${Math.min(
+                                  play.linePly,
+                                  play.lineLength,
+                              )}/${play.lineLength}`
+                            : ""}
+                    </div>
+                </div>
+
+                <div
+                    className={`training-banner ${
+                        gameOver ? "correct" : ""
+                    } ${
+                        play.engineError && !gameOver ? "wrong" : ""
+                    }`}
+                    aria-live="polite"
+                >
+                    {bannerText}
+                </div>
+
+                {gameOver ? (
+                    <div className="training-complete-screen">
+                        <h2>{play.resultText || "Game over"}</h2>
+                        <p>
+                            {play.lineLength > 0
+                                ? lineExhausted
+                                    ? "Opening line followed to the end, then Stockfish played on its own."
+                                    : lineDeviated
+                                      ? "Opening line deviated — Stockfish played on its own."
+                                      : "Opening line practice."
+                                : "Play from position vs Stockfish"}
+                        </p>
+                        <div className="training-button-row">
+                            <button
+                                type="button"
+                                onClick={() =>
+                                    dispatch(Commands.TRAIN_RESTART)
+                                }
+                            >
+                                Play again
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() =>
+                                    dispatch(Commands.TRAIN_PLAY_SET_COLOR, {
+                                        color: userColor === "w" ? "b" : "w",
+                                    })
+                                }
+                            >
+                                Switch to {userColor === "w" ? "Black" : "White"}
+                            </button>
+                        </div>
+                    </div>
+                ) : (
+                    <div className="training-board-container">
+                        <MaterialDock material={view.board.material} />
+                        <div className="training-board-row">
+                            <div className="training-board-stage">
+                                <ChessBoardView
+                                    board={view.board}
+                                    blindfold={trainingPreferences.blindfold}
+                                    {...boardActions}
+                                />
+                            </div>
+                        </div>
+                    </div>
+                )}
+            </div>
+
+            <aside className="training-side-panel">
+                <section className="training-panel-section">
+                    <h3>Play vs Stockfish</h3>
+                    <div className="training-color-picker">
+                        <label htmlFor="play-color">Play as</label>
+                        <select
+                            id="play-color"
+                            value={userColor}
+                            onChange={(event) =>
+                                dispatch(Commands.TRAIN_PLAY_SET_COLOR, {
+                                    color: event.target.value,
+                                })
+                            }
+                        >
+                            <option value="w">White</option>
+                            <option value="b">Black</option>
+                        </select>
+                    </div>
+                    {play.lineLength > 0 && (
+                        <div className="engine-play-line-info">
+                            <div>
+                                <span>Opening line</span>
+                                <strong>
+                                    {play.lineLabel || "Selected line"}
+                                </strong>
+                            </div>
+                            <div>
+                                <span>Line progress</span>
+                                <strong>
+                                    {Math.min(play.linePly, play.lineLength)} /{" "}
+                                    {play.lineLength} plies
+                                </strong>
+                            </div>
+                            <div className="engine-play-line-state">
+                                {lineExhausted
+                                    ? "Line exhausted — Stockfish plays on its own."
+                                    : lineDeviated
+                                      ? "Line deviated — Stockfish plays on its own."
+                                      : play.lineActive
+                                        ? "Following the selected opening line."
+                                        : "Preparing line…"}
+                            </div>
+                        </div>
+                    )}
+                </section>
+
+                <section className="training-panel-section">
+                    <h3>Stockfish</h3>
+                    <div className="engine-play-engine-status">
+                        {play.engineError ? (
+                            <span className="wrong">{play.engineError}</span>
+                        ) : play.engineThinking ? (
+                            <span>
+                                {play.engineStatus === "line"
+                                    ? "Following opening line…"
+                                    : "Thinking…"}
+                            </span>
+                        ) : (
+                            <span className="ready">
+                                {play.engineStatus === "line"
+                                    ? "Line move played"
+                                    : "Ready"}
+                            </span>
+                        )}
+                    </div>
+                    <button
+                        type="button"
+                        className="training-open-settings"
+                        onClick={() => workbench?.setSettingsOpen(true)}
+                    >
+                        Engine & board settings…
+                    </button>
+                </section>
+
+                <section className="training-panel-section">
+                    <h3>Options</h3>
+                    <div className="training-toggles">
+                        <label className="training-toggle">
+                            <input
+                                type="checkbox"
+                                checked={trainingPreferences.blindfold}
+                                onChange={(event) =>
+                                    updatePreferences({
+                                        blindfold: event.target.checked,
+                                    })
+                                }
+                            />
+                            <span>Blindfold mode</span>
+                        </label>
+                        <label className="training-toggle">
+                            <input
+                                type="checkbox"
+                                checked={trainingPreferences.ttsMoves}
+                                onChange={(event) =>
+                                    updatePreferences({
+                                        ttsMoves: event.target.checked,
+                                    })
+                                }
+                            />
+                            <span>Read moves aloud (TTS)</span>
+                        </label>
+                    </div>
+                    <div className="training-button-row">
+                        <button
+                            type="button"
+                            onClick={() => dispatch(Commands.TRAIN_RESTART)}
+                        >
+                            Restart game
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => dispatch(Commands.FLIP_BOARD)}
+                        >
+                            Flip board
+                        </button>
+                    </div>
+                </section>
+
+                <div className="training-help">
+                    Play a game from this position against Stockfish. The engine
+                    moves automatically; change “Play as” to switch sides. When
+                    an opening line is loaded, the engine follows it until it is
+                    exhausted, then plays on its own.
+                </div>
+            </aside>
+        </div>
+    );
+}
+
 function SquareDrillPage({ view, workbench, dispatch, boardActions }) {
     const drill = view.training.drill;
     const running = drill.status === "drill-running";
@@ -337,6 +567,17 @@ export default function TrainingPage({ view, workbench, dispatch }) {
     if (view.training.mode === "square-drill") {
         return (
             <SquareDrillPage
+                view={view}
+                workbench={workbench}
+                dispatch={dispatch}
+                boardActions={boardActions}
+            />
+        );
+    }
+
+    if (view.training.mode === "engine-play") {
+        return (
+            <PlayVsEnginePage
                 view={view}
                 workbench={workbench}
                 dispatch={dispatch}

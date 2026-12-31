@@ -72,6 +72,22 @@ export class TrainingController extends DocumentController {
                               newBest: trainer.newBest,
                           }
                         : null,
+                play:
+                    trainer.mode === "engine-play"
+                        ? {
+                              status: trainer.status,
+                              resultText: trainer.resultText,
+                              engineThinking: trainer.engineThinking,
+                              engineStatus: trainer.engineStatus,
+                              engineError: trainer.engineError,
+                              lineActive: trainer.lineActive,
+                              linePly: trainer.linePly,
+                              lineLength: trainer.lineMoves.length,
+                              lineLabel: trainer.lineLabel,
+                              startFen: trainer.startFen,
+                              sourceTitle: trainer.sourceTitle,
+                          }
+                        : null,
             },
         };
     }
@@ -93,9 +109,24 @@ export class TrainingController extends DocumentController {
                     this.document.startDrill?.();
                     break;
                 }
+                if (this.document.mode === "engine-play") {
+                    this.colorChoice = this.document.userColor;
+                    this.flipped = this.colorChoice === "b";
+                    this.document.startSession();
+                    break;
+                }
                 this.document.userColor = this.colorChoice;
                 this.document.startSession();
                 break;
+            case Commands.TRAIN_PLAY_SET_COLOR: {
+                const color = ["w", "b"].includes(payload.color)
+                    ? payload.color
+                    : "w";
+                this.colorChoice = color;
+                this.flipped = color === "b";
+                this.document.setUserColor?.(color);
+                break;
+            }
             case Commands.TRAIN_DRILL_START:
                 this.document.startDrill?.();
                 break;

@@ -10,6 +10,7 @@ const PATHS = {
     chevronDown: "M4 6l4 4 4-4",
     chevronRight: "M6 4l4 4-4 4",
     close: "M4 4l8 8M12 4l-8 8",
+    play: "M4.5 2.8v10.4L13 8z",
     copy: "M5.5 5.5h7v8h-7zM3.5 10.5h-1v-8h7v1",
     paste: "M5.5 2.5h5v2h-5zM4 3.5h-1v10h10v-10h-1M5.5 8h5M5.5 10.5h3.5",
     fen: "M3 3h10v10H3zM5 6h6M5 8h4M5 10h5",

@@ -7,6 +7,7 @@ import {
 import AnalysisDocument from "../Documents/AnalysisDocument";
 import RepertoireTrainer from "../Documents/RepertoireTrainer";
 import SquareDrillTrainer from "../Documents/SquareDrillTrainer";
+import PlayVsEngineTrainer from "../Documents/PlayVsEngineTrainer";
 import { AnalysisController } from "./Controllers/AnalysisController";
 import { RepertoireController } from "./Controllers/RepertoireController";
 import { TrainingController } from "./Controllers/TrainingController";
@@ -719,6 +720,57 @@ export class Workbench {
         const colorLabel =
             color === "both" ? "Both sides" : color === "w" ? "White" : "Black";
         this.log(`Started training ${parent.title} (${colorLabel})`);
+        return this._addTab(controller);
+    }
+
+    startPlayVsEngine({
+        source = null,
+        fen = null,
+        userColor = null,
+        lineMoves = [],
+        lineLabel = "",
+        title = null,
+    } = {}) {
+        const parent = source ?? this._activeController();
+        let startFen = fen;
+        let sourceTitle = title ?? parent?.title ?? "Position";
+        if (!startFen) {
+            const doc = parent?.document;
+            if (!parent || parent.type === "training" || !doc?.game) {
+                this.setStatus(
+                    "Open a document or position to play vs Stockfish",
+                    true,
+                );
+                return null;
+            }
+            startFen = doc._getCurrentFen?.() ?? doc.game.fen();
+        }
+        if (!startFen) {
+            this.setStatus(
+                "Open a document or position to play vs Stockfish",
+                true,
+            );
+            return null;
+        }
+        if (!userColor) {
+            userColor = startFen.split(/\s+/)[1] === "b" ? "b" : "w";
+        }
+        const trainer = new PlayVsEngineTrainer({
+            fen: startFen,
+            userColor: ["w", "b"].includes(userColor) ? userColor : null,
+            sourceTitle,
+            lineMoves,
+            lineLabel,
+        });
+        trainer.startSession();
+        const controller = new TrainingController({
+            id: crypto.randomUUID(),
+            title: lineMoves?.length
+                ? `Play Line: ${sourceTitle}`
+                : `Play vs Stockfish: ${sourceTitle}`,
+            document: trainer,
+        });
+        this.log(`Started ${controller.title}`);
         return this._addTab(controller);
     }
 

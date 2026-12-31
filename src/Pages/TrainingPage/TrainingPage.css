@@ -563,3 +563,58 @@
 .square-drill-highscores strong {
     color: var(--fg-bright);
 }
+
+/* ---- Play vs Stockfish / opening line ---- */
+.engine-play-line-info {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 7px 8px;
+    background: var(--editor-bg);
+    border: 1px solid var(--border-subtle);
+    font-size: 11px;
+}
+
+.engine-play-line-info > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.engine-play-line-info span {
+    color: var(--fg-muted);
+}
+
+.engine-play-line-info strong {
+    color: var(--fg-bright);
+    font-weight: 500;
+    text-align: right;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 62%;
+}
+
+.engine-play-line-info .engine-play-line-state {
+    display: block;
+    padding-top: 4px;
+    border-top: 1px solid var(--border-subtle);
+    color: var(--fg-muted);
+    line-height: 1.4;
+}
+
+.engine-play-engine-status {
+    padding: 6px 8px;
+    background: var(--editor-bg);
+    border: 1px solid var(--border-subtle);
+    font-size: 12px;
+}
+
+.engine-play-engine-status .ready {
+    color: var(--success);
+}
+
+.engine-play-engine-status .wrong {
+    color: var(--error);
+    word-break: break-word;
+}

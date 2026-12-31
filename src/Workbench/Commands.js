@@ -38,6 +38,7 @@ export const Commands = {
     TRAIN_DRILL_START: "train/drillStart",
     TRAIN_DRILL_RESET: "train/drillReset",
     TRAIN_DRILL_SET_DURATION: "train/drillSetDuration",
+    TRAIN_PLAY_SET_COLOR: "train/playSetColor",
     REQUEST_TRAINING: "document/requestTraining",
     STATS_ADD_FILES: "stats/addFiles",
     STATS_REMOVE_FILE: "stats/removeFile",

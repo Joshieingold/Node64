@@ -106,6 +106,15 @@ export default function EditorArea({ state, workbench, dispatch }) {
                     {active?.board && active.type !== "training" && (
                         <div
                             className="editor-action"
+                            title="Play from current position vs Stockfish"
+                            onClick={() => workbench.startPlayVsEngine()}
+                        >
+                            <Icon name="play" size={15} />
+                        </div>
+                    )}
+                    {active?.board && active.type !== "training" && (
+                        <div
+                            className="editor-action"
                             title="Save (Ctrl+S)"
                             onClick={() => workbench.saveActive()}
                         >
