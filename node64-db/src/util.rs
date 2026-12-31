@@ -33,6 +33,11 @@ fn next_u64() -> u64 {
     })
 }
 
+/// Generate a uniformly distributed float in `[0, 1)`.
+pub fn random_unit() -> f64 {
+    (next_u64() >> 11) as f64 / ((1u64 << 53) as f64)
+}
+
 /// Generate a random UUID (v4 format, RFC 4122 variant bits set).
 pub fn new_uuid_v4() -> String {
     let hi = next_u64();

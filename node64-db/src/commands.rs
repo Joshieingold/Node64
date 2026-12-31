@@ -262,7 +262,15 @@ pub fn n64_book_move(
     max_ply: Option<i64>,
     state: State<DbState>,
 ) -> Result<Option<BookMove>, String> {
-    state.with_conn(|conn| explorer::book_move(conn, &fen, player.as_deref(), max_ply))
+    state.with_conn(|conn| {
+        explorer::book_move(
+            conn,
+            &fen,
+            player.as_deref(),
+            max_ply,
+            crate::util::random_unit(),
+        )
+    })
 }
 
 #[tauri::command]
@@ -349,13 +357,25 @@ mod tests {
         let summary = import::import_pgn_text(&conn, pgn, "test").unwrap();
         assert_eq!(summary.imported, 4);
 
-        let start = explorer::book_move(&conn, START_FEN, None, None)
+        let start = explorer::book_move(&conn, START_FEN, None, None, 0.0)
             .unwrap()
             .unwrap();
         assert_eq!(start.san, "e4");
         assert_eq!(start.games, 3);
 
-        let alice_start = explorer::book_move(&conn, START_FEN, Some("alice"), None)
+        // d4 was played in 1 of 4 games (25%): it should be picked once the
+        // random roll crosses the 75% cumulative threshold for e4.
+        let start_low = explorer::book_move(&conn, START_FEN, None, None, 0.74)
+            .unwrap()
+            .unwrap();
+        assert_eq!(start_low.san, "e4");
+        let start_high = explorer::book_move(&conn, START_FEN, None, None, 0.75)
+            .unwrap()
+            .unwrap();
+        assert_eq!(start_high.san, "d4");
+        assert_eq!(start_high.games, 1);
+
+        let alice_start = explorer::book_move(&conn, START_FEN, Some("alice"), None, 0.5)
             .unwrap()
             .unwrap();
         assert_eq!(alice_start.san, "e4");
@@ -366,19 +386,25 @@ mod tests {
         board = board.apply(&mv);
         let after_e4 = board.to_fen();
 
-        let reply = explorer::book_move(&conn, &after_e4, None, None)
+        // After 1.e4: e5 in 2 games (67%), c5 in 1 game (33%).
+        let reply = explorer::book_move(&conn, &after_e4, None, None, 0.66)
             .unwrap()
             .unwrap();
         assert_eq!(reply.san, "e5");
         assert_eq!(reply.games, 2);
+        let reply_rare = explorer::book_move(&conn, &after_e4, None, None, 0.67)
+            .unwrap()
+            .unwrap();
+        assert_eq!(reply_rare.san, "c5");
+        assert_eq!(reply_rare.games, 1);
 
-        let alice_reply = explorer::book_move(&conn, &after_e4, Some("Alice"), None)
+        let alice_reply = explorer::book_move(&conn, &after_e4, Some("Alice"), None, 0.9)
             .unwrap()
             .unwrap();
         assert_eq!(alice_reply.san, "e5");
         assert_eq!(alice_reply.games, 1);
 
-        assert!(explorer::book_move(&conn, &after_e4, None, Some(1))
+        assert!(explorer::book_move(&conn, &after_e4, None, Some(1), 0.5)
             .unwrap()
             .is_none());
         let _ = std::fs::remove_dir_all(&dir);

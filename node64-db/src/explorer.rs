@@ -202,17 +202,21 @@ pub fn representative_games(
     Ok(games)
 }
 
-/// Pick the most popular move from the open database for the given FEN.
+/// Pick a move from the open database for the given FEN, weighted by how
+/// often that move was played in the matching games.
 ///
 /// `player` optionally restricts the book to a specific player's games on
 /// the side to move (so their own moves are what the engine follows).
 /// `max_ply` keeps the lookup to opening/middlegame book depth; once a
 /// position is missing or out of range the caller falls back to Stockfish.
+/// `roll` is a uniform random value in `[0, 1)` used to sample the weighted
+/// distribution (e.g. e4 played in 75% of games is chosen ~75% of the time).
 pub fn book_move(
     conn: &Connection,
     fen: &str,
     player: Option<&str>,
     max_ply: Option<i64>,
+    roll: f64,
 ) -> Result<Option<BookMove>, String> {
     use crate::chess::Color;
 
@@ -247,17 +251,39 @@ pub fn book_move(
            AND gp.ply < ?2
            AND (?3 = '' OR {player_clause})
          GROUP BY gp.move_san
-         ORDER BY c DESC, gp.move_san ASC
-         LIMIT 1"
+         ORDER BY c DESC, gp.move_san ASC"
     );
     let mut stmt = conn.prepare(&sql).map_err(|e| e.to_string())?;
-    let row = stmt
-        .query_row(params![position_id, max_ply, player_key], |row| {
+    let rows = stmt
+        .query_map(params![position_id, max_ply, player_key], |row| {
             Ok(BookMove {
                 san: row.get(0)?,
                 games: row.get(1)?,
             })
         })
-        .ok();
-    Ok(row)
+        .map_err(|e| e.to_string())?
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(|e| e.to_string())?;
+    if rows.is_empty() {
+        return Ok(None);
+    }
+
+    let total: i64 = rows.iter().map(|m| m.games.max(0)).sum();
+    if total <= 0 {
+        return Ok(None);
+    }
+    let roll = if roll.is_finite() {
+        roll.clamp(0.0, 1.0)
+    } else {
+        0.0
+    };
+    let target = ((roll * total as f64).floor() as i64).min(total - 1);
+    let mut cumulative = 0i64;
+    for mv in rows {
+        cumulative += mv.games.max(0);
+        if target < cumulative {
+            return Ok(Some(mv));
+        }
+    }
+    Ok(None)
 }
