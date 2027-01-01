@@ -7,7 +7,7 @@ const FILES = "abcdefgh";
 
 export const STORY_DIFFICULTIES = {
     easy: {
-        label: "Easy",
+        label: "Not often (easier)",
         gapMin: 7,
         gapMax: 11,
         tickMs: 2200,
@@ -21,7 +21,7 @@ export const STORY_DIFFICULTIES = {
         maxLevel: 2,
     },
     hard: {
-        label: "Hard",
+        label: "Often (harder)",
         gapMin: 2,
         gapMax: 5,
         tickMs: 1600,
@@ -461,7 +461,7 @@ export default class BlindfoldStoryTrainer extends StandardDocument {
         if (whitePawns.length > 0) {
             add(
                 "pawns",
-                "Select every square occupied by a White pawn.",
+                "Click every square that has a White pawn on it.",
                 whitePawns.map((piece) => piece.square),
                 1,
                 "pawns-w",
@@ -470,7 +470,7 @@ export default class BlindfoldStoryTrainer extends StandardDocument {
         if (blackPawns.length > 0) {
             add(
                 "pawns",
-                "Select every square occupied by a Black pawn.",
+                "Click every square that has a Black pawn on it.",
                 blackPawns.map((piece) => piece.square),
                 1,
                 "pawns-b",
@@ -479,7 +479,7 @@ export default class BlindfoldStoryTrainer extends StandardDocument {
         if (pawns.length > 0) {
             add(
                 "pawns",
-                "Select every square occupied by a pawn.",
+                "Click every square that has a pawn on it (either color).",
                 pawns.map((piece) => piece.square),
                 1,
                 "pawns-all",
@@ -492,13 +492,20 @@ export default class BlindfoldStoryTrainer extends StandardDocument {
                     (piece) => piece.color === color && piece.type === type,
                 );
                 if (matching.length === 0) continue;
+                const pieceName = pieceLabel(
+                    color,
+                    type,
+                    matching.length,
+                );
                 add(
                     "piece",
-                    `Select every square occupied by ${pieceLabel(
-                        color,
-                        type,
-                        matching.length,
-                    )}.`,
+                    `Click every square that has ${
+                        matching.length === 1
+                            ? `a ${COLOR_NAMES[color]} ${
+                                  PIECE_NAMES[type].one
+                              }`
+                            : pieceName
+                    } on it.`,
                     matching.map((piece) => piece.square),
                     1,
                     `piece-${color}-${type}`,
@@ -512,11 +519,7 @@ export default class BlindfoldStoryTrainer extends StandardDocument {
                 if (controlled.size > 0) {
                     add(
                         "control",
-                        `Select every square controlled by ${pieceLabel(
-                            color,
-                            type,
-                            matching.length,
-                        )}.`,
+                        `Click every square where ${pieceName} could capture an opposing piece, if one stood there.`,
                         [...controlled],
                         1,
                         `control-${color}-${type}`,
@@ -535,11 +538,11 @@ export default class BlindfoldStoryTrainer extends StandardDocument {
                 if (controlled.size > 0) {
                     add(
                         "control",
-                        `Select every square controlled by ${pieceLabel(
+                        `Click every square where ${pieceLabel(
                             color,
                             "p",
                             colorPawns.length,
-                        )}.`,
+                        )} could capture an opposing piece, if one stood there.`,
                         [...controlled],
                         1,
                         `control-${color}-p`,
@@ -551,9 +554,9 @@ export default class BlindfoldStoryTrainer extends StandardDocument {
             if (captures.size > 0) {
                 add(
                     "pawnCaptures",
-                    `Select every square where a ${
+                    `Click every square where a ${
                         COLOR_NAMES[color]
-                    } pawn can capture an enemy piece.`,
+                    } pawn could capture an opposing piece right now.`,
                     [...captures],
                     1,
                     `captures-${color}`,
@@ -564,9 +567,9 @@ export default class BlindfoldStoryTrainer extends StandardDocument {
             if (allControl.size > 0) {
                 add(
                     "allControl",
-                    `Select every square controlled by all of ${
+                    `Click every square where any ${
                         COLOR_NAMES[color]
-                    }'s pieces.`,
+                    } piece could capture an opposing piece, if one stood there.`,
                     [...allControl],
                     2,
                     `all-control-${color}`,
@@ -585,9 +588,9 @@ export default class BlindfoldStoryTrainer extends StandardDocument {
             if (attacked.length > 0) {
                 add(
                     "attacked",
-                    `Select every square occupied by a ${
+                    `Click every square that has a ${
                         COLOR_NAMES[color]
-                    } piece that ${COLOR_NAMES[enemy]} attacks right now.`,
+                    } piece on it that ${COLOR_NAMES[enemy]} could capture right now.`,
                     attacked,
                     3,
                     `attacked-${color}`,
@@ -602,7 +605,7 @@ export default class BlindfoldStoryTrainer extends StandardDocument {
         if (captures.size > 0) {
             add(
                 "pawnCaptures",
-                "Select every square where any pawn can capture an enemy piece.",
+                "Click every square where any pawn could capture an opposing piece right now.",
                 [...captures],
                 1,
                 "captures-all",

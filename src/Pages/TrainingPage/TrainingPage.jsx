@@ -359,16 +359,16 @@ function BlindfoldStoryPage({ view, dispatch, boardActions }) {
               )
             : 0;
     const bannerText = complete
-        ? "Story complete"
+        ? "All done — you finished the story."
         : quiz
-          ? "Blindfold quiz — select your answer squares on the empty board"
+          ? "Your turn: click the squares that match the question, then press Check answer."
           : feedback
             ? feedback.correct
-                ? "Correct!"
-                : "Not quite — correct squares are green, extra picks are red"
+                ? "Correct! Press Continue story to keep going."
+                : "Not quite. Green squares are right. Red squares were extra picks."
             : story.playing
-              ? "Storyteller is reading the game…"
-              : "Story paused";
+              ? "Just listen. The moves are being read out. Press Pause any time."
+              : "Paused. Press Play to keep going, or Read next move to hear one move.";
     const bannerClass = feedback
         ? feedback.correct
             ? "correct"
@@ -388,8 +388,8 @@ function BlindfoldStoryPage({ view, dispatch, boardActions }) {
                         <span className="training-subtitle">
                             {view.title}
                             {story.showBoard
-                                ? " · board revealed for verification"
-                                : ""}
+                                ? " · board is shown so you can check the position"
+                                : " · board stays hidden while you listen"}
                         </span>
                     </div>
                     <div className="training-line-info">
@@ -407,20 +407,33 @@ function BlindfoldStoryPage({ view, dispatch, boardActions }) {
 
                 {quiz && story.question && (
                     <div className="story-quiz-card">
-                        <div className="story-quiz-label">
-                            Blindfold quiz
-                        </div>
+                        <div className="story-quiz-label">Your turn</div>
                         <div className="story-quiz-prompt">
                             {story.question.prompt}
                         </div>
+                        <p className="story-quiz-help">
+                            Click squares on the empty board. Click a square
+                            again to remove it. When your answer is ready,
+                            press Check answer.
+                        </p>
+                        <div className="story-quiz-picks">
+                            {story.selectedSquares.length === 0 ? (
+                                <span>No squares picked yet.</span>
+                            ) : (
+                                <>
+                                    <span>Your picks:</span>
+                                    {story.selectedSquares.map((square) => (
+                                        <span
+                                            key={square}
+                                            className="story-pick-chip"
+                                        >
+                                            {square}
+                                        </span>
+                                    ))}
+                                </>
+                            )}
+                        </div>
                         <div className="story-quiz-actions">
-                            <span>
-                                {story.selectedSquares.length} square
-                                {story.selectedSquares.length === 1
-                                    ? ""
-                                    : "s"}{" "}
-                                selected
-                            </span>
                             <button
                                 type="button"
                                 disabled={story.selectedSquares.length === 0}
@@ -428,7 +441,7 @@ function BlindfoldStoryPage({ view, dispatch, boardActions }) {
                                     dispatch(Commands.TRAIN_STORY_SUBMIT)
                                 }
                             >
-                                Submit answer
+                                Check answer
                             </button>
                             <button
                                 type="button"
@@ -437,7 +450,7 @@ function BlindfoldStoryPage({ view, dispatch, boardActions }) {
                                     dispatch(Commands.TRAIN_STORY_CLEAR)
                                 }
                             >
-                                Clear
+                                Clear picks
                             </button>
                         </div>
                     </div>
@@ -449,11 +462,31 @@ function BlindfoldStoryPage({ view, dispatch, boardActions }) {
                             feedback.correct ? "correct" : "wrong"
                         }`}
                     >
-                        <span>
-                            {feedback.correct
-                                ? "Correct!"
-                                : "Not quite. Correct squares are green; extra picks are red."}
-                        </span>
+                        <div className="story-feedback-text">
+                            <strong>
+                                {feedback.correct ? "Correct!" : "Not quite."}
+                            </strong>
+                            <span>
+                                Right squares:{" "}
+                                {feedback.expected.join(", ")}
+                            </span>
+                            {feedback.selected.some(
+                                (square) =>
+                                    !feedback.expected.includes(square),
+                            ) && (
+                                <span>
+                                    Extra picks:{" "}
+                                    {feedback.selected
+                                        .filter(
+                                            (square) =>
+                                                !feedback.expected.includes(
+                                                    square,
+                                                ),
+                                        )
+                                        .join(", ")}
+                                </span>
+                            )}
+                        </div>
                         <button
                             type="button"
                             onClick={() =>
@@ -461,7 +494,7 @@ function BlindfoldStoryPage({ view, dispatch, boardActions }) {
                             }
                         >
                             {story.ply >= story.totalPlies
-                                ? "Finish story"
+                                ? "See results"
                                 : "Continue story"}
                         </button>
                     </div>
@@ -469,17 +502,17 @@ function BlindfoldStoryPage({ view, dispatch, boardActions }) {
 
                 {complete ? (
                     <div className="training-complete-screen">
-                        <h2>Story Complete</h2>
+                        <h2>Story finished</h2>
                         <p>
-                            {story.totalPlies} moves told ·{" "}
-                            {story.stats.quizCorrect} /{" "}
-                            {story.stats.quizAnswered} quiz answers correct
+                            You heard {story.totalPlies} moves and got{" "}
+                            {story.stats.quizCorrect} of{" "}
+                            {story.stats.quizAnswered} questions right.
                         </p>
                         <button
                             type="button"
                             onClick={() => dispatch(Commands.TRAIN_RESTART)}
                         >
-                            Tell it again
+                            Read it again
                         </button>
                     </div>
                 ) : (
@@ -498,13 +531,13 @@ function BlindfoldStoryPage({ view, dispatch, boardActions }) {
 
             <aside className="training-side-panel">
                 <section className="training-panel-section">
-                    <h3>Story</h3>
+                    <h3>Story controls</h3>
                     <div className="training-progress-block">
                         <div className="training-progress-label">
-                            <span>Progress</span>
+                            <span>Moves read</span>
                             <span>
-                                {Math.min(story.ply, story.totalPlies)} /{" "}
-                                {story.totalPlies} plies
+                                {Math.min(story.ply, story.totalPlies)} of{" "}
+                                {story.totalPlies}
                             </span>
                         </div>
                         <div className="training-progress-bar">
@@ -515,7 +548,9 @@ function BlindfoldStoryPage({ view, dispatch, boardActions }) {
                         </div>
                     </div>
                     <div className="training-color-picker">
-                        <label htmlFor="story-difficulty">Difficulty</label>
+                        <label htmlFor="story-difficulty">
+                            How often to ask questions
+                        </label>
                         <select
                             id="story-difficulty"
                             value={story.difficulty}
@@ -556,7 +591,7 @@ function BlindfoldStoryPage({ view, dispatch, boardActions }) {
                                 dispatch(Commands.TRAIN_STORY_STEP)
                             }
                         >
-                            Next move
+                            Read next move
                         </button>
                         <button
                             type="button"
@@ -565,19 +600,19 @@ function BlindfoldStoryPage({ view, dispatch, boardActions }) {
                                 dispatch(Commands.TRAIN_STORY_REPLAY)
                             }
                         >
-                            Replay last move
+                            Repeat last move
                         </button>
                         <button
                             type="button"
                             onClick={() => dispatch(Commands.TRAIN_RESTART)}
                         >
-                            Restart story
+                            Start over
                         </button>
                     </div>
                 </section>
 
                 <section className="training-panel-section">
-                    <h3>Narration</h3>
+                    <h3>Reading options</h3>
                     <div className="training-toggles">
                         <label className="training-toggle">
                             <input
@@ -603,11 +638,11 @@ function BlindfoldStoryPage({ view, dispatch, boardActions }) {
                                     )
                                 }
                             />
-                            <span>Read moves aloud (TTS)</span>
+                            <span>Read moves out loud</span>
                         </label>
                         <label
                             className="training-toggle"
-                            title="Reveal the position on the board for verification"
+                            title="Show the real pieces so you can check the position"
                         >
                             <input
                                 type="checkbox"
@@ -619,18 +654,18 @@ function BlindfoldStoryPage({ view, dispatch, boardActions }) {
                                     )
                                 }
                             />
-                            <span>Show board (verification)</span>
+                            <span>Show board so I can check</span>
                         </label>
                     </div>
                 </section>
 
                 <section className="training-panel-section">
-                    <h3>Story Text</h3>
+                    <h3>Moves read so far</h3>
                     {story.showMoveText ? (
                         <div className="story-feed" aria-live="polite">
                             {story.log.length === 0 ? (
                                 <span className="story-feed-empty">
-                                    Narrated moves will appear here.
+                                    Moves will appear here as they are read.
                                 </span>
                             ) : (
                                 story.log.map((entry) => (
@@ -648,20 +683,21 @@ function BlindfoldStoryPage({ view, dispatch, boardActions }) {
                         </div>
                     ) : (
                         <div className="story-feed-empty">
-                            Move text is turned off.
+                            Move text is turned off. Turn on “Show moves as
+                            text” under Reading options to see the moves.
                         </div>
                     )}
                 </section>
 
                 <section className="training-panel-section">
-                    <h3>Quiz Score</h3>
+                    <h3>Quiz score</h3>
                     <div className="training-stats-grid">
                         <div className="training-stat">
                             <span className="training-stat-value correct">
                                 {story.stats.quizCorrect}
                             </span>
                             <span className="training-stat-label">
-                                Correct
+                                Right answers
                             </span>
                         </div>
                         <div className="training-stat">
@@ -669,7 +705,7 @@ function BlindfoldStoryPage({ view, dispatch, boardActions }) {
                                 {story.stats.quizAnswered}
                             </span>
                             <span className="training-stat-label">
-                                Answered
+                                Questions answered
                             </span>
                         </div>
                         <div className="training-stat wide">
@@ -677,19 +713,32 @@ function BlindfoldStoryPage({ view, dispatch, boardActions }) {
                                 {quizAccuracy}%
                             </span>
                             <span className="training-stat-label">
-                                Quiz accuracy
+                                Score
                             </span>
                         </div>
                     </div>
                 </section>
 
-                <div className="training-help">
-                    Listen to the game or read the narrated moves without
-                    seeing the board. At random quiz points, click squares on
-                    the empty board to answer, then submit. Questions never
-                    point to a piece's square. Use Show board to verify the
-                    position, and Replay last move to hear or read a move
-                    again.
+                <div className="training-help story-help">
+                    <strong>How this works</strong>
+                    <ol>
+                        <li>
+                            Listen to the moves. The board stays hidden on
+                            purpose.
+                        </li>
+                        <li>
+                            When a question appears, click the squares you
+                            think are right on the empty board.
+                        </li>
+                        <li>
+                            Press Check answer. Green squares are right. Red
+                            squares were extra picks.
+                        </li>
+                        <li>
+                            Turn on “Show board so I can check” any time you
+                            want to see the pieces.
+                        </li>
+                    </ol>
                 </div>
             </aside>
         </div>
