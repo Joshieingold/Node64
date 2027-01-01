@@ -9,6 +9,7 @@ import { useBoardActions } from "../../Workbench/useBoardActions";
 import { useTrainingPreferences } from "../../Workbench/trainingPreferences";
 import { useEnginePreferences } from "../../Workbench/enginePreferences";
 import { bestMoveArrow } from "../../Engine/analysis";
+import CollapsibleSection from "../../ReusableComponents/CollapsibleSection";
 import {
     moveSpeechText,
     speakText,
@@ -1524,7 +1525,7 @@ export default function TrainingPage({ view, workbench, dispatch }) {
                 </section>
 
                 <section className="training-panel-section">
-                    <h3>Options</h3>
+                    <h3>Controls</h3>
                     <div className="training-color-picker">
                         <label htmlFor="training-color">Train as</label>
                         <select
@@ -1541,6 +1542,65 @@ export default function TrainingPage({ view, workbench, dispatch }) {
                             <option value="both">Both sides</option>
                         </select>
                     </div>
+                    <div className="training-button-row">
+                        <button
+                            type="button"
+                            onClick={() => dispatch(Commands.TRAIN_HINT)}
+                            disabled={!awaitingUser}
+                        >
+                            Hint
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => dispatch(Commands.TRAIN_NEXT_LINE)}
+                            disabled={status !== "line-complete"}
+                        >
+                            Next line
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() =>
+                                dispatch(Commands.TRAIN_RESTART_LINE)
+                            }
+                            disabled={isComplete || totalLines === 0}
+                        >
+                            Replay line
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => dispatch(Commands.TRAIN_SKIP_LINE)}
+                            disabled={isComplete || totalLines === 0}
+                        >
+                            Skip line
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => dispatch(Commands.FLIP_BOARD)}
+                        >
+                            Flip board
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => dispatch(Commands.TRAIN_RESTART)}
+                            disabled={totalLines === 0}
+                        >
+                            Restart session
+                        </button>
+                    </div>
+                    <button
+                        type="button"
+                        className="training-open-settings"
+                        onClick={() => workbench?.setSettingsOpen(true)}
+                    >
+                        Board appearance & size…
+                    </button>
+                </section>
+
+                <CollapsibleSection
+                    title="Training options"
+                    className="training-panel-section"
+                    defaultOpen={false}
+                >
                     <div className="training-toggles">
                         <label className="training-toggle">
                             <input
@@ -1626,59 +1686,7 @@ export default function TrainingPage({ view, workbench, dispatch }) {
                             <span>Type moves</span>
                         </label>
                     </div>
-                    <div className="training-button-row">
-                        <button
-                            type="button"
-                            onClick={() => dispatch(Commands.TRAIN_HINT)}
-                            disabled={!awaitingUser}
-                        >
-                            Hint
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => dispatch(Commands.TRAIN_NEXT_LINE)}
-                            disabled={status !== "line-complete"}
-                        >
-                            Next line
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() =>
-                                dispatch(Commands.TRAIN_RESTART_LINE)
-                            }
-                            disabled={isComplete || totalLines === 0}
-                        >
-                            Replay line
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => dispatch(Commands.TRAIN_SKIP_LINE)}
-                            disabled={isComplete || totalLines === 0}
-                        >
-                            Skip line
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => dispatch(Commands.FLIP_BOARD)}
-                        >
-                            Flip board
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => dispatch(Commands.TRAIN_RESTART)}
-                            disabled={totalLines === 0}
-                        >
-                            Restart session
-                        </button>
-                    </div>
-                    <button
-                        type="button"
-                        className="training-open-settings"
-                        onClick={() => workbench?.setSettingsOpen(true)}
-                    >
-                        Board appearance & size…
-                    </button>
-                </section>
+                </CollapsibleSection>
 
                 {hint && awaitingUser && (
                     <div className="training-hint">

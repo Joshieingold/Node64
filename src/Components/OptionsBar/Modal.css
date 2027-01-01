@@ -143,13 +143,14 @@
     padding: 4px 8px;
     border: 1px solid var(--border);
     border-radius: 4px;
-    background: var(--secondary-bg);
+    background-color: var(--secondary-bg);
     color: var(--fg-bright);
     font-size: 12px;
 }
 
 .save-modal-footer .input-wrapper select {
     min-width: 110px;
+    padding-right: 26px;
 }
 
 .save-modal-footer .modal-button-container {

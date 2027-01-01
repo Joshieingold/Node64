@@ -129,13 +129,17 @@
 
 .notation-annotation-form select,
 .notation-annotation-form textarea {
-    background: var(--editor-bg);
+    background-color: var(--editor-bg);
     color: var(--fg-bright);
     border: 1px solid var(--border);
     padding: 6px 8px;
     font-size: 12px;
     resize: vertical;
     font-family: inherit;
+}
+
+.notation-annotation-form select {
+    padding-right: 26px;
 }
 
 .notation-annotation-actions {

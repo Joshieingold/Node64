@@ -1,0 +1,50 @@
+.collapsible-section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-width: 0;
+}
+
+.collapsible-section-heading {
+    margin: 0;
+    font: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
+}
+
+.collapsible-section-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 0;
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.collapsible-section-toggle:hover {
+    background: transparent;
+    color: var(--fg-bright);
+}
+
+.collapsible-section-chevron {
+    width: 10px;
+    flex-shrink: 0;
+    color: var(--fg-muted);
+    font-size: 10px;
+    line-height: 1;
+}
+
+.collapsible-section-body {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}

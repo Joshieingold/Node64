@@ -11,6 +11,7 @@ import {
 } from "../../Components/ChessBoard/boardPreferences";
 import "./SettingsModal.css";
 import EngineSettings from "../../Components/StockFish/EngineSettings";
+import CollapsibleSection from "../CollapsibleSection";
 
 const PIECE_PREVIEWS = [
     { color: "w", type: "k" },
@@ -63,8 +64,11 @@ export default function SettingsModal({
     return (
         <Modal open={open} onClose={onClose} title="Settings">
             <div className="settings-panel">
-                <section className="settings-section">
-                    <h4>Default Database</h4>
+                <CollapsibleSection
+                    title="Default Database"
+                    className="settings-section"
+                    headingLevel="h4"
+                >
                     <div className="settings-database-row">
                         <select
                             aria-label="Default chess database"
@@ -99,10 +103,13 @@ export default function SettingsModal({
                         Used by the opening explorer in analysis and repertoire
                         views. The selection is remembered between sessions.
                     </p>
-                </section>
+                </CollapsibleSection>
 
-                <section className="settings-section">
-                    <h4>Board Size</h4>
+                <CollapsibleSection
+                    title="Board Size"
+                    className="settings-section"
+                    headingLevel="h4"
+                >
                     <div className="settings-size-row">
                         <input
                             id="settings-board-size"
@@ -126,10 +133,13 @@ export default function SettingsModal({
                         The size is shared across all tabs and remembered
                         between sessions.
                     </p>
-                </section>
+                </CollapsibleSection>
 
-                <section className="settings-section">
-                    <h4>Pieces</h4>
+                <CollapsibleSection
+                    title="Pieces"
+                    className="settings-section"
+                    headingLevel="h4"
+                >
                     <div className="settings-piece-row">
                         <div className="settings-piece-preview">
                             {PIECE_PREVIEWS.map((piece) => (
@@ -159,10 +169,14 @@ export default function SettingsModal({
                             ))}
                         </select>
                     </div>
-                </section>
+                </CollapsibleSection>
 
-                <section className="settings-section">
-                    <h4>Board Colors</h4>
+                <CollapsibleSection
+                    title="Board Colors"
+                    className="settings-section"
+                    headingLevel="h4"
+                    defaultOpen={false}
+                >
                     <div className="settings-preset-grid">
                         {BOARD_COLOR_PRESETS.map((preset) => (
                             <button
@@ -278,12 +292,16 @@ export default function SettingsModal({
                             );
                         })}
                     </div>
-                </section>
+                </CollapsibleSection>
 
-                <section className="settings-section">
-                    <h4>Stockfish Engine</h4>
+                <CollapsibleSection
+                    title="Stockfish Engine"
+                    className="settings-section"
+                    headingLevel="h4"
+                    defaultOpen={false}
+                >
                     <EngineSettings />
-                </section>
+                </CollapsibleSection>
 
                 <div className="settings-actions">
                     <button

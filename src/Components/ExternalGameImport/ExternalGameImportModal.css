@@ -41,6 +41,11 @@
     font-size: 12px;
 }
 
+.external-import-grid select,
+.external-import-subfields select {
+    padding-right: 26px;
+}
+
 .external-import-grid small,
 .external-import-option small {
     color: var(--fg-muted);

@@ -235,6 +235,7 @@ export default function DatabaseSearch({ state, workbench }) {
     const [filters, setFilters] = useState(EMPTY_FILTERS);
     const [view, setView] = useState("games");
     const [showBoard, setShowBoard] = useState(false);
+    const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
     const [offset, setOffset] = useState(0);
     const [refreshToken, setRefreshToken] = useState(0);
     const [result, setResult] = useState({ games: [], totalCount: 0 });
@@ -303,15 +304,35 @@ export default function DatabaseSearch({ state, workbench }) {
         setOffset(0);
         setFilters(EMPTY_FILTERS);
         setShowBoard(false);
+        setShowAdvancedFilters(false);
     };
 
     const games = result.games;
     const totalCount = result.totalCount;
     const hasNext = offset + games.length < totalCount;
     const hasPrev = offset > 0;
-    const hasActiveFilters = Object.values(filters).some(
-        (value) => String(value ?? "").trim().length > 0,
+    const hasActiveFilters = Object.entries(filters).some(
+        ([key, value]) =>
+            key !== "determinationColor" &&
+            String(value ?? "").trim().length > 0,
     );
+    const advancedFilterKeys = [
+        "white",
+        "black",
+        "event",
+        "eco",
+        "minElo",
+        "fen",
+        "pieceFen",
+        "moveSequence",
+        "whiteAccuracyMin",
+        "blackAccuracyMin",
+        "determination",
+        "minDeterminationCount",
+    ];
+    const advancedActiveCount = advancedFilterKeys.filter((key) =>
+        String(filters[key] ?? "").trim(),
+    ).length;
 
     return (
         <div className="db-search">
@@ -453,30 +474,6 @@ export default function DatabaseSearch({ state, workbench }) {
                             placeholder="White or black"
                         />
                         <SuggestionInput
-                            label="White"
-                            field="white"
-                            value={filters.white}
-                            onChange={(value) => updateFilter("white", value)}
-                            workbench={workbench}
-                            placeholder="White name"
-                        />
-                        <SuggestionInput
-                            label="Black"
-                            field="black"
-                            value={filters.black}
-                            onChange={(value) => updateFilter("black", value)}
-                            workbench={workbench}
-                            placeholder="Black name"
-                        />
-                        <SuggestionInput
-                            label="Event"
-                            field="event"
-                            value={filters.event}
-                            onChange={(value) => updateFilter("event", value)}
-                            workbench={workbench}
-                            placeholder="Event name"
-                        />
-                        <SuggestionInput
                             label="Opening"
                             field="opening"
                             value={filters.opening}
@@ -485,14 +482,6 @@ export default function DatabaseSearch({ state, workbench }) {
                             }
                             workbench={workbench}
                             placeholder="Opening name"
-                        />
-                        <SuggestionInput
-                            label="ECO"
-                            field="eco"
-                            value={filters.eco}
-                            onChange={(value) => updateFilter("eco", value)}
-                            workbench={workbench}
-                            placeholder="e.g. B12"
                         />
                         <div className="db-search-pair">
                             <label className="db-search-field">
@@ -558,162 +547,247 @@ export default function DatabaseSearch({ state, workbench }) {
                                 />
                             </label>
                         </div>
-                        <label className="db-search-field">
-                            <span>FEN (exact position)</span>
-                            <input
-                                type="text"
-                                value={filters.fen}
-                                placeholder="rnbqkbnr/… w KQkq - 0 1"
-                                onChange={(event) =>
-                                    updateFilter("fen", event.target.value)
-                                }
-                            />
-                        </label>
-                        <label className="db-search-field">
-                            <span>Move sequence</span>
-                            <input
-                                type="text"
-                                value={filters.moveSequence}
-                                placeholder="1.e4 c6 2.d4 d5"
-                                onChange={(event) =>
-                                    updateFilter(
-                                        "moveSequence",
-                                        event.target.value,
-                                    )
-                                }
-                            />
-                        </label>
 
-                        <div className="db-search-pair">
-                            <label className="db-search-field">
-                                <span>White accuracy ≥</span>
-                                <input
-                                    type="number"
-                                    min={0}
-                                    max={100}
-                                    step={0.1}
-                                    value={filters.whiteAccuracyMin}
-                                    placeholder="0–100"
-                                    onChange={(event) =>
-                                        updateFilter(
-                                            "whiteAccuracyMin",
-                                            event.target.value,
-                                        )
-                                    }
-                                />
-                            </label>
-                            <label className="db-search-field">
-                                <span>Black accuracy ≥</span>
-                                <input
-                                    type="number"
-                                    min={0}
-                                    max={100}
-                                    step={0.1}
-                                    value={filters.blackAccuracyMin}
-                                    placeholder="0–100"
-                                    onChange={(event) =>
-                                        updateFilter(
-                                            "blackAccuracyMin",
-                                            event.target.value,
-                                        )
-                                    }
-                                />
-                            </label>
-                        </div>
-                        <div className="db-search-triple">
-                            <label className="db-search-field">
-                                <span>Move determination</span>
-                                <select
-                                    value={filters.determination}
-                                    onChange={(event) =>
-                                        updateFilter(
-                                            "determination",
-                                            event.target.value,
-                                        )
-                                    }
-                                >
-                                    <option value="">Any</option>
-                                    {DETERMINATIONS.map(([value, label]) => (
-                                        <option key={value} value={value}>
-                                            {label}
-                                        </option>
-                                    ))}
-                                </select>
-                            </label>
-                            <label className="db-search-field">
-                                <span>Count ≥</span>
-                                <input
-                                    type="number"
-                                    min={1}
-                                    step={1}
-                                    value={filters.minDeterminationCount}
-                                    placeholder="1"
-                                    disabled={!filters.determination}
-                                    onChange={(event) =>
-                                        updateFilter(
-                                            "minDeterminationCount",
-                                            event.target.value,
-                                        )
-                                    }
-                                />
-                            </label>
-                            <label className="db-search-field">
-                                <span>For</span>
-                                <select
-                                    value={filters.determinationColor}
-                                    disabled={!filters.determination}
-                                    onChange={(event) =>
-                                        updateFilter(
-                                            "determinationColor",
-                                            event.target.value,
-                                        )
-                                    }
-                                >
-                                    <option value="either">Either</option>
-                                    <option value="white">White</option>
-                                    <option value="black">Black</option>
-                                </select>
-                            </label>
-                        </div>
-
-                        <div className="db-search-board-toggle">
-                            <button
-                                type="button"
-                                className={showBoard ? "active" : ""}
-                                onClick={() => setShowBoard((open) => !open)}
-                            >
-                                {showBoard ? "Hide visual board" : "Visual FEN board"}
-                            </button>
-                            {filters.pieceFen && (
-                                <button
-                                    type="button"
-                                    className="db-search-clear-board"
-                                    title="Clear visual board filter"
-                                    onClick={() =>
-                                        updateFilter("pieceFen", "")
-                                    }
-                                >
-                                    Clear
-                                </button>
+                        <button
+                            type="button"
+                            className={`db-search-advanced-toggle ${
+                                showAdvancedFilters ? "open" : ""
+                            }`}
+                            aria-expanded={showAdvancedFilters}
+                            onClick={() =>
+                                setShowAdvancedFilters((open) => !open)
+                            }
+                        >
+                            <span>
+                                {showAdvancedFilters ? "▾" : "▸"} Advanced
+                                filters
+                            </span>
+                            {advancedActiveCount > 0 && (
+                                <span className="db-search-advanced-count">
+                                    {advancedActiveCount} active
+                                </span>
                             )}
-                        </div>
-                        {showBoard && (
-                            <div className="db-search-board-panel">
-                                <p>
-                                    Click a piece, then click squares to place
-                                    it. Right-click a square to erase. Matches
-                                    piece placement regardless of side to move
-                                    or castling rights.
-                                </p>
-                                <FenBoardPicker
-                                    value={
-                                        filters.pieceFen ||
-                                        "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR"
+                        </button>
+
+                        {showAdvancedFilters && (
+                            <div className="db-search-advanced">
+                                <SuggestionInput
+                                    label="White"
+                                    field="white"
+                                    value={filters.white}
+                                    onChange={(value) =>
+                                        updateFilter("white", value)
                                     }
-                                    onChange={(placement) =>
-                                        updateFilter("pieceFen", placement)
-                                    }
+                                    workbench={workbench}
+                                    placeholder="White name"
                                 />
+                                <SuggestionInput
+                                    label="Black"
+                                    field="black"
+                                    value={filters.black}
+                                    onChange={(value) =>
+                                        updateFilter("black", value)
+                                    }
+                                    workbench={workbench}
+                                    placeholder="Black name"
+                                />
+                                <SuggestionInput
+                                    label="Event"
+                                    field="event"
+                                    value={filters.event}
+                                    onChange={(value) =>
+                                        updateFilter("event", value)
+                                    }
+                                    workbench={workbench}
+                                    placeholder="Event name"
+                                />
+                                <SuggestionInput
+                                    label="ECO"
+                                    field="eco"
+                                    value={filters.eco}
+                                    onChange={(value) =>
+                                        updateFilter("eco", value)
+                                    }
+                                    workbench={workbench}
+                                    placeholder="e.g. B12"
+                                />
+                                <label className="db-search-field">
+                                    <span>FEN (exact position)</span>
+                                    <input
+                                        type="text"
+                                        value={filters.fen}
+                                        placeholder="rnbqkbnr/… w KQkq - 0 1"
+                                        onChange={(event) =>
+                                            updateFilter(
+                                                "fen",
+                                                event.target.value,
+                                            )
+                                        }
+                                    />
+                                </label>
+                                <label className="db-search-field">
+                                    <span>Move sequence</span>
+                                    <input
+                                        type="text"
+                                        value={filters.moveSequence}
+                                        placeholder="1.e4 c6 2.d4 d5"
+                                        onChange={(event) =>
+                                            updateFilter(
+                                                "moveSequence",
+                                                event.target.value,
+                                            )
+                                        }
+                                    />
+                                </label>
+                                <div className="db-search-pair">
+                                    <label className="db-search-field">
+                                        <span>White accuracy ≥</span>
+                                        <input
+                                            type="number"
+                                            min={0}
+                                            max={100}
+                                            step={0.1}
+                                            value={filters.whiteAccuracyMin}
+                                            placeholder="0–100"
+                                            onChange={(event) =>
+                                                updateFilter(
+                                                    "whiteAccuracyMin",
+                                                    event.target.value,
+                                                )
+                                            }
+                                        />
+                                    </label>
+                                    <label className="db-search-field">
+                                        <span>Black accuracy ≥</span>
+                                        <input
+                                            type="number"
+                                            min={0}
+                                            max={100}
+                                            step={0.1}
+                                            value={filters.blackAccuracyMin}
+                                            placeholder="0–100"
+                                            onChange={(event) =>
+                                                updateFilter(
+                                                    "blackAccuracyMin",
+                                                    event.target.value,
+                                                )
+                                            }
+                                        />
+                                    </label>
+                                </div>
+                                <div className="db-search-triple">
+                                    <label className="db-search-field">
+                                        <span>Move determination</span>
+                                        <select
+                                            value={filters.determination}
+                                            onChange={(event) =>
+                                                updateFilter(
+                                                    "determination",
+                                                    event.target.value,
+                                                )
+                                            }
+                                        >
+                                            <option value="">Any</option>
+                                            {DETERMINATIONS.map(
+                                                ([value, label]) => (
+                                                    <option
+                                                        key={value}
+                                                        value={value}
+                                                    >
+                                                        {label}
+                                                    </option>
+                                                ),
+                                            )}
+                                        </select>
+                                    </label>
+                                    <label className="db-search-field">
+                                        <span>Count ≥</span>
+                                        <input
+                                            type="number"
+                                            min={1}
+                                            step={1}
+                                            value={
+                                                filters.minDeterminationCount
+                                            }
+                                            placeholder="1"
+                                            disabled={!filters.determination}
+                                            onChange={(event) =>
+                                                updateFilter(
+                                                    "minDeterminationCount",
+                                                    event.target.value,
+                                                )
+                                            }
+                                        />
+                                    </label>
+                                    <label className="db-search-field">
+                                        <span>For</span>
+                                        <select
+                                            value={filters.determinationColor}
+                                            disabled={!filters.determination}
+                                            onChange={(event) =>
+                                                updateFilter(
+                                                    "determinationColor",
+                                                    event.target.value,
+                                                )
+                                            }
+                                        >
+                                            <option value="either">Either</option>
+                                            <option value="white">White</option>
+                                            <option value="black">Black</option>
+                                        </select>
+                                    </label>
+                                </div>
+
+                                <div className="db-search-board-toggle">
+                                    <button
+                                        type="button"
+                                        className={
+                                            showBoard ? "active" : ""
+                                        }
+                                        onClick={() =>
+                                            setShowBoard((open) => !open)
+                                        }
+                                    >
+                                        {showBoard
+                                            ? "Hide visual board"
+                                            : "Visual FEN board"}
+                                    </button>
+                                    {filters.pieceFen && (
+                                        <button
+                                            type="button"
+                                            className="db-search-clear-board"
+                                            title="Clear visual board filter"
+                                            onClick={() =>
+                                                updateFilter("pieceFen", "")
+                                            }
+                                        >
+                                            Clear
+                                        </button>
+                                    )}
+                                </div>
+                                {showBoard && (
+                                    <div className="db-search-board-panel">
+                                        <p>
+                                            Click a piece, then click squares to
+                                            place it. Right-click a square to
+                                            erase. Matches piece placement
+                                            regardless of side to move or
+                                            castling rights.
+                                        </p>
+                                        <FenBoardPicker
+                                            value={
+                                                filters.pieceFen ||
+                                                "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR"
+                                            }
+                                            onChange={(placement) =>
+                                                updateFilter(
+                                                    "pieceFen",
+                                                    placement,
+                                                )
+                                            }
+                                        />
+                                    </div>
+                                )}
                             </div>
                         )}
 
