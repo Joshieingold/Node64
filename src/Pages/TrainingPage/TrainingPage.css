@@ -793,3 +793,90 @@
     flex-direction: column;
     gap: 4px;
 }
+
+/* ---- Tactics puzzles ---- */
+.puzzle-prompt {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    padding: 9px 12px;
+    background: var(--sidebar-bg);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+}
+
+.puzzle-prompt-main {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.puzzle-prompt-title {
+    color: var(--fg-bright);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.puzzle-prompt-themes {
+    color: var(--fg-muted);
+    font-size: 11px;
+}
+
+.puzzle-prompt-progress {
+    color: var(--fg-muted);
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.puzzle-hint {
+    width: 100%;
+    padding: 7px 12px;
+    background: rgba(80, 160, 255, 0.1);
+    border: 1px solid var(--accent);
+    color: var(--fg-bright);
+    font-size: 12px;
+}
+
+.puzzle-hint strong {
+    color: var(--accent-light);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.puzzle-solution {
+    padding: 8px 10px;
+    background: var(--editor-bg);
+    border: 1px solid var(--border-subtle);
+    color: var(--fg-bright);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+    line-height: 1.5;
+    word-break: break-word;
+}
+
+.puzzle-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 12px;
+}
+
+.puzzle-meta > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 4px 7px;
+    background: var(--editor-bg);
+    border: 1px solid var(--border-subtle);
+}
+
+.puzzle-meta span {
+    color: var(--fg-muted);
+}
+
+.puzzle-meta strong {
+    color: var(--fg-bright);
+    font-weight: 500;
+}

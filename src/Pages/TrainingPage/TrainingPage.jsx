@@ -745,6 +745,245 @@ function BlindfoldStoryPage({ view, dispatch, boardActions }) {
     );
 }
 
+function PuzzlePage({ view, workbench, dispatch, boardActions }) {
+    const puzzle = view.training.puzzle;
+    if (!puzzle) return null;
+    const {
+        status,
+        feedback,
+        hint,
+        stats,
+        solutionLine,
+        sideToMoveLabel,
+        userMovesPlayed,
+        totalUserMoves,
+        canShowSolution,
+    } = puzzle;
+    const solved = status === "solved";
+    const showingSolution = status === "solution";
+    const awaiting = status === "awaiting-user";
+    const replying = status === "opponent-replying";
+    const bannerText =
+        status === "puzzle-empty"
+            ? "No puzzles are available."
+            : solved
+              ? feedback?.message || "Solved! Press Next puzzle to continue."
+              : showingSolution
+                ? "The solution is shown on the board and in the side panel."
+                : replying
+                  ? "Correct! Watch the opponent's reply."
+                  : status === "wrong-move"
+                    ? feedback?.message || "That is not the best move. Try again."
+                    : `Find the best move for ${sideToMoveLabel}.`;
+    const bannerClass =
+        solved || replying
+            ? "correct"
+            : status === "wrong-move"
+              ? "wrong"
+              : "";
+    const displayBoard = useMemo(() => {
+        if (!hint) return view.board;
+        return {
+            ...view.board,
+            arrows: [
+                ...(view.board.arrows ?? []),
+                { from: hint.from, to: hint.to, color: "B" },
+            ],
+        };
+    }, [view.board, hint]);
+
+    return (
+        <div className="training-page puzzle-page">
+            <div className="training-main">
+                <div className="training-header">
+                    <div className="training-source">
+                        <span className="training-title">
+                            {view.training.sourceTitle || view.title}
+                        </span>
+                        <span className="training-subtitle">
+                            {puzzle.total > 0
+                                ? `Puzzle ${puzzle.number} of ${puzzle.total}`
+                                : "Puzzle Trainer"}
+                        </span>
+                    </div>
+                    <div className="training-line-info">
+                        {sideToMoveLabel} to move
+                        {puzzle.rating
+                            ? ` · Rating ${puzzle.rating}`
+                            : ""}
+                    </div>
+                </div>
+
+                <div
+                    className={`training-banner ${bannerClass}`}
+                    aria-live="polite"
+                >
+                    {bannerText}
+                </div>
+
+                <div className="puzzle-prompt">
+                    <div className="puzzle-prompt-main">
+                        <span className="puzzle-prompt-title">
+                            {puzzle.title || "Find the best move"}
+                        </span>
+                        {puzzle.themeLabel && (
+                            <span className="puzzle-prompt-themes">
+                                {puzzle.themeLabel}
+                            </span>
+                        )}
+                    </div>
+                    <div className="puzzle-prompt-progress">
+                        {totalUserMoves > 0
+                            ? `Move ${Math.min(
+                                  userMovesPlayed + 1,
+                                  totalUserMoves,
+                              )} of ${totalUserMoves}`
+                            : ""}
+                    </div>
+                </div>
+
+                {hint && awaiting && (
+                    <div className="puzzle-hint">
+                        Hint: move the piece on{" "}
+                        <strong>{hint.from}</strong>.
+                    </div>
+                )}
+
+                <div className="training-board-container">
+                    <div className="training-board-row">
+                        <div className="training-board-stage">
+                            <ChessBoardView
+                                board={displayBoard}
+                                {...boardActions}
+                            />
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <aside className="training-side-panel">
+                <section className="training-panel-section">
+                    <h3>Progress</h3>
+                    <div className="training-stats-grid">
+                        <div className="training-stat">
+                            <span className="training-stat-value correct">
+                                {stats.solved}
+                            </span>
+                            <span className="training-stat-label">Solved</span>
+                        </div>
+                        <div className="training-stat">
+                            <span className="training-stat-value wrong">
+                                {stats.failed}
+                            </span>
+                            <span className="training-stat-label">Missed</span>
+                        </div>
+                        <div className="training-stat">
+                            <span className="training-stat-value">
+                                {stats.hints}
+                            </span>
+                            <span className="training-stat-label">Hints</span>
+                        </div>
+                        <div className="training-stat">
+                            <span className="training-stat-value">
+                                {stats.mistakes}
+                            </span>
+                            <span className="training-stat-label">
+                                Wrong tries
+                            </span>
+                        </div>
+                    </div>
+                </section>
+
+                <section className="training-panel-section">
+                    <h3>Puzzle</h3>
+                    <div className="training-button-row">
+                        <button
+                            type="button"
+                            onClick={() => dispatch(Commands.TRAIN_HINT)}
+                            disabled={!awaiting}
+                        >
+                            Show hint
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() =>
+                                dispatch(Commands.TRAIN_PUZZLE_SOLUTION)
+                            }
+                            disabled={!canShowSolution}
+                        >
+                            Show solution
+                        </button>
+                    </div>
+                    <div className="training-button-row">
+                        <button
+                            type="button"
+                            onClick={() =>
+                                dispatch(Commands.TRAIN_PUZZLE_PREVIOUS)
+                            }
+                            disabled={puzzle.total <= 1}
+                        >
+                            Previous
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() =>
+                                dispatch(Commands.TRAIN_PUZZLE_RESTART)
+                            }
+                        >
+                            Restart
+                        </button>
+                        <button
+                            type="button"
+                            className="primary"
+                            onClick={() => dispatch(Commands.TRAIN_PUZZLE_NEXT)}
+                            disabled={puzzle.total <= 1}
+                        >
+                            Next puzzle
+                        </button>
+                    </div>
+                </section>
+
+                {(solved || showingSolution) && solutionLine && (
+                    <section className="training-panel-section">
+                        <h3>Solution</h3>
+                        <div className="puzzle-solution">{solutionLine}</div>
+                    </section>
+                )}
+
+                <section className="training-panel-section">
+                    <h3>About this puzzle</h3>
+                    <div className="puzzle-meta">
+                        <div>
+                            <span>Puzzle ID</span>
+                            <strong>{puzzle.id}</strong>
+                        </div>
+                        <div>
+                            <span>Side to move</span>
+                            <strong>{sideToMoveLabel}</strong>
+                        </div>
+                        {puzzle.rating && (
+                            <div>
+                                <span>Rating</span>
+                                <strong>{puzzle.rating}</strong>
+                            </div>
+                        )}
+                        <div>
+                            <span>Source</span>
+                            <strong>{puzzle.source}</strong>
+                        </div>
+                    </div>
+                </section>
+
+                <div className="training-help">
+                    Play the best move for the side to move. Your opponent
+                    answers automatically. Use Show hint if you get stuck, or
+                    Show solution to see the full line.
+                </div>
+            </aside>
+        </div>
+    );
+}
+
 function SquareDrillPage({ view, workbench, dispatch, boardActions }) {
     const drill = view.training.drill;
     const running = drill.status === "drill-running";
@@ -1060,6 +1299,17 @@ export default function TrainingPage({ view, workbench, dispatch }) {
         return (
             <BlindfoldStoryPage
                 view={view}
+                dispatch={dispatch}
+                boardActions={boardActions}
+            />
+        );
+    }
+
+    if (view.training.mode === "puzzle") {
+        return (
+            <PuzzlePage
+                view={view}
+                workbench={workbench}
                 dispatch={dispatch}
                 boardActions={boardActions}
             />

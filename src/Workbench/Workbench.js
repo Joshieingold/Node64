@@ -9,6 +9,7 @@ import RepertoireTrainer from "../Documents/RepertoireTrainer";
 import SquareDrillTrainer from "../Documents/SquareDrillTrainer";
 import PlayVsEngineTrainer from "../Documents/PlayVsEngineTrainer";
 import BlindfoldStoryTrainer from "../Documents/BlindfoldStoryTrainer";
+import PuzzleTrainer from "../Documents/PuzzleTrainer";
 import { AnalysisController } from "./Controllers/AnalysisController";
 import { RepertoireController } from "./Controllers/RepertoireController";
 import { TrainingController } from "./Controllers/TrainingController";
@@ -1455,6 +1456,18 @@ export class Workbench {
         const white = String(record?.white ?? "").trim() || "Unknown";
         const black = String(record?.black ?? "").trim() || "Unknown";
         return `${white} vs ${black}`;
+    }
+
+    startPuzzle() {
+        const trainer = new PuzzleTrainer();
+        trainer.startSession();
+        const controller = new TrainingController({
+            id: crypto.randomUUID(),
+            title: "Puzzle Trainer",
+            document: trainer,
+        });
+        this.log("Started puzzle trainer");
+        return this._addTab(controller);
     }
 
     startSquareDrill({ duration = 60 } = {}) {

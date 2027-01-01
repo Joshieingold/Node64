@@ -28,6 +28,7 @@ export default function TitleBar({ state, workbench, dispatch }) {
             items: [
                 { label: "New Analysis Tab", shortcut: "", action: () => workbench.newAnalysisTab() },
                 { label: "New Repertoire Tab", shortcut: "", action: () => workbench.newRepertoireTab() },
+                { label: "New Puzzle Trainer", shortcut: "", action: () => workbench.startPuzzle() },
                 { label: "New Square Click Drill", shortcut: "", action: () => workbench.startSquareDrill() },
                 { label: "New Blindfold Story (Random DB Game)", shortcut: "", action: () => workbench.startBlindfoldStory({ random: true }) },
                 { divider: true },

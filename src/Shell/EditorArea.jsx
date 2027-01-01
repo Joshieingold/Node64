@@ -192,6 +192,9 @@ function EmptyEditor({ workbench }) {
                 <button onClick={() => workbench.startTrainingFromDialog()}>
                     Train from File...
                 </button>
+                <button onClick={() => workbench.startPuzzle()}>
+                    Puzzle Trainer
+                </button>
                 <button onClick={() => workbench.startSquareDrill()}>
                     Square Click Drill
                 </button>

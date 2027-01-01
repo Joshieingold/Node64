@@ -15,9 +15,15 @@ export class TrainingController extends DocumentController {
 
     getView() {
         const trainer = this.document;
+        const puzzleMode = trainer.mode === "puzzle";
+        const puzzleColor = trainer.userColor === "b" ? "b" : "w";
         const boardOptions = {
-            orientation: this.colorChoice === "b" ? "b" : "w",
-            flipped: this.flipped,
+            orientation: puzzleMode
+                ? puzzleColor
+                : this.colorChoice === "b"
+                  ? "b"
+                  : "w",
+            flipped: puzzleMode ? puzzleColor === "b" : this.flipped,
             animation: trainer.computerAnimation
                 ? {
                       id: trainer.computerAnimation.id,
@@ -69,6 +75,10 @@ export class TrainingController extends DocumentController {
                 story:
                     trainer.mode === "blindfold-story"
                         ? trainer.getStoryView()
+                        : null,
+                puzzle:
+                    trainer.mode === "puzzle"
+                        ? trainer.getPuzzleView()
                         : null,
                 drill:
                     trainer.mode === "square-drill"
@@ -150,6 +160,10 @@ export class TrainingController extends DocumentController {
                     this.document.startSession();
                     break;
                 }
+                if (this.document.mode === "puzzle") {
+                    this.document.startSession();
+                    break;
+                }
                 this.document.userColor = this.colorChoice;
                 this.document.startSession();
                 break;
@@ -228,6 +242,18 @@ export class TrainingController extends DocumentController {
                 break;
             case Commands.TRAIN_STORY_REPLAY:
                 this.document.replayLastMove?.();
+                break;
+            case Commands.TRAIN_PUZZLE_NEXT:
+                this.document.nextPuzzle?.();
+                break;
+            case Commands.TRAIN_PUZZLE_PREVIOUS:
+                this.document.previousPuzzle?.();
+                break;
+            case Commands.TRAIN_PUZZLE_RESTART:
+                this.document.restartPuzzle?.();
+                break;
+            case Commands.TRAIN_PUZZLE_SOLUTION:
+                this.document.showSolution?.();
                 break;
             case Commands.FLIP_BOARD:
                 this.flipped = !this.flipped;
