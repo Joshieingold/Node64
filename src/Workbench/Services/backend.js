@@ -75,6 +75,10 @@ export const backend = {
     n64LegalMoves: (fen, square = null) =>
         invoke("n64_legal_moves", { fen, square }),
     n64ClassifyMove: (payload) => invoke("n64_classify_move", payload),
+
+    // Native text-to-speech for announcing moves
+    n64SpeakText: (text) => invoke("n64_speak_text", { text }),
+    n64StopSpeech: () => invoke("n64_stop_speech"),
 };
 
 export function kindFromFileName(fileName) {

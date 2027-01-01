@@ -1,3 +1,5 @@
+import { backend } from "../../Workbench/Services/backend";
+
 const PIECE_NAMES = {
     K: "King",
     Q: "Queen",
@@ -41,7 +43,14 @@ export function moveSpeechText({ san, color } = {}) {
     return colorLabel ? `${colorLabel}: ${phrase}` : phrase;
 }
 
-export function speechAvailable() {
+function isTauriRuntime() {
+    return (
+        typeof window !== "undefined" &&
+        typeof window.__TAURI_INTERNALS__?.invoke === "function"
+    );
+}
+
+function webSpeechAvailable() {
     return (
         typeof window !== "undefined" &&
         typeof window.speechSynthesis !== "undefined" &&
@@ -49,8 +58,14 @@ export function speechAvailable() {
     );
 }
 
-export function speakText(text) {
-    if (!text || !speechAvailable()) return false;
+export function speechAvailable() {
+    return isTauriRuntime() || webSpeechAvailable();
+}
+
+let speechGeneration = 0;
+
+function speakWithWebSpeech(text) {
+    if (!webSpeechAvailable()) return false;
     try {
         window.speechSynthesis.cancel();
         const utterance = new window.SpeechSynthesisUtterance(text);
@@ -63,11 +78,37 @@ export function speakText(text) {
     }
 }
 
+export function speakText(text) {
+    if (!text) return false;
+    const generation = ++speechGeneration;
+
+    if (isTauriRuntime()) {
+        // Tauri webviews often have no Web Speech voices, so speak natively
+        // through the Rust backend and only fall back to Web Speech on error.
+        backend
+            .n64SpeakText(text)
+            .then(() => true)
+            .catch(() => {
+                if (generation === speechGeneration) {
+                    speakWithWebSpeech(text);
+                }
+            });
+        return true;
+    }
+
+    return speakWithWebSpeech(text);
+}
+
 export function stopSpeech() {
-    if (!speechAvailable()) return;
-    try {
-        window.speechSynthesis.cancel();
-    } catch {
-        // Ignore speech cancellation failures.
+    speechGeneration++;
+    if (isTauriRuntime()) {
+        backend.n64StopSpeech().catch(() => {});
+    }
+    if (webSpeechAvailable()) {
+        try {
+            window.speechSynthesis.cancel();
+        } catch {
+            // Ignore speech cancellation failures.
+        }
     }
 }

@@ -1,5 +1,6 @@
 mod database;
 mod pgn;
+mod speech;
 mod workspace;
 
 use database::{
@@ -10,6 +11,7 @@ use database::{
     n64_open_database, n64_player_profile, n64_rename_database, n64_representative_games,
     n64_save_game_analysis, n64_search_games, n64_search_stats,
 };
+use speech::{n64_speak_text, n64_stop_speech, SpeechState};
 use workspace::{
     combine_pgn_files, create_directory, create_file, decouple_pgn_file, delete_path,
     get_databases_dir, get_workspace_root, list_directory, load_database, load_document,
@@ -22,7 +24,10 @@ pub fn run() {
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_dialog::init())
         .manage(node64_db::DbState::default())
+        .manage(SpeechState::default())
         .invoke_handler(tauri::generate_handler![
+            n64_speak_text,
+            n64_stop_speech,
             get_workspace_root,
             get_databases_dir,
             list_directory,
