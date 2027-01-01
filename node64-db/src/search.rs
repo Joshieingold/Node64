@@ -31,7 +31,8 @@ pub fn search_games(conn: &Connection, filters: &SearchFilters) -> Result<Search
 
     let sql = format!(
         "SELECT g.id, g.uuid, g.white, g.black, g.result, g.date, g.event, g.eco, g.opening_name,
-                g.white_elo, g.black_elo, g.ply_count
+                g.white_elo, g.black_elo, g.ply_count,
+                g.analysis_depth, g.white_accuracy, g.black_accuracy
          FROM games g
          {where_clause}
          ORDER BY {sort_col} {sort_dir}
@@ -54,6 +55,9 @@ pub fn search_games(conn: &Connection, filters: &SearchFilters) -> Result<Search
                 white_elo: row.get(9)?,
                 black_elo: row.get(10)?,
                 ply_count: row.get(11)?,
+                analysis_depth: row.get(12)?,
+                white_accuracy: row.get(13)?,
+                black_accuracy: row.get(14)?,
             })
         })
         .map_err(|e| e.to_string())?
@@ -114,6 +118,43 @@ fn build_where(
         clauses.push("(COALESCE(g.white_elo,0) >= ? AND COALESCE(g.black_elo,0) >= ?)".to_string());
         args.push(SqlValue::Integer(min_elo));
         args.push(SqlValue::Integer(min_elo));
+    }
+    if let Some(min_accuracy) = filters.white_accuracy_min {
+        clauses.push("COALESCE(g.white_accuracy, -1) >= ?".to_string());
+        args.push(SqlValue::Real(min_accuracy));
+    }
+    if let Some(min_accuracy) = filters.black_accuracy_min {
+        clauses.push("COALESCE(g.black_accuracy, -1) >= ?".to_string());
+        args.push(SqlValue::Real(min_accuracy));
+    }
+    if let (Some(determination), Some(min_count)) = (
+        filters.determination.as_deref(),
+        filters.min_determination_count,
+    ) {
+        if let Some(column) = determination_column(determination) {
+            if min_count > 0 {
+                let color = filters.determination_color.as_deref().unwrap_or("either");
+                match color {
+                    "white" => {
+                        clauses.push(format!("COALESCE(g.white_{column}, 0) >= ?"));
+                        args.push(SqlValue::Integer(min_count));
+                    }
+                    "black" => {
+                        clauses.push(format!("COALESCE(g.black_{column}, 0) >= ?"));
+                        args.push(SqlValue::Integer(min_count));
+                    }
+                    _ => {
+                        clauses.push(format!(
+                            "(COALESCE(g.white_{column}, 0) >= ? OR COALESCE(g.black_{column}, 0) >= ?)"
+                        ));
+                        args.push(SqlValue::Integer(min_count));
+                        args.push(SqlValue::Integer(min_count));
+                    }
+                }
+            }
+        } else {
+            return Err(format!("Unknown move determination: {determination}"));
+        }
     }
 
     // Exact position search: resolve FEN -> zobrist hash -> position_id,
@@ -180,6 +221,20 @@ fn build_where(
         format!("WHERE {}", clauses.join(" AND "))
     };
     Ok((where_clause, args))
+}
+
+fn determination_column(name: &str) -> Option<&'static str> {
+    match name.trim().to_ascii_lowercase().as_str() {
+        "brilliant" => Some("brilliant"),
+        "best" => Some("best"),
+        "excellent" => Some("excellent"),
+        "good" => Some("good"),
+        "inaccuracy" => Some("inaccuracy"),
+        "miss" => Some("miss"),
+        "mistake" => Some("mistake"),
+        "blunder" => Some("blunder"),
+        _ => None,
+    }
 }
 
 /// Return distinct value suggestions for a PGN header field from the

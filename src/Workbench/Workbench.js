@@ -17,6 +17,7 @@ import { Commands } from "./Commands";
 import { copyText, readText } from "./clipboard";
 import { formatPgnText } from "../Documents/Utils/PgnFormat";
 import { getTrainingPreferences } from "./trainingPreferences";
+import { summarizeReviewMoves } from "../Engine/analysis";
 import {
     getDatabasePreferences,
     updateDatabasePreferences,
@@ -458,6 +459,11 @@ export class Workbench {
                 headers,
                 movetext: game.movetext ?? "",
             });
+            doc.databaseGame = {
+                id: game.id,
+                databaseName: this.selectedDatabase,
+                analysisDepth: game.analysisDepth ?? null,
+            };
             const title = `${game.white || "?"} vs ${game.black || "?"}`;
             const controller = new AnalysisController({
                 id: crypto.randomUUID(),
@@ -609,6 +615,9 @@ export class Workbench {
         const doc = new AnalysisDocument(() => {});
         doc.loadPgnRecord({ headers, movetext });
         doc.Orientation = sourceDoc.Orientation ?? "w";
+        if (sourceDoc.databaseGame) {
+            doc.databaseGame = { ...sourceDoc.databaseGame };
+        }
         const baseLabel = String(parent.title || "Game")
             .replace(/\.(pgn|rpgn|dbpgn)$/i, "")
             .trim();
@@ -683,6 +692,91 @@ export class Workbench {
 
     saveActive(options = {}) {
         return this.saveTab(this.activeTabId, options);
+    }
+
+    async saveAnalysisToDatabase(controllerId = this.activeTabId) {
+        const controller =
+            this.tabs.find((tab) => tab.id === controllerId) ??
+            this._activeController();
+        const doc = controller?.document;
+        const databaseGame = doc?.databaseGame;
+        if (!databaseGame?.id) {
+            this.setStatus(
+                "Open a game from a database to save analysis to it",
+                true,
+            );
+            return null;
+        }
+        const databaseName = databaseGame.databaseName;
+        if (databaseName && this.selectedDatabase !== databaseName) {
+            const opened = await this.setDefaultDatabase(databaseName);
+            if (!opened) return null;
+        }
+        try {
+            const current = await backend.n64GetGame(databaseGame.id);
+            const hasReview = (doc.reviewData?.moves?.length ?? 0) > 0;
+            const summary = hasReview
+                ? summarizeReviewMoves(doc.reviewData.moves)
+                : null;
+            const engineDepth = Number(
+                controller.getView?.().engine?.depth ?? 0,
+            );
+            const depth = hasReview
+                ? Math.max(0, Math.round(Number(doc.reviewData.depth) || 0))
+                : Number.isFinite(engineDepth)
+                  ? Math.max(0, Math.round(engineDepth))
+                  : 0;
+            const existingDepth = current?.analysisDepth;
+            if (
+                existingDepth !== null &&
+                existingDepth !== undefined &&
+                depth <= existingDepth
+            ) {
+                const message = `Not saved: database analysis is already depth ${existingDepth}; new analysis depth ${depth} is not deeper.`;
+                this.setStatus(message, true);
+                this.log(message);
+                return null;
+            }
+            const headers = doc.pgnData?.toHeaders?.() ?? {};
+            const movetext = doc.createPgnString?.() || "*";
+            const pgn = formatPgnText(headers, movetext);
+            const counts = (bucket) => ({
+                brilliant: bucket?.counts?.brilliant ?? 0,
+                best: bucket?.counts?.best ?? 0,
+                excellent: bucket?.counts?.excellent ?? 0,
+                good: bucket?.counts?.good ?? 0,
+                inaccuracy: bucket?.counts?.inaccuracy ?? 0,
+                miss: bucket?.counts?.miss ?? 0,
+                mistake: bucket?.counts?.mistake ?? 0,
+                blunder: bucket?.counts?.blunder ?? 0,
+            });
+            const updated = await backend.n64SaveGameAnalysis({
+                gameId: databaseGame.id,
+                pgn,
+                depth,
+                whiteAccuracy:
+                    summary?.white?.moves > 0
+                        ? summary.white.accuracy
+                        : null,
+                blackAccuracy:
+                    summary?.black?.moves > 0
+                        ? summary.black.accuracy
+                        : null,
+                whiteCounts: counts(summary?.white),
+                blackCounts: counts(summary?.black),
+            });
+            databaseGame.analysisDepth =
+                updated?.analysisDepth ?? depth;
+            this.databaseRevision++;
+            const message = `Saved analysis to database game (depth ${depth})`;
+            this.log(message);
+            this.setStatus(message);
+            controller.emit();
+            return updated ?? { id: databaseGame.id, analysisDepth: depth };
+        } catch (err) {
+            await this._handleError("Cannot save analysis to database", err);
+            return null;
+        }
     }
 
     // -- Clipboard / PGN context -----------------------------------------

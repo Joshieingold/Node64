@@ -9,8 +9,8 @@ use crate::db::{self, DbState, DB_EXTENSION};
 use crate::explorer;
 use crate::import;
 use crate::models::{
-    BookMove, DatabaseInfo, ExplorerResult, GameRecord, GameStats, ImportSummary,
-    PlayerListEntry, PlayerProfile, SearchFilters, SearchResult,
+    BookMove, DatabaseInfo, ExplorerResult, GameAnalysisUpdate, GameRecord, GameStats,
+    ImportSummary, PlayerListEntry, PlayerProfile, SearchFilters, SearchResult,
 };
 use crate::players;
 use crate::search;
@@ -39,7 +39,8 @@ fn get_game_record(conn: &rusqlite::Connection, game_id: i64) -> Result<GameReco
     let mut game = conn
         .query_row(
             "SELECT id, uuid, white, black, event, site, date, round, result, eco, opening_name,
-                    white_elo, black_elo, start_fen, is_chess960, ply_count, pgn, source, imported_at
+                    white_elo, black_elo, start_fen, is_chess960, ply_count, pgn, source, imported_at,
+                    analysis_depth, white_accuracy, black_accuracy
              FROM games WHERE id = ?1",
             rusqlite::params![game_id],
             |row| {
@@ -64,6 +65,9 @@ fn get_game_record(conn: &rusqlite::Connection, game_id: i64) -> Result<GameReco
                     movetext: String::new(),
                     source: row.get(17)?,
                     imported_at: row.get(18)?,
+                    analysis_depth: row.get(19)?,
+                    white_accuracy: row.get(20)?,
+                    black_accuracy: row.get(21)?,
                 })
             },
         )
@@ -228,6 +232,17 @@ pub fn n64_get_game(game_id: i64, state: State<DbState>) -> Result<GameRecord, S
 }
 
 #[tauri::command]
+pub fn n64_save_game_analysis(
+    update: GameAnalysisUpdate,
+    state: State<DbState>,
+) -> Result<GameRecord, String> {
+    state.with_conn(|conn| {
+        import::update_game_analysis(conn, &update)?;
+        get_game_record(conn, update.game_id)
+    })
+}
+
+#[tauri::command]
 pub fn n64_delete_game(game_id: i64, state: State<DbState>) -> Result<(), String> {
     state.with_conn(|conn| {
         conn.execute(
@@ -369,6 +384,73 @@ mod tests {
         let record = get_game_record(&conn, game_id).unwrap();
         assert_eq!(record.white.as_deref(), Some("A"));
         assert_eq!(record.movetext, "e4 e5");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn saves_analysis_with_depth_policy_and_filters_by_analysis() {
+        use crate::models::{
+            ClassificationCounts, GameAnalysisUpdate, SearchFilters,
+        };
+
+        let dir = std::env::temp_dir().join(format!(
+            "node64_analysis_test_{}",
+            crate::util::new_uuid_v4()
+        ));
+        let path = dir.join("analysis.n64db");
+        db::create_database(&path).unwrap();
+        let conn = rusqlite::Connection::open(&path).unwrap();
+        let pgn = "[Event \"T\"]\n[White \"A\"]\n[Black \"B\"]\n[Result \"*\"]\n\n1. e4 e5 2. Nf3 Nc6 *";
+        import::import_pgn_text(&conn, pgn, "test").unwrap();
+        let game_id: i64 = conn
+            .query_row("SELECT id FROM games LIMIT 1", [], |r| r.get(0))
+            .unwrap();
+
+        let mut white = ClassificationCounts::default();
+        white.brilliant = 2;
+        let mut black = ClassificationCounts::default();
+        black.blunder = 1;
+        let update = GameAnalysisUpdate {
+            game_id,
+            pgn: "[Event \"T\"]\n[White \"A\"]\n[Black \"B\"]\n[Result \"*\"]\n\n1. e4 {[%review best]} e5 2. Nf3 Nc6 *".to_string(),
+            depth: 16,
+            white_accuracy: Some(92.5),
+            black_accuracy: Some(71.0),
+            white_counts: white,
+            black_counts: black,
+        };
+        import::update_game_analysis(&conn, &update).unwrap();
+        let record = get_game_record(&conn, game_id).unwrap();
+        assert_eq!(record.analysis_depth, Some(16));
+        assert_eq!(record.white_accuracy, Some(92.5));
+
+        let shallow = GameAnalysisUpdate { depth: 12, ..update.clone() };
+        assert!(import::update_game_analysis(&conn, &shallow).is_err());
+        let equal = GameAnalysisUpdate { depth: 16, ..update.clone() };
+        assert!(import::update_game_analysis(&conn, &equal).is_err());
+        let deeper = GameAnalysisUpdate { depth: 20, ..update.clone() };
+        import::update_game_analysis(&conn, &deeper).unwrap();
+        assert_eq!(
+            get_game_record(&conn, game_id).unwrap().analysis_depth,
+            Some(20)
+        );
+
+        let mut filters = SearchFilters {
+            white_accuracy_min: Some(90.0),
+            determination: Some("brilliant".to_string()),
+            determination_color: Some("white".to_string()),
+            min_determination_count: Some(2),
+            ..SearchFilters::default()
+        };
+        let found = search::search_games(&conn, &filters).unwrap();
+        assert_eq!(found.total_count, 1);
+        filters.determination = Some("blunder".to_string());
+        filters.min_determination_count = Some(2);
+        assert_eq!(search::search_games(&conn, &filters).unwrap().total_count, 0);
+        filters.min_determination_count = Some(1);
+        filters.determination_color = Some("black".to_string());
+        assert_eq!(search::search_games(&conn, &filters).unwrap().total_count, 1);
+
         let _ = std::fs::remove_dir_all(&dir);
     }
 

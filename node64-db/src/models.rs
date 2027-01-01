@@ -24,6 +24,44 @@ pub struct GameRecord {
     pub movetext: String,
     pub source: Option<String>,
     pub imported_at: String,
+    pub analysis_depth: Option<i64>,
+    pub white_accuracy: Option<f64>,
+    pub black_accuracy: Option<f64>,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ClassificationCounts {
+    #[serde(default)]
+    pub brilliant: i64,
+    #[serde(default)]
+    pub best: i64,
+    #[serde(default)]
+    pub excellent: i64,
+    #[serde(default)]
+    pub good: i64,
+    #[serde(default)]
+    pub inaccuracy: i64,
+    #[serde(default)]
+    pub miss: i64,
+    #[serde(default)]
+    pub mistake: i64,
+    #[serde(default)]
+    pub blunder: i64,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GameAnalysisUpdate {
+    pub game_id: i64,
+    pub pgn: String,
+    pub depth: i64,
+    pub white_accuracy: Option<f64>,
+    pub black_accuracy: Option<f64>,
+    #[serde(default)]
+    pub white_counts: ClassificationCounts,
+    #[serde(default)]
+    pub black_counts: ClassificationCounts,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -41,6 +79,9 @@ pub struct GameSummary {
     pub white_elo: Option<i64>,
     pub black_elo: Option<i64>,
     pub ply_count: i64,
+    pub analysis_depth: Option<i64>,
+    pub white_accuracy: Option<f64>,
+    pub black_accuracy: Option<f64>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -63,6 +104,11 @@ pub struct SearchFilters {
     pub offset: Option<i64>,
     pub sort_by: Option<String>, // "date" | "white" | "black" | "elo"
     pub sort_desc: Option<bool>,
+    pub white_accuracy_min: Option<f64>,
+    pub black_accuracy_min: Option<f64>,
+    pub determination: Option<String>, // brilliant | best | ...
+    pub determination_color: Option<String>, // "white" | "black" | "either"
+    pub min_determination_count: Option<i64>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

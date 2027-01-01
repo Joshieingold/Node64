@@ -136,6 +136,17 @@ export default function ReviewPage({ view, workbench, dispatch }) {
                         }
                         extraActions={
                             <div className="review-save-actions">
+                                {view.databaseGame && (
+                                    <div
+                                        className="option"
+                                        title="Save this review back to the database game (only deeper analysis overwrites)"
+                                        onClick={() =>
+                                            workbench.saveAnalysisToDatabase()
+                                        }
+                                    >
+                                        Save to DB
+                                    </div>
+                                )}
                                 <SaveButton view={view} workbench={workbench} />
                                 <SaveButton
                                     view={view}

@@ -9,9 +9,11 @@ import GameReview from "../Engine/GameReview";
 import {
     CLASSIFICATION_META,
     accuracyFromWinLoss,
+    formatReviewDepthTag,
     formatReviewPgnTags,
     formatScore,
     negateScore,
+    parseReviewDepthFromComment,
     parseReviewPgnComment,
     scoreToWinPercent,
 } from "../Engine/analysis";
@@ -37,6 +39,8 @@ export default class AnalysisDocument extends StandardDocument {
         this.pgnGames = [];
         this.activeGameIndex = 0;
         this._reviewSignature = "";
+        this._pgnReviewDepth = null;
+        this.databaseGame = null;
         this.reviewData = new GameReview(
             () =>
                 this.notify({
@@ -210,6 +214,10 @@ export default class AnalysisDocument extends StandardDocument {
             rootTags.push(
                 formatHighlightsTag(this.chessData.root.highlights),
             );
+        }
+        if ((this.reviewData?.moves?.length ?? 0) > 0) {
+            const depthTag = formatReviewDepthTag(this.reviewData.depth);
+            if (depthTag) rootTags.push(depthTag);
         }
         if (rootTags.length > 0) {
             tokens.unshift(`{${rootTags.join(" ")}}`);
@@ -424,6 +432,7 @@ export default class AnalysisDocument extends StandardDocument {
 
     loadMovetext(movetext) {
         this.chessData.resetTree();
+        this._pgnReviewDepth = null;
         this._mergeGameMovetext(movetext, this.chessData.root);
         this.chessData.currentNode = this.chessData.root;
         this.chessData.rebuildBoard();
@@ -524,7 +533,7 @@ export default class AnalysisDocument extends StandardDocument {
                 isBest: playedBest,
             });
         }
-        this.reviewData?.restore?.(moves);
+        this.reviewData?.restore?.(moves, { depth: this._pgnReviewDepth });
     }
 
     _mergeGameMovetext(movetext, startNode) {
@@ -576,6 +585,10 @@ export default class AnalysisDocument extends StandardDocument {
                 const highlights = parseHighlightsFromComment(commentText);
                 if (highlights.length > 0) {
                     currentNode.highlights = highlights;
+                }
+                const reviewDepth = parseReviewDepthFromComment(commentText);
+                if (reviewDepth !== null) {
+                    this._pgnReviewDepth = reviewDepth;
                 }
                 const review = parseReviewPgnComment(commentText);
                 if (review && currentNode.move) {

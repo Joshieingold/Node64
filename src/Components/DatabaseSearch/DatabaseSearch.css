@@ -43,6 +43,12 @@
     gap: 6px;
 }
 
+.db-search-triple {
+    display: grid;
+    grid-template-columns: 1.4fr 0.8fr 0.8fr;
+    gap: 6px;
+}
+
 .db-search-field {
     position: relative;
     display: flex;

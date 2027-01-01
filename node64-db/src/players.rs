@@ -216,7 +216,8 @@ pub fn player_profile(conn: &Connection, name: &str) -> Result<PlayerProfile, St
     let mut stmt = conn
         .prepare(
             "SELECT id, uuid, white, black, result, date, event, eco, opening_name,
-                    white_elo, black_elo, ply_count
+                    white_elo, black_elo, ply_count,
+                    analysis_depth, white_accuracy, black_accuracy
              FROM games
              WHERE LOWER(TRIM(COALESCE(white, ''))) = ?1
                 OR LOWER(TRIM(COALESCE(black, ''))) = ?1
@@ -239,6 +240,9 @@ pub fn player_profile(conn: &Connection, name: &str) -> Result<PlayerProfile, St
                 white_elo: row.get(9)?,
                 black_elo: row.get(10)?,
                 ply_count: row.get(11)?,
+                analysis_depth: row.get(12)?,
+                white_accuracy: row.get(13)?,
+                black_accuracy: row.get(14)?,
             })
         })
         .map_err(|e| e.to_string())?

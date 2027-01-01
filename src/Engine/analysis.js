@@ -176,6 +176,19 @@ export function parseReviewPgnComment(comment) {
     };
 }
 
+export function formatReviewDepthTag(depth) {
+    const value = Number(depth);
+    if (!Number.isFinite(value) || value <= 0) return "";
+    return `[%reviewdepth ${Math.round(value)}]`;
+}
+
+export function parseReviewDepthFromComment(comment) {
+    const raw = pgnCommentTagValue(comment, "reviewdepth");
+    if (raw === null || raw === "") return null;
+    const value = Number(raw);
+    return Number.isFinite(value) && value > 0 ? Math.round(value) : null;
+}
+
 export function formatEvalLoss(cpl) {
     if (cpl === null || cpl === undefined) return "";
     if (cpl <= 0) return "0.00";

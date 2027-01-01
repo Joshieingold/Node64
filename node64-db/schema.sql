@@ -44,7 +44,30 @@ CREATE TABLE IF NOT EXISTS games (
     pgn          TEXT    NOT NULL,   -- original PGN kept verbatim for reconstruction
 
     source       TEXT,               -- e.g. "manual-import", "lichess", "analysis-doc"
-    imported_at  TEXT    NOT NULL    -- ISO-8601 UTC timestamp
+    imported_at  TEXT    NOT NULL,   -- ISO-8601 UTC timestamp
+
+    -- Saved analysis metadata (written when a reviewed/analysed game is
+    -- stored back into the database). Counts are per side.
+    analysis_depth       INTEGER,
+    white_accuracy       REAL,
+    black_accuracy       REAL,
+    white_brilliant      INTEGER NOT NULL DEFAULT 0,
+    white_best           INTEGER NOT NULL DEFAULT 0,
+    white_excellent      INTEGER NOT NULL DEFAULT 0,
+    white_good           INTEGER NOT NULL DEFAULT 0,
+    white_inaccuracy     INTEGER NOT NULL DEFAULT 0,
+    white_miss           INTEGER NOT NULL DEFAULT 0,
+    white_mistake        INTEGER NOT NULL DEFAULT 0,
+    white_blunder        INTEGER NOT NULL DEFAULT 0,
+    black_brilliant      INTEGER NOT NULL DEFAULT 0,
+    black_best           INTEGER NOT NULL DEFAULT 0,
+    black_excellent      INTEGER NOT NULL DEFAULT 0,
+    black_good           INTEGER NOT NULL DEFAULT 0,
+    black_inaccuracy     INTEGER NOT NULL DEFAULT 0,
+    black_miss           INTEGER NOT NULL DEFAULT 0,
+    black_mistake        INTEGER NOT NULL DEFAULT 0,
+    black_blunder        INTEGER NOT NULL DEFAULT 0,
+    analyzed_at          TEXT
 );
 
 CREATE INDEX IF NOT EXISTS idx_games_white   ON games(white);

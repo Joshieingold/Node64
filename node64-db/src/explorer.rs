@@ -168,7 +168,8 @@ pub fn representative_games(
     let mut stmt = conn
         .prepare(
             "SELECT g.id, g.uuid, g.white, g.black, g.result, g.date, g.event, g.eco, g.opening_name,
-                    g.white_elo, g.black_elo, g.ply_count
+                    g.white_elo, g.black_elo, g.ply_count,
+                    g.analysis_depth, g.white_accuracy, g.black_accuracy
              FROM games g
              JOIN game_positions gp ON gp.game_id = g.id
              JOIN positions p ON p.id = gp.position_id
@@ -193,6 +194,9 @@ pub fn representative_games(
                 white_elo: row.get(9)?,
                 black_elo: row.get(10)?,
                 ply_count: row.get(11)?,
+                analysis_depth: row.get(12)?,
+                white_accuracy: row.get(13)?,
+                black_accuracy: row.get(14)?,
             })
         })
         .map_err(|e| e.to_string())?

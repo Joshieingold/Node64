@@ -91,6 +91,30 @@ impl DbState {
 /// `ADD COLUMN IF NOT EXISTS`, so we just ignore "duplicate column" errors.
 fn run_migrations(conn: &Connection) -> Result<(), String> {
     let _ = conn.execute("ALTER TABLE games ADD COLUMN opening_name TEXT", []);
+    for column in [
+        "analysis_depth INTEGER",
+        "white_accuracy REAL",
+        "black_accuracy REAL",
+        "white_brilliant INTEGER NOT NULL DEFAULT 0",
+        "white_best INTEGER NOT NULL DEFAULT 0",
+        "white_excellent INTEGER NOT NULL DEFAULT 0",
+        "white_good INTEGER NOT NULL DEFAULT 0",
+        "white_inaccuracy INTEGER NOT NULL DEFAULT 0",
+        "white_miss INTEGER NOT NULL DEFAULT 0",
+        "white_mistake INTEGER NOT NULL DEFAULT 0",
+        "white_blunder INTEGER NOT NULL DEFAULT 0",
+        "black_brilliant INTEGER NOT NULL DEFAULT 0",
+        "black_best INTEGER NOT NULL DEFAULT 0",
+        "black_excellent INTEGER NOT NULL DEFAULT 0",
+        "black_good INTEGER NOT NULL DEFAULT 0",
+        "black_inaccuracy INTEGER NOT NULL DEFAULT 0",
+        "black_miss INTEGER NOT NULL DEFAULT 0",
+        "black_mistake INTEGER NOT NULL DEFAULT 0",
+        "black_blunder INTEGER NOT NULL DEFAULT 0",
+        "analyzed_at TEXT",
+    ] {
+        let _ = conn.execute(&format!("ALTER TABLE games ADD COLUMN {column}"), []);
+    }
     ensure_hash_scheme(conn)
 }
 

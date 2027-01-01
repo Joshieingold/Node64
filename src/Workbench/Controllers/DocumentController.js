@@ -172,6 +172,7 @@ export class DocumentController {
             engine: doc.stockfishData ? createEngineView(doc.stockfishData) : null,
             review: doc.reviewData ? doc.reviewData.getView() : null,
             file: { ...doc.fileData },
+            databaseGame: doc.databaseGame ? { ...doc.databaseGame } : null,
             headers: doc.pgnData ? doc.pgnData.toHeaders() : {},
             games: doc.getGameSummaries
                 ? doc.getGameSummaries()

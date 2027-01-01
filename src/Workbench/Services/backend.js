@@ -57,6 +57,8 @@ export const backend = {
     n64FieldSuggestions: (field, query = "", limit = 20) =>
         invoke("n64_field_suggestions", { field, query, limit }),
     n64GetGame: (gameId) => invoke("n64_get_game", { gameId }),
+    n64SaveGameAnalysis: (update) =>
+        invoke("n64_save_game_analysis", { update }),
     n64DeleteGame: (gameId) => invoke("n64_delete_game", { gameId }),
     n64ExplorerByFen: (fen) => invoke("n64_explorer_by_fen", { fen }),
     n64ExplorerByMoves: (moveSequence) =>

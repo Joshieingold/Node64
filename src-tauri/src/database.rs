@@ -5,8 +5,8 @@
 
 use node64_db::chess::analysis::{LegalMovesResponse, MoveDetermination, ScoreInput};
 use node64_db::models::{
-    BookMove, DatabaseInfo, ExplorerResult, GameRecord, GameStats, GameSummary, ImportSummary,
-    PlayerListEntry, PlayerProfile, SearchFilters, SearchResult,
+    BookMove, DatabaseInfo, ExplorerResult, GameAnalysisUpdate, GameRecord, GameStats, GameSummary,
+    ImportSummary, PlayerListEntry, PlayerProfile, SearchFilters, SearchResult,
 };
 use node64_db::DbState;
 use tauri::State;
@@ -108,6 +108,14 @@ pub async fn n64_field_suggestions(
 #[tauri::command]
 pub async fn n64_get_game(game_id: i64, state: State<'_, DbState>) -> Result<GameRecord, String> {
     node64_db::commands::n64_get_game(game_id, state)
+}
+
+#[tauri::command]
+pub fn n64_save_game_analysis(
+    update: GameAnalysisUpdate,
+    state: State<'_, DbState>,
+) -> Result<GameRecord, String> {
+    node64_db::commands::n64_save_game_analysis(update, state)
 }
 
 #[tauri::command]

@@ -20,7 +20,23 @@ const EMPTY_FILTERS = {
     moveSequence: "",
     fen: "",
     pieceFen: "",
+    whiteAccuracyMin: "",
+    blackAccuracyMin: "",
+    determination: "",
+    determinationColor: "either",
+    minDeterminationCount: "",
 };
+
+const DETERMINATIONS = [
+    ["brilliant", "Brilliant"],
+    ["best", "Best"],
+    ["excellent", "Excellent"],
+    ["good", "Good"],
+    ["inaccuracy", "Inaccuracy"],
+    ["miss", "Miss"],
+    ["mistake", "Mistake"],
+    ["blunder", "Blunder"],
+];
 
 function formatCount(value) {
     return Number(value ?? 0).toLocaleString();
@@ -45,6 +61,11 @@ function gameMeta(game) {
     if (game.whiteElo || game.blackElo) {
         parts.push(
             `${game.whiteElo ?? "?"} / ${game.blackElo ?? "?"}`,
+        );
+    }
+    if (game.whiteAccuracy != null || game.blackAccuracy != null) {
+        parts.push(
+            `Acc ${game.whiteAccuracy != null ? Number(game.whiteAccuracy).toFixed(1) : "–"} / ${game.blackAccuracy != null ? Number(game.blackAccuracy).toFixed(1) : "–"}`,
         );
     }
     const opening = gameOpening(game);
@@ -83,6 +104,30 @@ function buildPayload(filters, offset) {
         if (Number.isFinite(parsed) && parsed > 0) {
             payload.minElo = Math.round(parsed);
         }
+    }
+    const numericField = (key, target, { clamp } = {}) => {
+        const raw = String(filters[key] ?? "").trim();
+        if (!raw) return;
+        let parsed = Number(raw);
+        if (!Number.isFinite(parsed)) return;
+        if (clamp) parsed = clamp(parsed);
+        payload[target] = parsed;
+    };
+    numericField("whiteAccuracyMin", "whiteAccuracyMin", {
+        clamp: (value) => Math.max(0, Math.min(100, value)),
+    });
+    numericField("blackAccuracyMin", "blackAccuracyMin", {
+        clamp: (value) => Math.max(0, Math.min(100, value)),
+    });
+    const determination = String(filters.determination ?? "").trim();
+    if (determination) {
+        payload.determination = determination;
+        payload.determinationColor = filters.determinationColor || "either";
+        const rawCount = String(filters.minDeterminationCount ?? "").trim();
+        const count = rawCount ? Number(rawCount) : 1;
+        payload.minDeterminationCount = Number.isFinite(count)
+            ? Math.max(1, Math.round(count))
+            : 1;
     }
     return payload;
 }
@@ -515,6 +560,98 @@ export default function DatabaseSearch({ state, workbench }) {
                                 }
                             />
                         </label>
+
+                        <div className="db-search-pair">
+                            <label className="db-search-field">
+                                <span>White accuracy ≥</span>
+                                <input
+                                    type="number"
+                                    min={0}
+                                    max={100}
+                                    step={0.1}
+                                    value={filters.whiteAccuracyMin}
+                                    placeholder="0–100"
+                                    onChange={(event) =>
+                                        updateFilter(
+                                            "whiteAccuracyMin",
+                                            event.target.value,
+                                        )
+                                    }
+                                />
+                            </label>
+                            <label className="db-search-field">
+                                <span>Black accuracy ≥</span>
+                                <input
+                                    type="number"
+                                    min={0}
+                                    max={100}
+                                    step={0.1}
+                                    value={filters.blackAccuracyMin}
+                                    placeholder="0–100"
+                                    onChange={(event) =>
+                                        updateFilter(
+                                            "blackAccuracyMin",
+                                            event.target.value,
+                                        )
+                                    }
+                                />
+                            </label>
+                        </div>
+                        <div className="db-search-triple">
+                            <label className="db-search-field">
+                                <span>Move determination</span>
+                                <select
+                                    value={filters.determination}
+                                    onChange={(event) =>
+                                        updateFilter(
+                                            "determination",
+                                            event.target.value,
+                                        )
+                                    }
+                                >
+                                    <option value="">Any</option>
+                                    {DETERMINATIONS.map(([value, label]) => (
+                                        <option key={value} value={value}>
+                                            {label}
+                                        </option>
+                                    ))}
+                                </select>
+                            </label>
+                            <label className="db-search-field">
+                                <span>Count ≥</span>
+                                <input
+                                    type="number"
+                                    min={1}
+                                    step={1}
+                                    value={filters.minDeterminationCount}
+                                    placeholder="1"
+                                    disabled={!filters.determination}
+                                    onChange={(event) =>
+                                        updateFilter(
+                                            "minDeterminationCount",
+                                            event.target.value,
+                                        )
+                                    }
+                                />
+                            </label>
+                            <label className="db-search-field">
+                                <span>For</span>
+                                <select
+                                    value={filters.determinationColor}
+                                    disabled={!filters.determination}
+                                    onChange={(event) =>
+                                        updateFilter(
+                                            "determinationColor",
+                                            event.target.value,
+                                        )
+                                    }
+                                >
+                                    <option value="either">Either</option>
+                                    <option value="white">White</option>
+                                    <option value="black">Black</option>
+                                </select>
+                            </label>
+                        </div>
 
                         <div className="db-search-board-toggle">
                             <button
