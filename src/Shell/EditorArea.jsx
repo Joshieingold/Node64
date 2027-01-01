@@ -151,7 +151,7 @@ export default function EditorArea({ state, workbench, dispatch }) {
                     )}
                     <div
                         className="editor-action"
-                        title="Quick Open (Ctrl+P)"
+                        title="Command Palette / Quick Open (Ctrl+P)"
                         onClick={() => workbench.setQuickOpen(true)}
                     >
                         <Icon name="search" size={15} />
@@ -198,8 +198,11 @@ function EmptyEditor({ workbench }) {
                 <button onClick={() => workbench.startSquareDrill()}>
                     Square Click Drill
                 </button>
+                <button onClick={() => workbench.startBlindfoldStory({ random: true })}>
+                    Blindfold Story
+                </button>
                 <button onClick={() => workbench.setQuickOpen(true)}>
-                    Quick Open (Ctrl+P)
+                    Command Palette (Ctrl+P)
                 </button>
             </div>
             <div className="empty-hints">

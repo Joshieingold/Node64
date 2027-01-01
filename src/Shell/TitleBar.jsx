@@ -28,9 +28,6 @@ export default function TitleBar({ state, workbench, dispatch }) {
             items: [
                 { label: "New Analysis Tab", shortcut: "", action: () => workbench.newAnalysisTab() },
                 { label: "New Repertoire Tab", shortcut: "", action: () => workbench.newRepertoireTab() },
-                { label: "New Puzzle Trainer", shortcut: "", action: () => workbench.startPuzzle() },
-                { label: "New Square Click Drill", shortcut: "", action: () => workbench.startSquareDrill() },
-                { label: "New Blindfold Story (Random DB Game)", shortcut: "", action: () => workbench.startBlindfoldStory({ random: true }) },
                 { divider: true },
                 { label: "Open File...", shortcut: "Ctrl+O", action: () => workbench.openWithDialog() },
                 { label: "Save", shortcut: "Ctrl+S", action: () => workbench.saveActive(), disabled: !state.view?.board },
@@ -83,6 +80,7 @@ export default function TitleBar({ state, workbench, dispatch }) {
                 { divider: true },
                 { label: "Explorer", shortcut: "", action: () => workbench.setSidebarView("explorer") },
                 { label: "Search", shortcut: "", action: () => workbench.setSidebarView("search") },
+                { label: "Database Search", shortcut: "", action: () => workbench.setSidebarView("database") },
                 { label: "Open Editors", shortcut: "", action: () => workbench.setSidebarView("editors") },
                 { divider: true },
                 { label: "Toggle Primary Side Bar", shortcut: "Ctrl+B", action: () => workbench.toggleSidebar() },
@@ -100,6 +98,35 @@ export default function TitleBar({ state, workbench, dispatch }) {
                 { label: "Last Position", shortcut: "End", action: () => dispatch(Commands.NAV_END) },
                 { divider: true },
                 { label: "Flip Board", shortcut: "F", action: () => dispatch(Commands.FLIP_BOARD) },
+            ],
+        },
+        {
+            key: "train",
+            label: "Train",
+            items: [
+                { label: "New Puzzle Trainer", shortcut: "", action: () => workbench.startPuzzle() },
+                { label: "New Square Click Drill", shortcut: "", action: () => workbench.startSquareDrill() },
+                { label: "New Blindfold Story (Random DB Game)", shortcut: "", action: () => workbench.startBlindfoldStory({ random: true }) },
+                { divider: true },
+                { label: "Train from File...", shortcut: "", action: () => workbench.startTrainingFromDialog() },
+                {
+                    label: "Train Current Position",
+                    shortcut: "",
+                    action: () =>
+                        dispatch(Commands.REQUEST_TRAINING, {
+                            userColor:
+                                state.view?.type === "repertoire"
+                                    ? state.view?.colorChoice ?? "w"
+                                    : state.view?.board?.orientation === "b"
+                                      ? "b"
+                                      : "w",
+                        }),
+                    disabled: !state.view?.board || state.view?.type === "training",
+                },
+                { label: "Play vs Stockfish", shortcut: "", action: () => workbench.startPlayVsEngine(), disabled: !state.view?.board || state.view?.type === "training" },
+                { label: "Play Current Line vs Stockfish", shortcut: "", action: () => workbench.startPlayLineFromNode(), disabled: !state.view?.board || state.view?.type === "training" },
+                { divider: true },
+                { label: "Open Game Review", shortcut: "", action: () => workbench.openReview(), disabled: !state.view?.board || state.view?.type === "training" },
             ],
         },
         {

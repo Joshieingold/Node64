@@ -36,7 +36,7 @@ export default function ActivityBar({ state, workbench }) {
                 </div>
                 <div
                     className="activity-item"
-                    title="Quick Open (Ctrl+P)"
+                    title="Command Palette / Quick Open (Ctrl+P)"
                     onClick={() => workbench.setQuickOpen(true)}
                 >
                     <Icon name="search" size={22} />
