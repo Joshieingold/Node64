@@ -62,7 +62,20 @@ export class Workbench {
     constructor() {
         this.tabs = [];
         this.activeTabId = null;
-        this.sidebar = { visible: true, view: "explorer" };
+        let sidebarWidth = 250;
+        try {
+            const saved = Number(
+                typeof localStorage !== "undefined"
+                    ? localStorage.getItem("node64.sidebarWidth")
+                    : null,
+            );
+            if (Number.isFinite(saved) && saved >= 180) {
+                sidebarWidth = Math.min(600, Math.max(180, saved));
+            }
+        } catch {
+            // Ignore storage failures.
+        }
+        this.sidebar = { visible: true, view: "explorer", width: sidebarWidth };
         this.panel = { visible: false, view: "output" };
         this.annotationEditor = null;
         this._annotationPrevPanel = null;
@@ -1513,12 +1526,26 @@ export class Workbench {
         this._notify();
     }
 
+    setSidebarWidth(width) {
+        const next = Math.min(600, Math.max(180, Math.round(Number(width) || 250)));
+        if (this.sidebar.width === next) return;
+        this.sidebar = { ...this.sidebar, width: next };
+        try {
+            if (typeof localStorage !== "undefined") {
+                localStorage.setItem("node64.sidebarWidth", String(next));
+            }
+        } catch {
+            // Ignore storage failures.
+        }
+        this._notify();
+    }
+
     setSidebarView(view) {
         if (this.sidebar.visible && this.sidebar.view === view) {
             this.toggleSidebar();
             return;
         }
-        this.sidebar = { visible: true, view };
+        this.sidebar = { ...this.sidebar, visible: true, view };
         this._notify();
     }
 
