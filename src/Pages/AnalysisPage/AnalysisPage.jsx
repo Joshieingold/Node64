@@ -249,11 +249,19 @@ export default function AnalysisPage({ view, workbench, dispatch }) {
                                 }
                             />
                             <div className="board-stack">
-                                <div className="board-wrapper">
-                                    <ChessBoardView
-                                        board={displayBoard}
-                                        {...boardActions}
-                                    />
+                                <div className="analysis-board-row">
+                                    {enginePreferences.showEvalBar && (
+                                        <EvalBar
+                                            engine={view.engine}
+                                            flipped={flipped}
+                                        />
+                                    )}
+                                    <div className="board-wrapper">
+                                        <ChessBoardView
+                                            board={displayBoard}
+                                            {...boardActions}
+                                        />
+                                    </div>
                                 </div>
                             </div>
                             <PlayerShowcase
@@ -270,9 +278,6 @@ export default function AnalysisPage({ view, workbench, dispatch }) {
                             />
                         </div>
                     </div>
-                    {enginePreferences.showEvalBar && (
-                        <EvalBar engine={view.engine} flipped={flipped} />
-                    )}
                 </div>
                 <div className="right-content-container">
                     {(games?.total > 1 || view.type === "analysis") && (

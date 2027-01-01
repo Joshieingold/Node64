@@ -4,14 +4,14 @@
     flex-direction: column-reverse;
     width: 24px;
     flex-shrink: 0;
-    height: 85%;
+    height: 100%;
     max-height: 640px;
+    align-self: center;
     overflow: hidden;
     border-radius: 4px;
     border: 1px solid var(--border);
     background: #2b2b2b;
     box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
-    margin-bottom: 2rem;
 }
 
 .eval-bar.flipped {
@@ -19,6 +19,7 @@
 }
 
 .eval-bar-track {
+    position: relative;
     display: flex;
     flex-direction: column-reverse;
     width: 100%;
@@ -39,6 +40,40 @@
     flex: 1;
     width: 100%;
     background: #2b2b2b;
+}
+
+.eval-bar-center {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.72);
+    box-shadow: 0 1px 0 rgba(0, 0, 0, 0.45);
+    transform: translateY(-50%);
+    z-index: 2;
+    pointer-events: none;
+}
+
+.eval-bar-equal {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #e8edf2;
+    border: 1px solid rgba(0, 0, 0, 0.55);
+    color: #1e1e1e;
+    font-size: 10px;
+    font-weight: 800;
+    line-height: 1;
+    pointer-events: none;
 }
 
 .eval-bar-label {

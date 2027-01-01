@@ -28,6 +28,21 @@
 .board-stack > .material-dock {
     flex-shrink: 0;
 }
+.analysis-board-row {
+    display: flex;
+    align-items: stretch;
+    justify-content: center;
+    gap: 10px;
+    flex: 1;
+    min-height: 0;
+    min-width: 0;
+    width: 100%;
+}
+.analysis-board-row > .eval-bar {
+    height: 100%;
+    max-height: 640px;
+    align-self: center;
+}
 .board-wrapper {
     position: relative;
     display: flex;
@@ -36,7 +51,7 @@
     flex: 1;
     min-height: 0;
     min-width: 0;
-    width: 100%;
+    height: 100%;
 }
 .board-wrapper > .board-viewport {
     position: absolute;
