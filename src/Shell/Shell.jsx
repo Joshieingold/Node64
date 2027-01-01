@@ -9,6 +9,7 @@ import StatusBar from "./StatusBar";
 import QuickOpen from "./QuickOpen";
 import SettingsModal from "../ReusableComponents/SettingsModal/SettingsModal";
 import DatabaseManager from "../Components/DatabaseManager/DatabaseManager";
+import ExternalGameImportModal from "../Components/ExternalGameImport/ExternalGameImportModal";
 
 export default function Shell() {
     const state = useWorkbench();
@@ -51,6 +52,13 @@ export default function Shell() {
                 databases={state.databases}
                 selectedDatabase={state.selectedDatabase}
                 importing={state.databaseImporting}
+            />
+            <ExternalGameImportModal
+                open={state.externalImportOpen}
+                onClose={() => workbench.setExternalImportOpen(false)}
+                workbench={workbench}
+                databases={state.databases}
+                selectedDatabase={state.selectedDatabase}
             />
         </div>
     );

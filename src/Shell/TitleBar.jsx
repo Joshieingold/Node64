@@ -35,6 +35,7 @@ export default function TitleBar({ state, workbench, dispatch }) {
                 { label: "Save", shortcut: "Ctrl+S", action: () => workbench.saveActive(), disabled: !state.view?.board },
                 { label: "Save As...", shortcut: "", action: () => workbench.saveAsWithDialog(), disabled: !state.view?.board },
                 { divider: true },
+                { label: "Import Games from Chess.com / Lichess…", shortcut: "", action: () => workbench.setExternalImportOpen(true) },
                 { label: "Databases...", shortcut: "", action: () => workbench.setDatabaseManagerOpen(true) },
                 { label: "Settings...", shortcut: "Ctrl+,", action: () => workbench.setSettingsOpen(true) },
                 { divider: true },

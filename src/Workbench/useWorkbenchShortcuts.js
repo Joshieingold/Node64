@@ -18,6 +18,9 @@ export function useWorkbenchShortcuts(workbench) {
                 if (workbench.databaseManagerOpen) {
                     workbench.setDatabaseManagerOpen(false);
                 }
+                if (workbench.externalImportOpen) {
+                    workbench.setExternalImportOpen(false);
+                }
                 return;
             }
             if (isEditing) return;

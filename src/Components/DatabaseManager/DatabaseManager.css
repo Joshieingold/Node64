@@ -215,3 +215,9 @@
     outline: 1px solid var(--accent-light);
     outline-offset: 1px;
 }
+
+.db-manager-footer-actions {
+    display: flex;
+    gap: 6px;
+    flex-shrink: 0;
+}

@@ -18,6 +18,13 @@ import { Commands } from "./Commands";
 import { copyText, readText } from "./clipboard";
 import { formatPgnText } from "../Documents/Utils/PgnFormat";
 import { getTrainingPreferences } from "./trainingPreferences";
+import {
+    EXTERNAL_GAME_SOURCES,
+    fetchExternalGames,
+    normalizeExternalUsername,
+    normalizeGameLimit,
+    suggestedImportFileName,
+} from "./Services/gameImport";
 import { summarizeReviewMoves } from "../Engine/analysis";
 import {
     getDatabasePreferences,
@@ -70,6 +77,7 @@ export class Workbench {
         this.selectedDatabase = "";
         this.databaseRevision = 0;
         this.databaseManagerOpen = false;
+        this.externalImportOpen = false;
         this.databaseImporting = false;
         this.logs = [];
         this.listeners = new Set();
@@ -124,6 +132,7 @@ export class Workbench {
             selectedDatabase: this.selectedDatabase,
             databaseRevision: this.databaseRevision,
             databaseManagerOpen: this.databaseManagerOpen,
+            externalImportOpen: this.externalImportOpen,
             databaseImporting: this.databaseImporting,
             view,
         };
@@ -268,6 +277,14 @@ export class Workbench {
     setDatabaseManagerOpen(open) {
         this.databaseManagerOpen = !!open;
         if (open && this.settingsOpen) this.settingsOpen = false;
+        if (open && this.externalImportOpen) this.externalImportOpen = false;
+        this._notify();
+    }
+
+    setExternalImportOpen(open) {
+        this.externalImportOpen = !!open;
+        if (open && this.settingsOpen) this.settingsOpen = false;
+        if (open && this.databaseManagerOpen) this.databaseManagerOpen = false;
         this._notify();
     }
 
@@ -414,6 +431,235 @@ export class Workbench {
         } catch (err) {
             await this._handleError("Cannot choose PGN files", err);
             return null;
+        }
+    }
+
+    async importPgnTextToDatabase(
+        pgnText,
+        databaseName = null,
+        source = "external-import",
+    ) {
+        if (!String(pgnText ?? "").trim()) {
+            throw new Error("There are no PGN games to import.");
+        }
+        if (databaseName && databaseName !== this.selectedDatabase) {
+            const selected = await this.setDefaultDatabase(databaseName);
+            if (!selected) {
+                throw new Error(`Could not open database "${databaseName}".`);
+            }
+        }
+        if (!this.selectedDatabase) {
+            throw new Error("Choose or create a database first.");
+        }
+        this.databaseImporting = true;
+        this._notify();
+        let summary;
+        try {
+            summary = await backend.n64ImportPgnText(
+                pgnText,
+                source || "external-import",
+            );
+        } finally {
+            this.databaseImporting = false;
+            this._notify();
+        }
+        await this.refreshDatabases();
+        const imported = summary?.imported ?? 0;
+        const skipped = summary?.skippedDuplicates ?? 0;
+        const failed = summary?.failed ?? 0;
+        const parts = [`Imported ${imported} game${imported === 1 ? "" : "s"}`];
+        if (skipped > 0) parts.push(`${skipped} duplicate skipped`);
+        if (failed > 0) parts.push(`${failed} failed`);
+        const message = `${this.selectedDatabase}: ${parts.join(", ")}`;
+        this.log(message);
+        for (const error of (summary?.errors ?? []).slice(0, 5)) {
+            this.log(`Import error: ${error}`);
+        }
+        this.setStatus(message, failed > 0 && imported === 0);
+        if (failed > 0 && imported === 0) {
+            throw new Error(message);
+        }
+        return { ...summary, databaseName: this.selectedDatabase, message };
+    }
+
+    async savePgnTextToFile(pgnText, suggestedName = "imported-games.pgn") {
+        const contents = String(pgnText ?? "").trim();
+        if (!contents) throw new Error("There are no PGN games to save.");
+        try {
+            const { save } = await import("@tauri-apps/plugin-dialog");
+            const defaultPath = this.workspaceRoot
+                ? `${this.workspaceRoot}/${suggestedName}`
+                : suggestedName;
+            const selected = await save({
+                defaultPath,
+                filters: [{ name: "PGN files", extensions: ["pgn"] }],
+            });
+            if (!selected) return { cancelled: true };
+            const path = /\.pgn$/i.test(selected)
+                ? selected
+                : `${selected}.pgn`;
+            await backend.writeTextFile(path, `${contents}\n`);
+            this.refreshExplorer();
+            const message = `Saved ${baseName(path)}`;
+            this.log(message);
+            this.setStatus(message);
+            return { cancelled: false, path, message };
+        } catch (err) {
+            throw new Error(
+                `Cannot save PGN: ${err?.message ?? err}`,
+            );
+        }
+    }
+
+    openRandomAnalysisFromRecords(records, { site = "", username = "" } = {}) {
+        const valid = (records ?? []).filter(
+            (record) =>
+                String(record?.movetext ?? "").trim().length > 0 &&
+                String(record.movetext).trim() !== "*",
+        );
+        if (valid.length === 0) {
+            throw new Error("There are no complete games to open.");
+        }
+        const chosen = valid[Math.floor(Math.random() * valid.length)];
+        const headers = chosen.headers ?? {};
+        const doc = new AnalysisDocument(() => {});
+        doc.loadPgnRecord({
+            headers,
+            movetext: chosen.movetext ?? "",
+        });
+        const white = String(headers.whiteName ?? "").trim() || "?";
+        const black = String(headers.blackName ?? "").trim() || "?";
+        const siteLabel =
+            EXTERNAL_GAME_SOURCES[site]?.label ?? String(site ?? "").trim();
+        const user = normalizeExternalUsername(username);
+        const sourceLabel = [siteLabel, user].filter(Boolean).join(" ");
+        const title = sourceLabel
+            ? `${white} vs ${black} (${sourceLabel})`
+            : `${white} vs ${black}`;
+        const controller = new AnalysisController({
+            id: crypto.randomUUID(),
+            title,
+            document: doc,
+            onIntent: this._onIntent,
+        });
+        const message = `Opened random game: ${title}`;
+        this.log(message);
+        this.setStatus(message);
+        return { controller: this._addTab(controller), title, total: valid.length };
+    }
+
+    async importExternalGames({
+        site = "lichess",
+        username = "",
+        limit = 20,
+        destination = "database",
+        databaseName = null,
+        newDatabaseName = null,
+    } = {}) {
+        try {
+            const normalizedSite = String(site).toLowerCase();
+            if (!EXTERNAL_GAME_SOURCES[normalizedSite]) {
+                throw new Error("Choose Chess.com or Lichess.");
+            }
+            const user = normalizeExternalUsername(username);
+            if (!user) throw new Error("Enter a username.");
+            const max = normalizeGameLimit(limit, normalizedSite);
+            if (!max) {
+                const config = EXTERNAL_GAME_SOURCES[normalizedSite];
+                throw new Error(
+                    `Enter a whole number of games from ${config.minLimit} to ${config.maxLimit}.`,
+                );
+            }
+            this.setStatus(
+                `Fetching up to ${max} games from ${EXTERNAL_GAME_SOURCES[normalizedSite].label}…`,
+            );
+            const pgnText = await fetchExternalGames({
+                site: normalizedSite,
+                username: user,
+                limit: max,
+            });
+            const records = (await backend.parsePgnText(pgnText)) ?? [];
+            const validCount = records.filter(
+                (record) =>
+                    String(record?.movetext ?? "").trim().length > 0,
+            ).length;
+            if (validCount === 0) {
+                throw new Error(
+                    `No playable games were found for ${user} on ${EXTERNAL_GAME_SOURCES[normalizedSite].label}.`,
+                );
+            }
+            const source = `${normalizedSite}:${user}`;
+
+            if (destination === "database") {
+                let targetName = databaseName;
+                if (targetName === "__new__" || !targetName) {
+                    const newName = String(newDatabaseName ?? "").trim();
+                    if (!newName) {
+                        throw new Error("Enter a name for the new database.");
+                    }
+                    if (this.databases.some((db) => db.name === newName)) {
+                        throw new Error(
+                            `A database named "${newName}" already exists. Choose it from the list instead.`,
+                        );
+                    }
+                    const created = await this.createDatabase(newName);
+                    if (!created) {
+                        throw new Error(`Could not create database "${newName}".`);
+                    }
+                    targetName = newName;
+                }
+                const imported = await this.importPgnTextToDatabase(
+                    pgnText,
+                    targetName,
+                    source,
+                );
+                return {
+                    ...imported,
+                    count: validCount,
+                    message: `${imported.message} · ${validCount} fetched`,
+                };
+            }
+
+            if (destination === "pgn") {
+                const suggestion = suggestedImportFileName({
+                    site: normalizedSite,
+                    username: user,
+                    count: validCount,
+                });
+                const saved = await this.savePgnTextToFile(
+                    pgnText,
+                    suggestion,
+                );
+                if (saved.cancelled) return { cancelled: true };
+                return {
+                    ...saved,
+                    count: validCount,
+                    message: `Saved ${validCount} game${
+                        validCount === 1 ? "" : "s"
+                    } to ${baseName(saved.path)}`,
+                };
+            }
+
+            if (destination === "analysis") {
+                const opened = this.openRandomAnalysisFromRecords(records, {
+                    site: normalizedSite,
+                    username: user,
+                });
+                return {
+                    ...opened,
+                    count: validCount,
+                    message: `Opened a random game from ${validCount} fetched game${
+                        validCount === 1 ? "" : "s"
+                    }`,
+                };
+            }
+
+            throw new Error("Choose where to put the imported games.");
+        } catch (err) {
+            const message = err?.message ?? String(err);
+            this.setStatus(message, true);
+            this.log(message);
+            throw new Error(message);
         }
     }
 

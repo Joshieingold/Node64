@@ -290,12 +290,23 @@ export default function DatabaseManager({
 
                 <div className="db-manager-footer">
                     <span>
-                        Add PGN files from the Explorer context menu, or use
-                        “Add PGNs…” above.
+                        Add PGN files from the Explorer context menu, use
+                        “Add PGNs…” above, or import games from Chess.com /
+                        Lichess.
                     </span>
-                    <button type="button" onClick={onClose}>
-                        Close
-                    </button>
+                    <div className="db-manager-footer-actions">
+                        <button
+                            type="button"
+                            onClick={() =>
+                                workbench.setExternalImportOpen(true)
+                            }
+                        >
+                            Import from web…
+                        </button>
+                        <button type="button" onClick={onClose}>
+                            Close
+                        </button>
+                    </div>
                 </div>
             </div>
         </Modal>
