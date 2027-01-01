@@ -17,7 +17,9 @@ import {
 } from "../Engine/analysis";
 import {
     formatArrowsTag,
+    formatHighlightsTag,
     parseArrowsFromComment,
+    parseHighlightsFromComment,
 } from "./Utils/ArrowHelpers";
 import {
     formatUserAnnotationTags,
@@ -124,6 +126,9 @@ export default class AnalysisDocument extends StandardDocument {
             if (node.arrows && node.arrows.length > 0) {
                 tags.push(formatArrowsTag(node.arrows));
             }
+            if (node.highlights && node.highlights.length > 0) {
+                tags.push(formatHighlightsTag(node.highlights));
+            }
             const reviewMove = reviewByNodeId.get(node.id);
             if (reviewMove) {
                 const reviewTags = formatReviewPgnTags(reviewMove);
@@ -191,11 +196,23 @@ export default class AnalysisDocument extends StandardDocument {
         };
         const game = new Chess();
         const tokens = renderChildren(game, this.chessData.root, 1);
+        const rootTags = [];
         if (
             this.chessData.root.arrows &&
             this.chessData.root.arrows.length > 0
         ) {
-            tokens.unshift(`{${formatArrowsTag(this.chessData.root.arrows)}}`);
+            rootTags.push(formatArrowsTag(this.chessData.root.arrows));
+        }
+        if (
+            this.chessData.root.highlights &&
+            this.chessData.root.highlights.length > 0
+        ) {
+            rootTags.push(
+                formatHighlightsTag(this.chessData.root.highlights),
+            );
+        }
+        if (rootTags.length > 0) {
+            tokens.unshift(`{${rootTags.join(" ")}}`);
         }
         return tokens.join(" ");
     }
@@ -555,6 +572,10 @@ export default class AnalysisDocument extends StandardDocument {
                 const arrows = parseArrowsFromComment(commentText);
                 if (arrows.length > 0) {
                     currentNode.arrows = arrows;
+                }
+                const highlights = parseHighlightsFromComment(commentText);
+                if (highlights.length > 0) {
+                    currentNode.highlights = highlights;
                 }
                 const review = parseReviewPgnComment(commentText);
                 if (review && currentNode.move) {

@@ -23,3 +23,29 @@ export function parseArrowsFromComment(commentText) {
             return { from, to, color };
         });
 }
+
+export function formatHighlightsTag(highlights) {
+    const spec = highlights
+        .map((highlight) => `${highlight.color}${highlight.square}`)
+        .join(",");
+    return `[%csl ${spec}]`;
+}
+
+export function formatHighlightsComment(highlights) {
+    return `{${formatHighlightsTag(highlights)}}`;
+}
+
+export function parseHighlightsFromComment(commentText) {
+    const match = commentText.match(/%csl\s+([^\]]+)/);
+    if (!match) return [];
+    return match[1]
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean)
+        .map((entry) => {
+            const color = ARROW_COLORS.has(entry[0]) ? entry[0] : "G";
+            const square = entry.slice(1, 3);
+            return { square, color };
+        })
+        .filter((highlight) => /^[a-h][1-8]$/.test(highlight.square));
+}

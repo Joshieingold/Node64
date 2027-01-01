@@ -44,6 +44,9 @@ export function createBoardView(doc, extra = {}) {
         legalMoves: [...doc.legalMoves],
         checkedKingSquare: doc.getCheckedKingSquare(),
         arrows: (doc.currentNode.arrows ?? []).map((a) => ({ ...a })),
+        highlights: (doc.currentNode.highlights ?? []).map((h) => ({
+            ...h,
+        })),
         material: computeMaterial(squares),
         ...extra,
     };

@@ -45,6 +45,7 @@ function ChessBoardView({
     onMove = () => {},
     onToggleArrow = () => {},
     onClearArrows = () => {},
+    onToggleHighlight = () => {},
     pieceSet,
     lightSquare,
     darkSquare,
@@ -235,7 +236,7 @@ function ChessBoardView({
             const { rect, fromSquare, color } = arrowDrag;
             const toSquare = squareFromPointer(e, rect, flipped);
             if (toSquare === fromSquare) {
-                onClearArrows();
+                onToggleHighlight(fromSquare, color);
             } else {
                 onToggleArrow(fromSquare, toSquare, color);
             }
@@ -247,7 +248,7 @@ function ChessBoardView({
             window.removeEventListener("pointermove", handleMove);
             window.removeEventListener("pointerup", handleUp);
         };
-    }, [arrowDrag, flipped, onToggleArrow, onClearArrows]);
+    }, [arrowDrag, flipped, onToggleArrow, onToggleHighlight]);
 
     let previewArrow = null;
     if (arrowDrag && boardRef.current) {
@@ -339,6 +340,22 @@ function sameArrows(a, b) {
     return true;
 }
 
+function sameHighlights(a, b) {
+    const left = a ?? [];
+    const right = b ?? [];
+    if (left === right) return true;
+    if (left.length !== right.length) return false;
+    for (let i = 0; i < left.length; i++) {
+        if (
+            left[i].square !== right[i].square ||
+            left[i].color !== right[i].color
+        ) {
+            return false;
+        }
+    }
+    return true;
+}
+
 function sameBoard(prev, next) {
     if (prev === next) return true;
     if (!prev || !next) return false;
@@ -353,7 +370,8 @@ function sameBoard(prev, next) {
         prev.moveAnnotation === next.moveAnnotation &&
         prev.animation === next.animation &&
         prev.material === next.material &&
-        sameArrows(prev.arrows, next.arrows)
+        sameArrows(prev.arrows, next.arrows) &&
+        sameHighlights(prev.highlights, next.highlights)
     );
 }
 
@@ -365,6 +383,7 @@ function areBoardPropsEqual(prev, next) {
         prev.onMove === next.onMove &&
         prev.onToggleArrow === next.onToggleArrow &&
         prev.onClearArrows === next.onClearArrows &&
+        prev.onToggleHighlight === next.onToggleHighlight &&
         prev.pieceSet === next.pieceSet &&
         prev.lightSquare === next.lightSquare &&
         prev.darkSquare === next.darkSquare &&

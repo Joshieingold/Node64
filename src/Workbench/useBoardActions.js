@@ -13,6 +13,8 @@ export function useBoardActions(dispatch) {
             onToggleArrow: (from, to, color) =>
                 dispatch(Commands.TOGGLE_ARROW, { from, to, color }),
             onClearArrows: () => dispatch(Commands.CLEAR_ARROWS),
+            onToggleHighlight: (square, color) =>
+                dispatch(Commands.TOGGLE_HIGHLIGHT, { square, color }),
         }),
         [dispatch],
     );

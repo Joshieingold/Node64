@@ -409,4 +409,45 @@ export default class ChessData {
         this.currentNode.arrows = [];
         this._emit();
     }
+
+    toggleHighlight(square, color = "G") {
+        if (!this.currentNode.highlights) this.currentNode.highlights = [];
+        const existing = this.currentNode.highlights.find(
+            (highlight) => highlight.square === square,
+        );
+        if (existing && existing.color === color) {
+            this.currentNode.highlights = this.currentNode.highlights.filter(
+                (highlight) => highlight.square !== square,
+            );
+            this._emit();
+            return;
+        }
+        if (existing) {
+            existing.color = color;
+        } else {
+            this.currentNode.highlights.push({ square, color });
+        }
+        this._emit();
+    }
+
+    removeHighlight(square) {
+        if (!this.currentNode.highlights) return;
+        const idx = this.currentNode.highlights.findIndex(
+            (highlight) => highlight.square === square,
+        );
+        if (idx === -1) return;
+        this.currentNode.highlights.splice(idx, 1);
+        this._emit();
+    }
+
+    clearHighlights() {
+        if (
+            !this.currentNode.highlights ||
+            this.currentNode.highlights.length === 0
+        ) {
+            return;
+        }
+        this.currentNode.highlights = [];
+        this._emit();
+    }
 }

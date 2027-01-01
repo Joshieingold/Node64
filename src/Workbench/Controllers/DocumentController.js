@@ -113,6 +113,7 @@ export class DocumentController {
     _getBoardView(doc, animation, currentNodeId) {
         const orientation = doc.Orientation ?? "w";
         const arrows = doc.currentNode?.arrows ?? [];
+        const highlights = doc.currentNode?.highlights ?? [];
         const key = [
             doc.game.fen(),
             currentNodeId ?? "",
@@ -120,6 +121,9 @@ export class DocumentController {
             doc.legalMoves.join(","),
             arrows
                 .map((arrow) => `${arrow.from}${arrow.to}${arrow.color ?? ""}`)
+                .join(","),
+            highlights
+                .map((highlight) => `${highlight.square}${highlight.color ?? ""}`)
                 .join(","),
             animation?.id ?? "",
             orientation,
@@ -215,6 +219,15 @@ export class DocumentController {
                 break;
             case Commands.CLEAR_ARROWS:
                 doc.chessData.clearArrows();
+                break;
+            case Commands.TOGGLE_HIGHLIGHT:
+                doc.chessData.toggleHighlight(
+                    payload.square,
+                    payload.color ?? "G",
+                );
+                break;
+            case Commands.CLEAR_HIGHLIGHTS:
+                doc.chessData.clearHighlights();
                 break;
             case Commands.NAV_PREVIOUS:
                 doc.previousMove();

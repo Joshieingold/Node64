@@ -5,6 +5,8 @@ export const Commands = {
     FLIP_BOARD: "board/flip",
     TOGGLE_ARROW: "board/toggleArrow",
     CLEAR_ARROWS: "board/clearArrows",
+    TOGGLE_HIGHLIGHT: "board/toggleHighlight",
+    CLEAR_HIGHLIGHTS: "board/clearHighlights",
     NAV_PREVIOUS: "nav/previous",
     NAV_NEXT: "nav/next",
     NAV_START: "nav/start",
