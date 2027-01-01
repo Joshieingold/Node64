@@ -72,6 +72,14 @@ fn get_game_record(conn: &rusqlite::Connection, game_id: i64) -> Result<GameReco
             },
         )
         .map_err(|e| e.to_string())?;
+    // Prefer the stored PGN's movetext so review comments, arrows, variations,
+    // and annotations survive a database round-trip. Fall back to the indexed
+    // SAN list only for legacy rows whose stored PGN has no movetext.
+    let stored_movetext = crate::pgn::strip_movetext(&game.pgn);
+    if !stored_movetext.is_empty() {
+        game.movetext = stored_movetext;
+        return Ok(game);
+    }
     let mut stmt = conn
         .prepare(
             "SELECT move_san FROM game_positions
@@ -383,7 +391,7 @@ mod tests {
             .unwrap();
         let record = get_game_record(&conn, game_id).unwrap();
         assert_eq!(record.white.as_deref(), Some("A"));
-        assert_eq!(record.movetext, "e4 e5");
+        assert_eq!(record.movetext, "1. e4 e5 1-0");
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -423,6 +431,8 @@ mod tests {
         let record = get_game_record(&conn, game_id).unwrap();
         assert_eq!(record.analysis_depth, Some(16));
         assert_eq!(record.white_accuracy, Some(92.5));
+        assert!(record.movetext.contains("{[%review best]}"));
+        assert!(record.movetext.contains("1. e4 {[%review best]} e5 2. Nf3 Nc6"));
 
         let shallow = GameAnalysisUpdate { depth: 12, ..update.clone() };
         assert!(import::update_game_analysis(&conn, &shallow).is_err());

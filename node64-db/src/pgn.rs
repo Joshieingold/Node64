@@ -72,6 +72,17 @@ pub fn split_games(pgn_text: &str) -> Vec<String> {
         .collect()
 }
 
+/// Remove tag-pair lines, leaving the movetext exactly as stored, including
+/// move numbers, comments, arrows, and variations.
+pub fn strip_movetext(text: &str) -> String {
+    text.lines()
+        .filter(|line| !line.trim_start().starts_with('['))
+        .collect::<Vec<_>>()
+        .join("\n")
+        .trim()
+        .to_string()
+}
+
 /// Parse a single game's PGN text (tags + movetext) into a ParsedGame.
 pub fn parse_game(raw: &str) -> Result<ParsedGame, String> {
     let mut tags = HashMap::new();
