@@ -8,6 +8,7 @@ import AnalysisDocument from "../Documents/AnalysisDocument";
 import RepertoireTrainer from "../Documents/RepertoireTrainer";
 import SquareDrillTrainer from "../Documents/SquareDrillTrainer";
 import PlayVsEngineTrainer from "../Documents/PlayVsEngineTrainer";
+import BlindfoldStoryTrainer from "../Documents/BlindfoldStoryTrainer";
 import { AnalysisController } from "./Controllers/AnalysisController";
 import { RepertoireController } from "./Controllers/RepertoireController";
 import { TrainingController } from "./Controllers/TrainingController";
@@ -1126,6 +1127,88 @@ export class Workbench {
         });
         this.log(`Started ${controller.title}`);
         return this._addTab(controller);
+    }
+
+    async startBlindfoldStory({
+        gameId = null,
+        random = false,
+        databaseName = null,
+        difficulty = "normal",
+    } = {}) {
+        try {
+            const target = databaseName || this.selectedDatabase;
+            const wantsSpecific =
+                gameId !== null && gameId !== undefined && gameId !== "";
+            if (!wantsSpecific && !random) {
+                this.setStatus(
+                    "Choose a database game or start a random blindfold story",
+                    true,
+                );
+                return null;
+            }
+            if ((random || target) && target && this.selectedDatabase !== target) {
+                const opened = await this.setDefaultDatabase(target);
+                if (!opened) return null;
+            }
+            let record = null;
+            if (wantsSpecific) {
+                record = await backend.n64GetGame(gameId);
+            } else {
+                if (!this.selectedDatabase) {
+                    this.setStatus("Select a database first", true);
+                    return null;
+                }
+                const first = await backend.n64SearchGames({
+                    limit: 1,
+                    offset: 0,
+                });
+                const total = Number(first?.totalCount ?? 0);
+                if (total <= 0) {
+                    const message = `${this.selectedDatabase}: no games available for a blindfold story`;
+                    this.setStatus(message, true);
+                    this.log(message);
+                    return null;
+                }
+                const offset = Math.floor(Math.random() * total);
+                const page = await backend.n64SearchGames({
+                    limit: 1,
+                    offset,
+                });
+                const summary = page?.games?.[0] ?? first?.games?.[0];
+                if (!summary?.id) {
+                    this.setStatus("No database game found", true);
+                    return null;
+                }
+                record = await backend.n64GetGame(summary.id);
+            }
+            if (!record) {
+                this.setStatus("No database game found", true);
+                return null;
+            }
+            const title = this._gameLabel(record);
+            const trainer = new BlindfoldStoryTrainer({
+                record,
+                sourceTitle: title,
+                difficulty,
+            });
+            trainer.startSession();
+            const controller = new TrainingController({
+                id: crypto.randomUUID(),
+                title: `Blindfold Story: ${title}`,
+                document: trainer,
+            });
+            this.log(`Started blindfold story: ${title}`);
+            return this._addTab(controller);
+        } catch (err) {
+            await this._handleError("Cannot start blindfold story", err);
+            return null;
+        }
+    }
+
+    _gameLabel(record) {
+        const white = String(record?.white ?? "").trim() || "Unknown";
+        const black = String(record?.black ?? "").trim() || "Unknown";
+        return `${white} vs ${black}`;
     }
 
     startSquareDrill({ duration = 60 } = {}) {

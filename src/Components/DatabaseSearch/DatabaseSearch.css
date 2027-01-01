@@ -342,6 +342,11 @@
 }
 
 .db-search-play-row button {
+    padding: 4px 4px;
+    font-size: 10px;
+}
+
+.db-search-play-row button {
     flex: 1;
     min-width: 0;
     padding: 4px 6px;

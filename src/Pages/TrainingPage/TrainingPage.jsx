@@ -329,6 +329,373 @@ function PlayVsEnginePage({ view, workbench, dispatch, boardActions }) {
     );
 }
 
+function BlindfoldStoryPage({ view, dispatch, boardActions }) {
+    const story = view.training.story;
+    const announcement = story?.announcement ?? null;
+
+    useEffect(() => {
+        if (!story?.voiceMoves || !announcement?.id) {
+            stopSpeech();
+            return;
+        }
+        speakText(moveSpeechText(announcement));
+    }, [announcement?.id, story?.voiceMoves]);
+
+    useEffect(() => () => stopSpeech(), []);
+
+    if (!story) return null;
+
+    const complete = story.phase === "complete";
+    const quiz = story.phase === "quiz";
+    const feedback = story.phase === "feedback" ? story.feedback : null;
+    const progress =
+        story.totalPlies > 0
+            ? Math.min(1, story.ply / story.totalPlies)
+            : 0;
+    const quizAccuracy =
+        story.stats.quizAnswered > 0
+            ? Math.round(
+                  (story.stats.quizCorrect / story.stats.quizAnswered) * 100,
+              )
+            : 0;
+    const bannerText = complete
+        ? "Story complete"
+        : quiz
+          ? "Blindfold quiz — select your answer squares on the empty board"
+          : feedback
+            ? feedback.correct
+                ? "Correct!"
+                : "Not quite — correct squares are green, extra picks are red"
+            : story.playing
+              ? "Storyteller is reading the game…"
+              : "Story paused";
+    const bannerClass = feedback
+        ? feedback.correct
+            ? "correct"
+            : "wrong"
+        : complete
+          ? "correct"
+          : "";
+
+    return (
+        <div className="training-page story-page">
+            <div className="training-main">
+                <div className="training-header">
+                    <div className="training-source">
+                        <span className="training-title">
+                            {story.sourceTitle || view.title}
+                        </span>
+                        <span className="training-subtitle">
+                            {view.title}
+                            {story.showBoard
+                                ? " · board revealed for verification"
+                                : ""}
+                        </span>
+                    </div>
+                    <div className="training-line-info">
+                        Move {Math.min(story.ply, story.totalPlies)} /{" "}
+                        {story.totalPlies}
+                    </div>
+                </div>
+
+                <div
+                    className={`training-banner ${bannerClass}`}
+                    aria-live="polite"
+                >
+                    {bannerText}
+                </div>
+
+                {quiz && story.question && (
+                    <div className="story-quiz-card">
+                        <div className="story-quiz-label">
+                            Blindfold quiz
+                        </div>
+                        <div className="story-quiz-prompt">
+                            {story.question.prompt}
+                        </div>
+                        <div className="story-quiz-actions">
+                            <span>
+                                {story.selectedSquares.length} square
+                                {story.selectedSquares.length === 1
+                                    ? ""
+                                    : "s"}{" "}
+                                selected
+                            </span>
+                            <button
+                                type="button"
+                                disabled={story.selectedSquares.length === 0}
+                                onClick={() =>
+                                    dispatch(Commands.TRAIN_STORY_SUBMIT)
+                                }
+                            >
+                                Submit answer
+                            </button>
+                            <button
+                                type="button"
+                                disabled={story.selectedSquares.length === 0}
+                                onClick={() =>
+                                    dispatch(Commands.TRAIN_STORY_CLEAR)
+                                }
+                            >
+                                Clear
+                            </button>
+                        </div>
+                    </div>
+                )}
+
+                {feedback && (
+                    <div
+                        className={`story-feedback ${
+                            feedback.correct ? "correct" : "wrong"
+                        }`}
+                    >
+                        <span>
+                            {feedback.correct
+                                ? "Correct!"
+                                : "Not quite. Correct squares are green; extra picks are red."}
+                        </span>
+                        <button
+                            type="button"
+                            onClick={() =>
+                                dispatch(Commands.TRAIN_STORY_CONTINUE)
+                            }
+                        >
+                            {story.ply >= story.totalPlies
+                                ? "Finish story"
+                                : "Continue story"}
+                        </button>
+                    </div>
+                )}
+
+                {complete ? (
+                    <div className="training-complete-screen">
+                        <h2>Story Complete</h2>
+                        <p>
+                            {story.totalPlies} moves told ·{" "}
+                            {story.stats.quizCorrect} /{" "}
+                            {story.stats.quizAnswered} quiz answers correct
+                        </p>
+                        <button
+                            type="button"
+                            onClick={() => dispatch(Commands.TRAIN_RESTART)}
+                        >
+                            Tell it again
+                        </button>
+                    </div>
+                ) : (
+                    <div className="training-board-container">
+                        <div className="training-board-row">
+                            <div className="training-board-stage">
+                                <ChessBoardView
+                                    board={view.board}
+                                    {...boardActions}
+                                />
+                            </div>
+                        </div>
+                    </div>
+                )}
+            </div>
+
+            <aside className="training-side-panel">
+                <section className="training-panel-section">
+                    <h3>Story</h3>
+                    <div className="training-progress-block">
+                        <div className="training-progress-label">
+                            <span>Progress</span>
+                            <span>
+                                {Math.min(story.ply, story.totalPlies)} /{" "}
+                                {story.totalPlies} plies
+                            </span>
+                        </div>
+                        <div className="training-progress-bar">
+                            <div
+                                className="training-progress-fill"
+                                style={{ width: `${progress * 100}%` }}
+                            />
+                        </div>
+                    </div>
+                    <div className="training-color-picker">
+                        <label htmlFor="story-difficulty">Difficulty</label>
+                        <select
+                            id="story-difficulty"
+                            value={story.difficulty}
+                            onChange={(event) =>
+                                dispatch(
+                                    Commands.TRAIN_STORY_SET_DIFFICULTY,
+                                    { difficulty: event.target.value },
+                                )
+                            }
+                        >
+                            {(story.difficulties ?? []).map((option) => (
+                                <option
+                                    key={option.value}
+                                    value={option.value}
+                                >
+                                    {option.label}
+                                </option>
+                            ))}
+                        </select>
+                    </div>
+                    <div className="training-button-row">
+                        <button
+                            type="button"
+                            disabled={story.phase !== "story"}
+                            onClick={() =>
+                                dispatch(
+                                    Commands.TRAIN_STORY_PLAY_PAUSE,
+                                    { playing: !story.playing },
+                                )
+                            }
+                        >
+                            {story.playing ? "Pause" : "Play"}
+                        </button>
+                        <button
+                            type="button"
+                            disabled={story.phase !== "story"}
+                            onClick={() =>
+                                dispatch(Commands.TRAIN_STORY_STEP)
+                            }
+                        >
+                            Next move
+                        </button>
+                        <button
+                            type="button"
+                            disabled={!story.lastMove}
+                            onClick={() =>
+                                dispatch(Commands.TRAIN_STORY_REPLAY)
+                            }
+                        >
+                            Replay last move
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => dispatch(Commands.TRAIN_RESTART)}
+                        >
+                            Restart story
+                        </button>
+                    </div>
+                </section>
+
+                <section className="training-panel-section">
+                    <h3>Narration</h3>
+                    <div className="training-toggles">
+                        <label className="training-toggle">
+                            <input
+                                type="checkbox"
+                                checked={story.showMoveText}
+                                onChange={(event) =>
+                                    dispatch(
+                                        Commands.TRAIN_STORY_SET_TEXT,
+                                        { enabled: event.target.checked },
+                                    )
+                                }
+                            />
+                            <span>Write moves as text</span>
+                        </label>
+                        <label className="training-toggle">
+                            <input
+                                type="checkbox"
+                                checked={story.voiceMoves}
+                                onChange={(event) =>
+                                    dispatch(
+                                        Commands.TRAIN_STORY_SET_VOICE,
+                                        { enabled: event.target.checked },
+                                    )
+                                }
+                            />
+                            <span>Read moves aloud (TTS)</span>
+                        </label>
+                        <label
+                            className="training-toggle"
+                            title="Reveal the position on the board for verification"
+                        >
+                            <input
+                                type="checkbox"
+                                checked={story.showBoard}
+                                onChange={(event) =>
+                                    dispatch(
+                                        Commands.TRAIN_STORY_SET_BOARD,
+                                        { enabled: event.target.checked },
+                                    )
+                                }
+                            />
+                            <span>Show board (verification)</span>
+                        </label>
+                    </div>
+                </section>
+
+                <section className="training-panel-section">
+                    <h3>Story Text</h3>
+                    {story.showMoveText ? (
+                        <div className="story-feed" aria-live="polite">
+                            {story.log.length === 0 ? (
+                                <span className="story-feed-empty">
+                                    Narrated moves will appear here.
+                                </span>
+                            ) : (
+                                story.log.map((entry) => (
+                                    <span
+                                        key={`${entry.ply}-${entry.san}`}
+                                        className={`story-feed-move ${entry.color}`}
+                                    >
+                                        {entry.color === "w"
+                                            ? `${Math.ceil(entry.ply / 2)}. `
+                                            : ""}
+                                        {entry.san}
+                                    </span>
+                                ))
+                            )}
+                        </div>
+                    ) : (
+                        <div className="story-feed-empty">
+                            Move text is turned off.
+                        </div>
+                    )}
+                </section>
+
+                <section className="training-panel-section">
+                    <h3>Quiz Score</h3>
+                    <div className="training-stats-grid">
+                        <div className="training-stat">
+                            <span className="training-stat-value correct">
+                                {story.stats.quizCorrect}
+                            </span>
+                            <span className="training-stat-label">
+                                Correct
+                            </span>
+                        </div>
+                        <div className="training-stat">
+                            <span className="training-stat-value">
+                                {story.stats.quizAnswered}
+                            </span>
+                            <span className="training-stat-label">
+                                Answered
+                            </span>
+                        </div>
+                        <div className="training-stat wide">
+                            <span className="training-stat-value">
+                                {quizAccuracy}%
+                            </span>
+                            <span className="training-stat-label">
+                                Quiz accuracy
+                            </span>
+                        </div>
+                    </div>
+                </section>
+
+                <div className="training-help">
+                    Listen to the game or read the narrated moves without
+                    seeing the board. At random quiz points, click squares on
+                    the empty board to answer, then submit. Questions never
+                    point to a piece's square. Use Show board to verify the
+                    position, and Replay last move to hear or read a move
+                    again.
+                </div>
+            </aside>
+        </div>
+    );
+}
+
 function SquareDrillPage({ view, workbench, dispatch, boardActions }) {
     const drill = view.training.drill;
     const running = drill.status === "drill-running";
@@ -639,6 +1006,16 @@ export default function TrainingPage({ view, workbench, dispatch }) {
         dispatch(Commands.TRAIN_TYPED_MOVE, { move });
         setTypedMove("");
     };
+
+    if (view.training.mode === "blindfold-story") {
+        return (
+            <BlindfoldStoryPage
+                view={view}
+                dispatch={dispatch}
+                boardActions={boardActions}
+            />
+        );
+    }
 
     if (view.training.mode === "square-drill") {
         return (

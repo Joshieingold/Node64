@@ -1,5 +1,9 @@
 import { Commands } from "../Commands";
-import { createBoardView, createEngineView } from "./views";
+import {
+    createBoardView,
+    createEngineView,
+    createStoryBoardView,
+} from "./views";
 import { DocumentController } from "./DocumentController";
 
 export class TrainingController extends DocumentController {
@@ -11,24 +15,32 @@ export class TrainingController extends DocumentController {
 
     getView() {
         const trainer = this.document;
+        const boardOptions = {
+            orientation: this.colorChoice === "b" ? "b" : "w",
+            flipped: this.flipped,
+            animation: trainer.computerAnimation
+                ? {
+                      id: trainer.computerAnimation.id,
+                      moves: trainer.computerAnimation.moves.map((move) => ({
+                          ...move,
+                      })),
+                  }
+                : null,
+        };
+        const board =
+            trainer.mode === "blindfold-story"
+                ? createStoryBoardView(trainer, {
+                      ...boardOptions,
+                      animation: null,
+                  })
+                : createBoardView(trainer, boardOptions);
         return {
             id: this.id,
             type: "training",
             title: this.title,
             path: "",
             dirty: false,
-            board: createBoardView(trainer, {
-                orientation: this.colorChoice === "b" ? "b" : "w",
-                flipped: this.flipped,
-                animation: trainer.computerAnimation
-                    ? {
-                          id: trainer.computerAnimation.id,
-                          moves: trainer.computerAnimation.moves.map((move) => ({
-                              ...move,
-                          })),
-                      }
-                    : null,
-            }),
+            board,
             engine: trainer.stockfishData
                 ? createEngineView(trainer.stockfishData)
                 : null,
@@ -39,12 +51,12 @@ export class TrainingController extends DocumentController {
                 colorChoice: this.colorChoice,
                 sourceTitle: trainer.sourceTitle ?? "",
                 currentLineNumber: Math.min(
-                    trainer.currentLineIndex + 1,
-                    trainer.stats.totalLines,
+                    (trainer.currentLineIndex ?? 0) + 1,
+                    trainer.stats?.totalLines ?? 0,
                 ),
-                totalLines: trainer.stats.totalLines,
+                totalLines: trainer.stats?.totalLines ?? 0,
                 lineLength: trainer.currentLine?.length ?? 0,
-                lineMoveIndex: trainer.lineMoveIndex,
+                lineMoveIndex: trainer.lineMoveIndex ?? 0,
                 hint: trainer.hint ? { ...trainer.hint } : null,
                 typedMoveError: trainer.typedMoveError ?? null,
                 autoAdvance: trainer.autoAdvance,
@@ -54,6 +66,10 @@ export class TrainingController extends DocumentController {
                     ? { ...trainer.moveAnnouncement }
                     : null,
                 mode: trainer.mode ?? "repertoire",
+                story:
+                    trainer.mode === "blindfold-story"
+                        ? trainer.getStoryView()
+                        : null,
                 drill:
                     trainer.mode === "square-drill"
                         ? {
@@ -130,6 +146,10 @@ export class TrainingController extends DocumentController {
                     this.document.startSession();
                     break;
                 }
+                if (this.document.mode === "blindfold-story") {
+                    this.document.startSession();
+                    break;
+                }
                 this.document.userColor = this.colorChoice;
                 this.document.startSession();
                 break;
@@ -174,6 +194,40 @@ export class TrainingController extends DocumentController {
                 break;
             case Commands.TRAIN_TYPED_MOVE:
                 this.document.submitTypedMove(payload.move);
+                break;
+            case Commands.TRAIN_STORY_SET_TEXT:
+                this.document.setShowMoveText?.(payload.enabled);
+                break;
+            case Commands.TRAIN_STORY_SET_VOICE:
+                this.document.setVoiceMoves?.(payload.enabled);
+                break;
+            case Commands.TRAIN_STORY_SET_BOARD:
+                this.document.setRevealBoard?.(payload.enabled);
+                break;
+            case Commands.TRAIN_STORY_SET_DIFFICULTY:
+                this.document.setDifficulty?.(payload.difficulty);
+                break;
+            case Commands.TRAIN_STORY_SUBMIT:
+                this.document.submitAnswer?.();
+                break;
+            case Commands.TRAIN_STORY_CLEAR:
+                this.document.clearSelection?.();
+                break;
+            case Commands.TRAIN_STORY_CONTINUE:
+                this.document.continueStory?.();
+                break;
+            case Commands.TRAIN_STORY_PLAY_PAUSE:
+                this.document.setPlaying?.(
+                    payload.playing === undefined
+                        ? !this.document.playing
+                        : payload.playing,
+                );
+                break;
+            case Commands.TRAIN_STORY_STEP:
+                this.document.stepStory?.();
+                break;
+            case Commands.TRAIN_STORY_REPLAY:
+                this.document.replayLastMove?.();
                 break;
             case Commands.FLIP_BOARD:
                 this.flipped = !this.flipped;

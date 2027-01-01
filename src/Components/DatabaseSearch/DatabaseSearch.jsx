@@ -397,6 +397,18 @@ export default function DatabaseSearch({ state, workbench }) {
                             ? `Play vs ${filters.player.trim()}`
                             : "Play vs player"}
                     </button>
+                    <button
+                        type="button"
+                        title="Blindfold Story Teller: hear a random game from this database and answer blindfold quizzes"
+                        onClick={() =>
+                            workbench.startBlindfoldStory({
+                                random: true,
+                                databaseName: selectedDatabase,
+                            })
+                        }
+                    >
+                        Blindfold story
+                    </button>
                 </div>
             )}
 
@@ -779,6 +791,19 @@ export default function DatabaseSearch({ state, workbench }) {
                                     }
                                 >
                                     Play line
+                                </button>
+                                <button
+                                    type="button"
+                                    className="db-search-result-play"
+                                    title="Blindfold Story Teller for this game"
+                                    onClick={() =>
+                                        workbench.startBlindfoldStory({
+                                            gameId: game.id,
+                                            databaseName: selectedDatabase,
+                                        })
+                                    }
+                                >
+                                    Story
                                 </button>
                             </div>
                         ))}

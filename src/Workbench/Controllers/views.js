@@ -69,6 +69,28 @@ function notationMove(node, currentNodeId, ply) {
     };
 }
 
+/**
+ * Board view for blindfold story mode. Unless verification is enabled the
+ * squares array contains only null entries, so no piece locations reach the
+ * UI at all.
+ */
+export function createStoryBoardView(doc, extra = {}) {
+    const visible = doc.getVisibleBoard();
+    return {
+        squares: visible.squares,
+        turn: visible.turn,
+        lastMove: null,
+        moveAnnotation: null,
+        selectedSquare: null,
+        legalMoves: [],
+        checkedKingSquare: null,
+        arrows: [],
+        highlights: doc.getBoardHighlights(),
+        material: computeMaterial(visible.squares),
+        ...extra,
+    };
+}
+
 export function createNotationView(root, currentNodeId) {
     const rows = [];
     let node = root.children[0] || null;
