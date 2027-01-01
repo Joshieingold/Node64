@@ -5,6 +5,7 @@ const STORAGE_KEY = "node64.trainingPreferences";
 export const DEFAULT_TRAINING_PREFERENCES = {
     autoAdvance: true,
     shuffleLines: true,
+    transpositions: false,
     hintArrow: true,
     blindfold: false,
     ttsMoves: false,
@@ -20,6 +21,7 @@ function normalizePreferences(raw) {
     return {
         autoAdvance: bool("autoAdvance"),
         shuffleLines: bool("shuffleLines"),
+        transpositions: bool("transpositions"),
         hintArrow: bool("hintArrow"),
         blindfold: bool("blindfold"),
         ttsMoves: bool("ttsMoves"),

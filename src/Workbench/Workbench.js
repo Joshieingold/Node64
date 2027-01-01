@@ -931,6 +931,7 @@ export class Workbench {
             sourceTitle: parent.title,
             shuffle: trainingPrefs.shuffleLines,
             autoAdvance: trainingPrefs.autoAdvance,
+            transpositions: trainingPrefs.transpositions,
         });
         trainer.startSession();
         const controller = new TrainingController({

@@ -542,6 +542,7 @@ export default function TrainingPage({ view, workbench, dispatch }) {
         typedMoveError,
         autoAdvance,
         shuffleLines,
+        transpositions,
     } = view.training;
     const [typedMove, setTypedMove] = useState("");
     const moveAnnouncement = view.training.moveAnnouncement ?? null;
@@ -619,6 +620,12 @@ export default function TrainingPage({ view, workbench, dispatch }) {
         const enabled = event.target.checked;
         updateTrainingPreferences({ shuffleLines: enabled });
         dispatch(Commands.TRAIN_SET_SHUFFLE, { enabled });
+    };
+
+    const handleTranspositionsChange = (event) => {
+        const enabled = event.target.checked;
+        updateTrainingPreferences({ transpositions: enabled });
+        dispatch(Commands.TRAIN_SET_TRANSPOSITIONS, { enabled });
     };
 
     const handleHintArrowChange = (event) => {
@@ -877,6 +884,17 @@ export default function TrainingPage({ view, workbench, dispatch }) {
                                 onChange={handleShuffleChange}
                             />
                             <span>Shuffle line order</span>
+                        </label>
+                        <label
+                            className="training-toggle"
+                            title="Follow every transposition branch and train shared positions once per move order"
+                        >
+                            <input
+                                type="checkbox"
+                                checked={transpositions}
+                                onChange={handleTranspositionsChange}
+                            />
+                            <span>Transposition training</span>
                         </label>
                         <label className="training-toggle">
                             <input

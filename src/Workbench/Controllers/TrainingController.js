@@ -49,6 +49,7 @@ export class TrainingController extends DocumentController {
                 typedMoveError: trainer.typedMoveError ?? null,
                 autoAdvance: trainer.autoAdvance,
                 shuffleLines: trainer.shuffle,
+                transpositions: !!trainer.transpositions,
                 moveAnnouncement: trainer.moveAnnouncement
                     ? { ...trainer.moveAnnouncement }
                     : null,
@@ -167,6 +168,9 @@ export class TrainingController extends DocumentController {
                 break;
             case Commands.TRAIN_SET_SHUFFLE:
                 this.document.setShuffle(payload.enabled);
+                break;
+            case Commands.TRAIN_SET_TRANSPOSITIONS:
+                this.document.setTranspositions(payload.enabled);
                 break;
             case Commands.TRAIN_TYPED_MOVE:
                 this.document.submitTypedMove(payload.move);

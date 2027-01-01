@@ -37,6 +37,7 @@ export const Commands = {
     TRAIN_NEXT_LINE: "train/nextLine",
     TRAIN_SET_AUTO_ADVANCE: "train/setAutoAdvance",
     TRAIN_SET_SHUFFLE: "train/setShuffle",
+    TRAIN_SET_TRANSPOSITIONS: "train/setTranspositions",
     TRAIN_TYPED_MOVE: "train/typedMove",
     TRAIN_DRILL_START: "train/drillStart",
     TRAIN_DRILL_RESET: "train/drillReset",

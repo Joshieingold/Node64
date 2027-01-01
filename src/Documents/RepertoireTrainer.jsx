@@ -1,5 +1,9 @@
 import { Chess } from "chess.js";
 import StandardDocument from "./StandardDocument";
+import {
+    buildPositionGraph,
+    positionKey,
+} from "./Utils/PositionGraph";
 
 export default class RepertoireTrainer extends StandardDocument {
     constructor(
@@ -11,6 +15,7 @@ export default class RepertoireTrainer extends StandardDocument {
             sourceTitle = "",
             shuffle = true,
             autoAdvance = true,
+            transpositions = false,
         } = {},
     ) {
         super();
@@ -22,6 +27,9 @@ export default class RepertoireTrainer extends StandardDocument {
         this.sourceTitle = sourceTitle;
         this.shuffle = shuffle;
         this.autoAdvance = autoAdvance;
+        this.transpositions = !!transpositions;
+        this._positionGraph = null;
+        this._nodeById = null;
 
         this.status = "idle";
         this.hint = null;
@@ -53,7 +61,12 @@ export default class RepertoireTrainer extends StandardDocument {
         clearTimeout(this._advanceTimer);
         clearTimeout(this._wrongMoveTimer);
         this.lines = [];
-        this._collectLines(this.trainStartNode, []);
+        this._preparePositionGraph();
+        if (this.transpositions) {
+            this._collectTranspositionLines();
+        } else {
+            this._collectLines(this.trainStartNode, []);
+        }
         this.stats = {
             correct: 0,
             incorrect: 0,
@@ -72,6 +85,20 @@ export default class RepertoireTrainer extends StandardDocument {
         this._startLine();
     }
 
+    _preparePositionGraph() {
+        this._positionGraph = null;
+        this._nodeById = null;
+        if (!this.transpositions) return;
+        this._positionGraph = buildPositionGraph(this.repertoireRoot);
+        this._nodeById = new Map();
+        const visit = (node) => {
+            if (!node) return;
+            if (node.id != null) this._nodeById.set(node.id, node);
+            for (const child of node.children ?? []) visit(child);
+        };
+        visit(this.repertoireRoot);
+    }
+
     // Gets the lines from the repertoire tree
     _collectLines(node, path) {
         if (node.children.length === 0) {
@@ -81,6 +108,38 @@ export default class RepertoireTrainer extends StandardDocument {
         for (const child of node.children) {
             this._collectLines(child, [...path, child]);
         }
+    }
+
+    // Walk the folded position graph so a transposition fans out into every
+    // continuation reachable from that position. A position reached by two
+    // move orders is visited along each path, so its continuations are
+    // trained once per occurrence (twice as often for a two-way transposition).
+    _collectTranspositionLines() {
+        const graph = this._positionGraph;
+        if (!graph) return;
+        const startNode =
+            graph.treeToNode.get(this.trainStartNode?.id) ?? graph.rootNode;
+        if (!startNode) return;
+        const walk = (graphNode, path, visited) => {
+            const outgoing = graphNode.outgoing ?? [];
+            if (outgoing.length === 0) {
+                if (path.length > 0) this.lines.push(path);
+                return;
+            }
+            for (const edge of outgoing) {
+                if (visited.has(edge.to)) continue;
+                const treeNode = (edge.treeNodeIds ?? [])
+                    .map((id) => this._nodeById?.get(id))
+                    .find(Boolean);
+                if (!treeNode) continue;
+                const next = graph.nodeByKey.get(edge.to);
+                if (!next) continue;
+                const nextVisited = new Set(visited);
+                nextVisited.add(edge.to);
+                walk(next, [...path, treeNode], nextVisited);
+            }
+        };
+        walk(startNode, [], new Set([startNode.key]));
     }
 
     _shuffle(arr) {
@@ -179,9 +238,30 @@ export default class RepertoireTrainer extends StandardDocument {
     }
 
     _hasBranchingUserMove(expected) {
+        const color = expected?.move?.color;
+        const before = expected?.move?.before;
+        if (this.transpositions && before && this._positionGraph) {
+            const graphNode = this._positionGraph.nodeByKey.get(
+                positionKey(before),
+            );
+            if (graphNode) {
+                const branchingMoves = (graphNode.outgoing ?? []).filter(
+                    (edge) => {
+                        if (!color) return true;
+                        const treeNode = (edge.treeNodeIds ?? [])
+                            .map((id) => this._nodeById?.get(id))
+                            .find(Boolean);
+                        return (
+                            !treeNode?.move?.color ||
+                            treeNode.move.color === color
+                        );
+                    },
+                );
+                return branchingMoves.length > 1;
+            }
+        }
         const parent = expected?.parent ?? this.trainStartNode;
         if (!parent) return false;
-        const color = expected?.move?.color;
         const branchingMoves = parent.children.filter(
             (child) =>
                 !color || !child.move?.color || child.move.color === color,
@@ -265,6 +345,13 @@ export default class RepertoireTrainer extends StandardDocument {
     setShuffle(enabled) {
         this.shuffle = !!enabled;
         this.notify();
+    }
+
+    setTranspositions(enabled) {
+        const next = !!enabled;
+        if (this.transpositions === next) return;
+        this.transpositions = next;
+        this.startSession();
     }
 
     _parseTypedMove(input) {
