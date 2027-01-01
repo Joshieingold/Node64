@@ -2,6 +2,10 @@ import { useCallback, useEffect, useState } from "react";
 import { Chess } from "chess.js";
 import "./OpeningExplorer.css";
 import DatabasePlayers from "./DatabasePlayers";
+import {
+    GameHoverPreview,
+    useGameHoverPreview,
+} from "../GamePreview/GameHoverPreview";
 import { backend } from "../../Workbench/Services/backend";
 import { Commands } from "../../Workbench/Commands";
 
@@ -51,6 +55,9 @@ export default function OpeningExplorer({ fen, workbench, dispatch }) {
     const [games, setGames] = useState([]);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
+    const gameHover = useGameHoverPreview({
+        resetKey: `${selectedDatabase}:${databaseRevision}`,
+    });
 
     useEffect(() => {
         let cancelled = false;
@@ -142,6 +149,10 @@ export default function OpeningExplorer({ fen, workbench, dispatch }) {
 
     return (
         <div className="opening-explorer">
+            <GameHoverPreview
+                preview={gameHover.preview}
+                cardRef={gameHover.previewRef}
+            />
             <div className="db-explorer-top">
                 <div className="db-explorer-header">
                     <div>
@@ -378,12 +389,18 @@ export default function OpeningExplorer({ fen, workbench, dispatch }) {
                                             <h4>Source games</h4>
                                             <span>Click to open</span>
                                         </div>
-                                        <div className="db-game-list">
+                                        <div
+                                            className="db-game-list"
+                                            {...gameHover.containerProps}
+                                        >
                                             {games.map((game) => (
                                                 <button
                                                     type="button"
                                                     key={game.id}
                                                     className="db-game-row"
+                                                    data-game-preview-id={
+                                                        game.id
+                                                    }
                                                     onClick={() =>
                                                         openGame(game.id)
                                                     }

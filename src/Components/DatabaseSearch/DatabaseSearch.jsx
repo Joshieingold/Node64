@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { backend } from "../../Workbench/Services/backend";
 import DatabasePlayers from "../OpeningExplorer/DatabasePlayers";
+import {
+    GameHoverPreview,
+    useGameHoverPreview,
+} from "../GamePreview/GameHoverPreview";
 import FenBoardPicker from "./FenBoardPicker";
 import "./DatabaseSearch.css";
 
@@ -237,6 +241,9 @@ export default function DatabaseSearch({ state, workbench }) {
     const [stats, setStats] = useState(null);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
+    const gameHover = useGameHoverPreview({
+        resetKey: `${selectedDatabase}:${databaseRevision}`,
+    });
 
     useEffect(() => {
         setOffset(0);
@@ -308,6 +315,10 @@ export default function DatabaseSearch({ state, workbench }) {
 
     return (
         <div className="db-search">
+            <GameHoverPreview
+                preview={gameHover.preview}
+                cardRef={gameHover.previewRef}
+            />
             <div className="db-search-dbrow">
                 <select
                     aria-label="Selected database"
@@ -749,7 +760,10 @@ export default function DatabaseSearch({ state, workbench }) {
                         )}
                     </div>
 
-                    <div className="db-search-results">
+                    <div
+                        className="db-search-results"
+                        {...gameHover.containerProps}
+                    >
                         {!loading &&
                             !error &&
                             games.length === 0 && (
@@ -761,6 +775,7 @@ export default function DatabaseSearch({ state, workbench }) {
                             <div
                                 key={game.id}
                                 className="db-search-result"
+                                data-game-preview-id={game.id}
                             >
                                 <button
                                     type="button"

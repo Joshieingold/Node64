@@ -251,6 +251,8 @@ export default function DatabasePlayers({
                             workbench?.openDatabaseGame(game.id)
                         }
                         gameFilterPlaceholder="Filter games…"
+                        enableHoverPreview
+                        previewResetKey={`${selectedDatabase}:${databaseRevision}`}
                     />
                 </div>
             )}

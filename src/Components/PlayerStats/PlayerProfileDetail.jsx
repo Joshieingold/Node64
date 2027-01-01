@@ -1,4 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
+import {
+    GameHoverPreview,
+    useGameHoverPreview,
+} from "../GamePreview/GameHoverPreview";
 
 export function formatPct(value) {
     const rounded = Math.round((value ?? 0) * 10) / 10;
@@ -28,8 +32,14 @@ export default function PlayerProfileDetail({
     games,
     onOpenGame,
     gameFilterPlaceholder = "Filter games…",
+    enableHoverPreview = false,
+    previewResetKey = "",
 }) {
     const [gameFilter, setGameFilter] = useState("");
+    const gameHover = useGameHoverPreview({
+        enabled: enableHoverPreview,
+        resetKey: previewResetKey,
+    });
 
     useEffect(() => {
         setGameFilter("");
@@ -158,7 +168,12 @@ export default function PlayerProfileDetail({
                 {filteredGames.length === 0 ? (
                     <div className="stats-muted">No games match this filter</div>
                 ) : (
-                    <div className="stats-game-list">
+                    <div
+                        className="stats-game-list"
+                        {...(enableHoverPreview
+                            ? gameHover.containerProps
+                            : {})}
+                    >
                         {filteredGames.map((game) => {
                             const playerIsWhite =
                                 game.whiteKey === player.id;
@@ -167,6 +182,11 @@ export default function PlayerProfileDetail({
                                     type="button"
                                     key={game.id}
                                     className="stats-game-row"
+                                    data-game-preview-id={
+                                        enableHoverPreview
+                                            ? game.id
+                                            : undefined
+                                    }
                                     onClick={() => onOpenGame(game)}
                                     title={`${game.whiteName} vs ${game.blackName}`}
                                 >
@@ -220,6 +240,10 @@ export default function PlayerProfileDetail({
                     </div>
                 )}
             </div>
+            <GameHoverPreview
+                preview={gameHover.preview}
+                cardRef={gameHover.previewRef}
+            />
         </section>
     );
 }
