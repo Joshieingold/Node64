@@ -492,10 +492,23 @@ export function addUserPuzzle(raw, { setName = "My Puzzles", setId = null } = {}
 }
 
 function angleLabel(angle) {
-    return String(angle ?? "mix")
+    const spaced = String(angle ?? "mix")
         .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
         .replace(/[-_]+/g, " ")
-        .replace(/^./, (char) => char.toUpperCase());
+        .replace(/([a-zA-Z])(\d)/g, "$1 $2")
+        .replace(/\s+/g, " ")
+        .trim();
+    return spaced
+        .split(" ")
+        .map((word, index) => {
+            if (index > 0 && /^(in|on|of|to|for|and)$/i.test(word)) {
+                return word.toLowerCase();
+            }
+            return index === 0
+                ? word.charAt(0).toUpperCase() + word.slice(1)
+                : word;
+        })
+        .join(" ");
 }
 
 export function saveLichessPuzzles(
