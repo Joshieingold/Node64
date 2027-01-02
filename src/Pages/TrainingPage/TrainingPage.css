@@ -54,15 +54,67 @@
 }
 
 .training-banner {
-    padding: 7px 14px;
+    box-sizing: border-box;
+    height: 38px;
+    min-height: 38px;
+    max-height: 38px;
+    padding: 4px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
     background: var(--sidebar-bg);
     border: 1px solid var(--border);
     border-left: 2px solid var(--accent);
     color: var(--fg-bright);
     font-weight: 600;
     font-size: 13px;
+    line-height: 1.2;
     align-self: stretch;
     text-align: center;
+    flex-shrink: 0;
+}
+
+.training-footer-slot {
+    width: 100%;
+    height: 40px;
+    min-height: 40px;
+    max-height: 40px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    overflow: hidden;
+}
+
+.training-footer-slot.story-footer {
+    justify-content: space-between;
+}
+
+.training-footer-slot .story-quiz-picks {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    flex-wrap: nowrap;
+    height: 26px;
+}
+
+.training-footer-slot .story-quiz-actions {
+    flex-shrink: 0;
+}
+
+.story-continue-button {
+    flex-shrink: 0;
+    padding: 5px 12px;
+    font-size: 12px;
+    background: var(--badge-bg);
+    color: var(--fg);
+}
+
+.story-continue-button:hover {
+    background: var(--accent);
+    color: var(--fg-bright);
 }
 
 .training-banner.correct {
@@ -113,29 +165,6 @@
 .training-board-stage > .board-viewport {
     position: absolute;
     inset: 0;
-}
-
-.training-typed-move {
-    display: flex;
-    gap: 6px;
-    align-self: stretch;
-    justify-content: center;
-}
-
-.training-typed-move input {
-    flex: 1;
-    max-width: 320px;
-    min-width: 0;
-}
-
-.training-typed-move button {
-    flex-shrink: 0;
-}
-
-.training-typed-error {
-    color: var(--error);
-    font-size: 12px;
-    text-align: center;
 }
 
 .training-complete-screen {
@@ -622,137 +651,6 @@
     word-break: break-word;
 }
 
-.story-quiz-card {
-    align-self: stretch;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    padding: 10px 14px;
-    background: var(--sidebar-bg);
-    border: 1px solid var(--border);
-    border-left: 3px solid var(--accent);
-}
-
-.story-quiz-label {
-    color: var(--accent-light);
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-}
-
-.story-quiz-prompt {
-    color: var(--fg-bright);
-    font-size: 15px;
-    font-weight: 600;
-    line-height: 1.4;
-}
-
-.story-quiz-help {
-    margin: 0;
-    color: var(--fg-muted);
-    font-size: 12px;
-    line-height: 1.45;
-}
-
-.story-quiz-picks {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 5px;
-    min-height: 22px;
-    color: var(--fg-muted);
-    font-size: 12px;
-}
-
-.story-pick-chip {
-    display: inline-flex;
-    align-items: center;
-    padding: 1px 6px;
-    border: 1px solid var(--border);
-    border-radius: 3px;
-    background: var(--editor-bg);
-    color: var(--fg-bright);
-    font-variant-numeric: tabular-nums;
-}
-
-.story-quiz-actions {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-wrap: wrap;
-    color: var(--fg-muted);
-    font-size: 12px;
-}
-
-.story-quiz-actions button {
-    padding: 5px 10px;
-    font-size: 12px;
-    background: var(--badge-bg);
-    color: var(--fg);
-}
-
-.story-quiz-actions button:hover:not(:disabled) {
-    background: var(--accent);
-    color: var(--fg-bright);
-}
-
-.story-quiz-actions button:disabled {
-    opacity: 0.4;
-    cursor: default;
-}
-
-.story-feedback {
-    align-self: stretch;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    padding: 8px 14px;
-    background: var(--sidebar-bg);
-    border: 1px solid var(--border);
-    border-left: 3px solid var(--accent);
-    color: var(--fg-bright);
-    font-size: 13px;
-    font-weight: 600;
-}
-
-.story-feedback-text {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    min-width: 0;
-}
-
-.story-feedback-text span {
-    color: var(--fg);
-    font-size: 12px;
-    font-weight: 400;
-}
-
-.story-feedback.correct {
-    border-left-color: var(--success);
-    color: var(--success);
-}
-
-.story-feedback.wrong {
-    border-left-color: var(--error);
-    color: var(--error);
-}
-
-.story-feedback button {
-    flex-shrink: 0;
-    padding: 5px 10px;
-    font-size: 12px;
-    background: var(--badge-bg);
-    color: var(--fg);
-}
-
-.story-feedback button:hover {
-    background: var(--accent);
-    color: var(--fg-bright);
-}
-
 .story-feed {
     display: flex;
     flex-wrap: wrap;
@@ -797,56 +695,6 @@
 }
 
 /* ---- Tactics puzzles ---- */
-.puzzle-prompt {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    width: 100%;
-    padding: 9px 12px;
-    background: var(--sidebar-bg);
-    border: 1px solid var(--border);
-    border-left: 3px solid var(--accent);
-}
-
-.puzzle-prompt-main {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    min-width: 0;
-}
-
-.puzzle-prompt-title {
-    color: var(--fg-bright);
-    font-size: 14px;
-    font-weight: 600;
-}
-
-.puzzle-prompt-themes {
-    color: var(--fg-muted);
-    font-size: 11px;
-}
-
-.puzzle-prompt-progress {
-    color: var(--fg-muted);
-    font-size: 12px;
-    white-space: nowrap;
-}
-
-.puzzle-hint {
-    width: 100%;
-    padding: 7px 12px;
-    background: rgba(80, 160, 255, 0.1);
-    border: 1px solid var(--accent);
-    color: var(--fg-bright);
-    font-size: 12px;
-}
-
-.puzzle-hint strong {
-    color: var(--accent-light);
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-}
-
 .puzzle-solution {
     padding: 8px 10px;
     background: var(--editor-bg);

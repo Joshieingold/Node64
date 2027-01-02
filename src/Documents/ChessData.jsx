@@ -252,7 +252,7 @@ export default class ChessData {
             this.currentNode.children.indexOf(child);
         this.currentNode = child;
         this.lastMove = result;
-        this.animation = null;
+        this.animation = this._buildMoveAnimation(result, true);
         this.clearSelection();
         this._playMoveSound(result);
         this._emit();

@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo } from "react";
 import "./TrainingPage.css";
 import ChessBoardView from "../../Components/ChessBoard/ChessBoard";
 import MaterialDock from "../../Components/MaterialDock/MaterialDock";
 import EnginePanel from "../../Components/StockFish/EnginePanel";
 import EvalBar from "../../Components/StockFish/EvalBar";
 import { Commands } from "../../Workbench/Commands";
+import TypedMoveInput from "../../Components/TypedMoveInput/TypedMoveInput";
 import { useBoardActions } from "../../Workbench/useBoardActions";
 import { useTrainingPreferences } from "../../Workbench/trainingPreferences";
 import { useEnginePreferences } from "../../Workbench/enginePreferences";
@@ -161,6 +162,15 @@ function PlayVsEnginePage({ view, workbench, dispatch, boardActions }) {
                         </div>
                     </div>
                 )}
+                <div className="training-footer-slot">
+                    <TypedMoveInput
+                        onSubmit={(move) =>
+                            dispatch(Commands.TRAIN_TYPED_MOVE, { move })
+                        }
+                        disabled={gameOver || play.engineThinking}
+                        error={view.training.typedMoveError ?? ""}
+                    />
+                </div>
             </div>
 
             <aside className="training-side-panel">
@@ -316,15 +326,19 @@ function PlayVsEnginePage({ view, workbench, dispatch, boardActions }) {
                         >
                             Flip board
                         </button>
+                        <button
+                            type="button"
+                            title="Open the current training branch in its repertoire board"
+                            disabled={!view.training.canOpenBranch}
+                            onClick={() =>
+                                dispatch(Commands.TRAIN_OPEN_BRANCH)
+                            }
+                        >
+                            Open branch
+                        </button>
                     </div>
                 </section>
 
-                <div className="training-help">
-                    Play a game from this position against Stockfish. The engine
-                    moves automatically; change “Play as” to switch sides. When
-                    an opening line is loaded, the engine follows it until it is
-                    exhausted, then plays on its own.
-                </div>
             </aside>
         </div>
     );
@@ -359,17 +373,26 @@ function BlindfoldStoryPage({ view, dispatch, boardActions }) {
                   (story.stats.quizCorrect / story.stats.quizAnswered) * 100,
               )
             : 0;
+    const extraPicks = feedback
+        ? feedback.selected.filter(
+              (square) => !feedback.expected.includes(square),
+          )
+        : [];
     const bannerText = complete
         ? "All done — you finished the story."
-        : quiz
-          ? "Your turn: click the squares that match the question, then press Check answer."
+        : quiz && story.question
+          ? `Your turn: ${story.question.prompt}`
           : feedback
             ? feedback.correct
-                ? "Correct! Press Continue story to keep going."
-                : "Not quite. Green squares are right. Red squares were extra picks."
+                ? "Correct!"
+                : `Not quite. Right squares: ${feedback.expected.join(", ")}${
+                      extraPicks.length > 0
+                          ? ` · Extra picks: ${extraPicks.join(", ")}`
+                          : ""
+                  }`
             : story.playing
-              ? "Just listen. The moves are being read out. Press Pause any time."
-              : "Paused. Press Play to keep going, or Read next move to hear one move.";
+              ? "Listening…"
+              : "Paused";
     const bannerClass = feedback
         ? feedback.correct
             ? "correct"
@@ -406,101 +429,6 @@ function BlindfoldStoryPage({ view, dispatch, boardActions }) {
                     {bannerText}
                 </div>
 
-                {quiz && story.question && (
-                    <div className="story-quiz-card">
-                        <div className="story-quiz-label">Your turn</div>
-                        <div className="story-quiz-prompt">
-                            {story.question.prompt}
-                        </div>
-                        <p className="story-quiz-help">
-                            Click squares on the empty board. Click a square
-                            again to remove it. When your answer is ready,
-                            press Check answer.
-                        </p>
-                        <div className="story-quiz-picks">
-                            {story.selectedSquares.length === 0 ? (
-                                <span>No squares picked yet.</span>
-                            ) : (
-                                <>
-                                    <span>Your picks:</span>
-                                    {story.selectedSquares.map((square) => (
-                                        <span
-                                            key={square}
-                                            className="story-pick-chip"
-                                        >
-                                            {square}
-                                        </span>
-                                    ))}
-                                </>
-                            )}
-                        </div>
-                        <div className="story-quiz-actions">
-                            <button
-                                type="button"
-                                disabled={story.selectedSquares.length === 0}
-                                onClick={() =>
-                                    dispatch(Commands.TRAIN_STORY_SUBMIT)
-                                }
-                            >
-                                Check answer
-                            </button>
-                            <button
-                                type="button"
-                                disabled={story.selectedSquares.length === 0}
-                                onClick={() =>
-                                    dispatch(Commands.TRAIN_STORY_CLEAR)
-                                }
-                            >
-                                Clear picks
-                            </button>
-                        </div>
-                    </div>
-                )}
-
-                {feedback && (
-                    <div
-                        className={`story-feedback ${
-                            feedback.correct ? "correct" : "wrong"
-                        }`}
-                    >
-                        <div className="story-feedback-text">
-                            <strong>
-                                {feedback.correct ? "Correct!" : "Not quite."}
-                            </strong>
-                            <span>
-                                Right squares:{" "}
-                                {feedback.expected.join(", ")}
-                            </span>
-                            {feedback.selected.some(
-                                (square) =>
-                                    !feedback.expected.includes(square),
-                            ) && (
-                                <span>
-                                    Extra picks:{" "}
-                                    {feedback.selected
-                                        .filter(
-                                            (square) =>
-                                                !feedback.expected.includes(
-                                                    square,
-                                                ),
-                                        )
-                                        .join(", ")}
-                                </span>
-                            )}
-                        </div>
-                        <button
-                            type="button"
-                            onClick={() =>
-                                dispatch(Commands.TRAIN_STORY_CONTINUE)
-                            }
-                        >
-                            {story.ply >= story.totalPlies
-                                ? "See results"
-                                : "Continue story"}
-                        </button>
-                    </div>
-                )}
-
                 {complete ? (
                     <div className="training-complete-screen">
                         <h2>Story finished</h2>
@@ -528,6 +456,62 @@ function BlindfoldStoryPage({ view, dispatch, boardActions }) {
                         </div>
                     </div>
                 )}
+                <div className="training-footer-slot story-footer">
+                    {quiz && story.question && (
+                        <>
+                            <div className="story-quiz-picks">
+                                {story.selectedSquares.length === 0 ? (
+                                    <span>Pick squares on the board</span>
+                                ) : (
+                                    <>
+                                        <span>Picks:</span>
+                                        {story.selectedSquares.map((square) => (
+                                            <span
+                                                key={square}
+                                                className="story-pick-chip"
+                                            >
+                                                {square}
+                                            </span>
+                                        ))}
+                                    </>
+                                )}
+                            </div>
+                            <div className="story-quiz-actions">
+                                <button
+                                    type="button"
+                                    disabled={story.selectedSquares.length === 0}
+                                    onClick={() =>
+                                        dispatch(Commands.TRAIN_STORY_SUBMIT)
+                                    }
+                                >
+                                    Check answer
+                                </button>
+                                <button
+                                    type="button"
+                                    disabled={story.selectedSquares.length === 0}
+                                    onClick={() =>
+                                        dispatch(Commands.TRAIN_STORY_CLEAR)
+                                    }
+                                >
+                                    Clear
+                                </button>
+                            </div>
+                        </>
+                    )}
+                    {feedback && (
+                        <button
+                            type="button"
+                            className="story-continue-button"
+                            onClick={() =>
+                                dispatch(Commands.TRAIN_STORY_CONTINUE)
+                            }
+                        >
+                            {story.ply >= story.totalPlies
+                                ? "See results"
+                                : "Continue story"}
+                        </button>
+                    )}
+                </div>
             </div>
 
             <aside className="training-side-panel">
@@ -720,27 +704,6 @@ function BlindfoldStoryPage({ view, dispatch, boardActions }) {
                     </div>
                 </section>
 
-                <div className="training-help story-help">
-                    <strong>How this works</strong>
-                    <ol>
-                        <li>
-                            Listen to the moves. The board stays hidden on
-                            purpose.
-                        </li>
-                        <li>
-                            When a question appears, click the squares you
-                            think are right on the empty board.
-                        </li>
-                        <li>
-                            Press Check answer. Green squares are right. Red
-                            squares were extra picks.
-                        </li>
-                        <li>
-                            Turn on “Show board so I can check” any time you
-                            want to see the pieces.
-                        </li>
-                    </ol>
-                </div>
             </aside>
         </div>
     );
@@ -748,6 +711,8 @@ function BlindfoldStoryPage({ view, dispatch, boardActions }) {
 
 function PuzzlePage({ view, workbench, dispatch, boardActions }) {
     const puzzle = view.training.puzzle;
+    const { preferences: trainingPreferences, updatePreferences } =
+        useTrainingPreferences();
     if (!puzzle) return null;
     const {
         status,
@@ -805,6 +770,8 @@ function PuzzlePage({ view, workbench, dispatch, boardActions }) {
                             {puzzle.total > 0
                                 ? `Puzzle ${puzzle.number} of ${puzzle.total}`
                                 : "Puzzle Trainer"}
+                            {puzzle.title ? ` · ${puzzle.title}` : ""}
+                            {puzzle.themeLabel ? ` · ${puzzle.themeLabel}` : ""}
                         </span>
                     </div>
                     <div className="training-line-info">
@@ -822,34 +789,6 @@ function PuzzlePage({ view, workbench, dispatch, boardActions }) {
                     {bannerText}
                 </div>
 
-                <div className="puzzle-prompt">
-                    <div className="puzzle-prompt-main">
-                        <span className="puzzle-prompt-title">
-                            {puzzle.title || "Find the best move"}
-                        </span>
-                        {puzzle.themeLabel && (
-                            <span className="puzzle-prompt-themes">
-                                {puzzle.themeLabel}
-                            </span>
-                        )}
-                    </div>
-                    <div className="puzzle-prompt-progress">
-                        {totalUserMoves > 0
-                            ? `Move ${Math.min(
-                                  userMovesPlayed + 1,
-                                  totalUserMoves,
-                              )} of ${totalUserMoves}`
-                            : ""}
-                    </div>
-                </div>
-
-                {hint && awaiting && (
-                    <div className="puzzle-hint">
-                        Hint: move the piece on{" "}
-                        <strong>{hint.from}</strong>.
-                    </div>
-                )}
-
                 <div className="training-board-container">
                     <div className="training-board-row">
                         <div className="training-board-stage">
@@ -859,6 +798,15 @@ function PuzzlePage({ view, workbench, dispatch, boardActions }) {
                             />
                         </div>
                     </div>
+                </div>
+                <div className="training-footer-slot">
+                    <TypedMoveInput
+                        onSubmit={(move) =>
+                            dispatch(Commands.TRAIN_TYPED_MOVE, { move })
+                        }
+                        disabled={!awaiting}
+                        error={view.training.typedMoveError ?? ""}
+                    />
                 </div>
             </div>
 
@@ -897,6 +845,29 @@ function PuzzlePage({ view, workbench, dispatch, boardActions }) {
 
                 <section className="training-panel-section">
                     <h3>Puzzle</h3>
+                    {hint && awaiting && (
+                        <div className="puzzle-meta">
+                            <div>
+                                <span>Hint</span>
+                                <strong>Move the piece on {hint.from}</strong>
+                            </div>
+                        </div>
+                    )}
+                    <label className="training-toggle">
+                        <input
+                            type="checkbox"
+                            checked={trainingPreferences.autoAdvance}
+                            onChange={(event) => {
+                                const enabled = event.target.checked;
+                                updatePreferences({ autoAdvance: enabled });
+                                dispatch(
+                                    Commands.TRAIN_PUZZLE_SET_AUTO_ADVANCE,
+                                    { enabled },
+                                );
+                            }}
+                        />
+                        <span>Auto-advance after solve</span>
+                    </label>
                     <div className="training-button-row">
                         <button
                             type="button"
@@ -975,11 +946,6 @@ function PuzzlePage({ view, workbench, dispatch, boardActions }) {
                     </div>
                 </section>
 
-                <div className="training-help">
-                    Play the best move for the side to move. Your opponent
-                    answers automatically. Use Show hint if you get stuck, or
-                    Show solution to see the full line.
-                </div>
             </aside>
         </div>
     );
@@ -1166,11 +1132,6 @@ function SquareDrillPage({ view, workbench, dispatch, boardActions }) {
                     </button>
                 </section>
 
-                <div className="training-help">
-                    Click the named square as quickly as possible. Each correct
-                    square moves you to a new target; mistakes count but do not
-                    cost time. High scores are saved per duration.
-                </div>
             </aside>
         </div>
     );
@@ -1200,7 +1161,6 @@ export default function TrainingPage({ view, workbench, dispatch }) {
         shuffleLines,
         transpositions,
     } = view.training;
-    const [typedMove, setTypedMove] = useState("");
     const moveAnnouncement = view.training.moveAnnouncement ?? null;
 
     useEffect(() => {
@@ -1288,14 +1248,6 @@ export default function TrainingPage({ view, workbench, dispatch }) {
         updateTrainingPreferences({ hintArrow: event.target.checked });
     };
 
-    const handleTypedMoveSubmit = (event) => {
-        event.preventDefault();
-        const move = typedMove.trim();
-        if (!move || !awaitingUser) return;
-        dispatch(Commands.TRAIN_TYPED_MOVE, { move });
-        setTypedMove("");
-    };
-
     if (view.training.mode === "blindfold-story") {
         return (
             <BlindfoldStoryPage
@@ -1359,9 +1311,15 @@ export default function TrainingPage({ view, workbench, dispatch }) {
                               : `Line ${currentLineNumber} of ${totalLines}`}
                     </div>
                 </div>
-                <div className={`training-banner ${bannerClass}`} aria-live="polite">
-                    {statusLabel}
-                    {awaitingUser ? ` (${turnLabel})` : ""}
+                <div
+                    className={`training-banner ${
+                        typedMoveError ? "wrong" : bannerClass
+                    }`}
+                    aria-live="polite"
+                >
+                    {typedMoveError
+                        ? typedMoveError
+                        : `${statusLabel}${awaitingUser ? ` (${turnLabel})` : ""}`}
                 </div>
                 {isComplete ? (
                     <div className="training-complete-screen">
@@ -1403,40 +1361,16 @@ export default function TrainingPage({ view, workbench, dispatch }) {
                         </div>
                     </div>
                 )}
-                {trainingPreferences.typingMoves && !isComplete && (
-                    <form
-                        className="training-typed-move"
-                        onSubmit={handleTypedMoveSubmit}
-                    >
-                        <input
-                            type="text"
-                            aria-label="Type a move"
-                            value={typedMove}
-                            onChange={(event) =>
-                                setTypedMove(event.target.value)
-                            }
-                            placeholder={
-                                awaitingUser
-                                    ? "Type move (e.g. Nf3 or g1f3)"
-                                    : "Wait for your turn"
+                <div className="training-footer-slot">
+                    {!isComplete && (
+                        <TypedMoveInput
+                            onSubmit={(move) =>
+                                dispatch(Commands.TRAIN_TYPED_MOVE, { move })
                             }
                             disabled={!awaitingUser}
-                            autoComplete="off"
-                            spellCheck={false}
                         />
-                        <button
-                            type="submit"
-                            disabled={!awaitingUser || !typedMove.trim()}
-                        >
-                            Play
-                        </button>
-                    </form>
-                )}
-                {typedMoveError && !isComplete && (
-                    <div className="training-typed-error" role="alert">
-                        {typedMoveError}
-                    </div>
-                )}
+                    )}
+                </div>
             </div>
             <aside className="training-side-panel">
                 <section className="training-panel-section">
@@ -1695,13 +1629,6 @@ export default function TrainingPage({ view, workbench, dispatch }) {
                         {hint.to})
                     </div>
                 )}
-                <div className="training-help">
-                    Play the moves from the loaded PGN or repertoire line on the
-                    board, or enable Type moves to enter SAN/coordinates.
-                    Opponent moves are played automatically unless training
-                    both sides. Blindfold mode hides the pieces. Use Hint for the
-                    next move and F to flip the board.
-                </div>
             </aside>
         </div>
     );

@@ -5,6 +5,7 @@ import {
     puzzleThemeLabel,
     puzzleTitle,
 } from "./PuzzleLibrary";
+import { parseTypedMove } from "./Utils/TypedMove";
 
 function parseUciMove(token) {
     const raw = String(token ?? "").trim();
@@ -22,14 +23,25 @@ function parseUciMove(token) {
  * against chess.js before being used.
  */
 export default class PuzzleTrainer extends StandardDocument {
-    constructor({ puzzles = PUZZLE_LIBRARY } = {}) {
+    constructor({
+        puzzles = PUZZLE_LIBRARY,
+        autoAdvance = true,
+        shuffle = true,
+        random = Math.random,
+    } = {}) {
         super();
         this.mode = "puzzle";
         this.title = "Puzzle Trainer";
         this.sourceTitle = "Tactics Puzzles";
+        this.autoAdvance = !!autoAdvance;
+        this.shuffle = !!shuffle;
+        this.random = random;
+        this._advanceTimer = null;
+        this.computerAnimation = null;
         this.puzzles = (puzzles ?? [])
             .map((puzzle, index) => this._preparePuzzle(puzzle, index))
             .filter(Boolean);
+        if (this.shuffle) this._shufflePuzzles();
         this.puzzleIndex = 0;
         this.currentPuzzle = null;
         this.solutionMoves = [];
@@ -39,6 +51,7 @@ export default class PuzzleTrainer extends StandardDocument {
         this.status = "puzzle-ready";
         this.hint = null;
         this.feedback = null;
+        this.typedMoveError = null;
         this.results = {};
         this.stats = {
             solved: 0,
@@ -102,8 +115,21 @@ export default class PuzzleTrainer extends StandardDocument {
         };
     }
 
+    _shufflePuzzles() {
+        if (this.shuffle) {
+            for (let i = this.puzzles.length - 1; i > 0; i--) {
+                const j = Math.floor(this.random() * (i + 1));
+                [this.puzzles[i], this.puzzles[j]] = [
+                    this.puzzles[j],
+                    this.puzzles[i],
+                ];
+            }
+        }
+    }
+
     startSession() {
         this._clearTimers();
+        this._shufflePuzzles();
         this.results = {};
         this.stats = {
             solved: 0,
@@ -123,6 +149,10 @@ export default class PuzzleTrainer extends StandardDocument {
         if (this._replyTimer) {
             clearTimeout(this._replyTimer);
             this._replyTimer = null;
+        }
+        if (this._advanceTimer) {
+            clearTimeout(this._advanceTimer);
+            this._advanceTimer = null;
         }
     }
 
@@ -147,6 +177,7 @@ export default class PuzzleTrainer extends StandardDocument {
         this.solutionIndex = 0;
         this.hint = null;
         this.feedback = null;
+        this.typedMoveError = null;
         this.chessData.startFen = puzzle.fen;
         this.chessData.resetTree();
         this.chessData.rebuildBoard();
@@ -193,6 +224,7 @@ export default class PuzzleTrainer extends StandardDocument {
 
     movePiece(from, to, promotion) {
         if (this.status !== "awaiting-user") return null;
+        this.typedMoveError = null;
         this.feedback = null;
         const legal = this.chessData.getLegalMoves(from) ?? [];
         const matching = legal.filter((move) => move.to === to);
@@ -270,6 +302,7 @@ export default class PuzzleTrainer extends StandardDocument {
             reply.to,
             reply.promotion,
         );
+        this.computerAnimation = this.chessData.animation ?? null;
         if (!played) {
             this.feedback = {
                 type: "wrong",
@@ -295,10 +328,16 @@ export default class PuzzleTrainer extends StandardDocument {
         this.status = "solved";
         this.feedback = {
             type: "solved",
-            message: "Solved! Press Next puzzle to continue.",
+            message: "Solved!",
         };
         this._setResult("solved");
         this.notify();
+        if (this.autoAdvance) {
+            this._advanceTimer = setTimeout(() => {
+                this._advanceTimer = null;
+                if (this.status === "solved") this.nextPuzzle();
+            }, 900);
+        }
     }
 
     handleSquareClick(square) {
@@ -319,6 +358,36 @@ export default class PuzzleTrainer extends StandardDocument {
             return;
         }
         this.movePiece(selected, square);
+    }
+
+    submitTypedMove(input) {
+        if (this.status !== "awaiting-user") return false;
+        const result = parseTypedMove(this.chessData.game.fen(), input);
+        if (result.error) {
+            this.typedMoveError = result.error;
+            this.notify();
+            return false;
+        }
+        this.typedMoveError = null;
+        this.movePiece(
+            result.move.from,
+            result.move.to,
+            result.move.promotion,
+        );
+        return true;
+    }
+
+    setAutoAdvance(enabled) {
+        this.autoAdvance = !!enabled;
+        clearTimeout(this._advanceTimer);
+        this._advanceTimer = null;
+        if (this.autoAdvance && this.status === "solved") {
+            this._advanceTimer = setTimeout(() => {
+                this._advanceTimer = null;
+                if (this.status === "solved") this.nextPuzzle();
+            }, 900);
+        }
+        this.notify();
     }
 
     requestHint() {
@@ -393,6 +462,7 @@ export default class PuzzleTrainer extends StandardDocument {
             isSolved: this.status === "solved",
             canShowSolution:
                 this.status !== "solved" && this.status !== "solution",
+            autoAdvance: this.autoAdvance,
         };
     }
 

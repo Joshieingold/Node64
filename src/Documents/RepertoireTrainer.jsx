@@ -4,6 +4,7 @@ import {
     buildPositionGraph,
     positionKey,
 } from "./Utils/PositionGraph";
+import { parseTypedMove } from "./Utils/TypedMove";
 
 export default class RepertoireTrainer extends StandardDocument {
     constructor(
@@ -355,46 +356,7 @@ export default class RepertoireTrainer extends StandardDocument {
     }
 
     _parseTypedMove(input) {
-        const raw = String(input ?? "").trim();
-        if (!raw) return { error: "Enter a move, for example Nf3 or g1f3" };
-        const cleaned = raw
-            .replace(/^\s*\d+\.+\s*/, "")
-            .replace(/[?!]+$/g, "")
-            .trim();
-        if (!cleaned) return { error: `Invalid move: ${raw}` };
-
-        const probe = new Chess(this.chessData.game.fen());
-        const tryMove = (candidate) => {
-            try {
-                return probe.move(candidate);
-            } catch {
-                return null;
-            }
-        };
-
-        let normalized = cleaned;
-        const castling = cleaned.match(/^(o-o(?:-o)?)([+#]?)$/i);
-        if (castling) {
-            normalized = castling[1].toUpperCase() + castling[2];
-        }
-        let parsed = tryMove(normalized);
-        if (!parsed) {
-            const coordinate = cleaned.match(
-                /^([a-h][1-8])[-x]?([a-h][1-8])([qrbnQRBN])?$/,
-            );
-            if (coordinate) {
-                parsed = tryMove({
-                    from: coordinate[1],
-                    to: coordinate[2],
-                    promotion: coordinate[3]?.toLowerCase(),
-                });
-            }
-        }
-        if (!parsed && /^[a-z]/i.test(cleaned)) {
-            parsed = tryMove(cleaned[0].toUpperCase() + cleaned.slice(1));
-        }
-        if (!parsed) return { error: `Illegal move: ${raw}` };
-        return { move: parsed };
+        return parseTypedMove(this.chessData.game.fen(), input);
     }
 
     submitTypedMove(input) {

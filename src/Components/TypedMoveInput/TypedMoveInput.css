@@ -1,0 +1,37 @@
+.typed-move-input-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: 100%;
+    height: 28px;
+    flex-shrink: 0;
+}
+
+.typed-move-input-row .typed-move-input {
+    flex: 1;
+    max-width: 280px;
+    min-width: 0;
+    height: 24px;
+    padding: 1px 8px;
+    font-size: 12px;
+}
+
+.typed-move-input-row .typed-move-input:disabled {
+    opacity: 0.55;
+    cursor: default;
+}
+
+.typed-move-status {
+    flex-shrink: 0;
+    max-width: 160px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--fg-muted);
+    font-size: 10px;
+}
+
+.typed-move-status.error {
+    color: var(--error);
+}

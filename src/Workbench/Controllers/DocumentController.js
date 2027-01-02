@@ -1,4 +1,5 @@
 import { backend } from "../Services/backend";
+import { parseTypedMove } from "../../Documents/Utils/TypedMove";
 import { Commands } from "../Commands";
 import {
     createBoardView,
@@ -33,6 +34,7 @@ export class DocumentController {
         this.flipped = false;
         this.dirty = false;
         this.suppressDirty = false;
+        this.typedMoveError = null;
 
         this.unsubscribeDocument = document.subscribe((event) => {
             if (!this.suppressDirty && event?.dirty !== false) {
@@ -159,6 +161,7 @@ export class DocumentController {
             title: this.title,
             path: this.path,
             dirty: this.dirty,
+            typedMoveError: this.typedMoveError,
             fen: doc._getCurrentFen?.() ?? doc.game.fen(),
             board: this._getBoardView(doc, animation, currentNodeId),
             notation: this._getNotationView(doc, treeVersion, currentNodeId),
@@ -205,8 +208,25 @@ export class DocumentController {
                 break;
             }
             case Commands.MOVE_PIECE:
+                this.typedMoveError = null;
                 doc.movePiece(payload.from, payload.to, payload.promotion);
                 break;
+            case Commands.TYPED_MOVE: {
+                const fen = doc._getCurrentFen?.() ?? doc.game.fen();
+                const result = parseTypedMove(fen, payload.move);
+                if (result.error) {
+                    this.typedMoveError = result.error;
+                    this.emit();
+                    break;
+                }
+                this.typedMoveError = null;
+                doc.movePiece(
+                    result.move.from,
+                    result.move.to,
+                    result.move.promotion,
+                );
+                break;
+            }
             case Commands.FLIP_BOARD:
                 this.flipped = !this.flipped;
                 this.emit();

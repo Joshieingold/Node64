@@ -6,6 +6,7 @@ import EnginePanel from "../../Components/StockFish/EnginePanel";
 import MaterialDock from "../../Components/MaterialDock/MaterialDock";
 import GameReviewPanel from "../../Components/GameReview/GameReviewPanel";
 import { SaveButton } from "../../ReusableComponents/SaveButton";
+import TypedMoveInput from "../../Components/TypedMoveInput/TypedMoveInput";
 import { Commands } from "../../Workbench/Commands";
 import { useBoardActions } from "../../Workbench/useBoardActions";
 import { useEnginePreferences } from "../../Workbench/enginePreferences";
@@ -71,6 +72,8 @@ export default function ReviewPage({ view, workbench, dispatch }) {
               tone: activeReviewMove.classification,
           })
         : null;
+    const liveEngine = !!view.engine?.enabled;
+    const reviewScore = activeReviewMove?.evalWhite ?? null;
 
     return (
         <div className="review-page">
@@ -79,7 +82,10 @@ export default function ReviewPage({ view, workbench, dispatch }) {
                 <div className="review-board-row">
                     {enginePreferences.showEvalBar && (
                         <EvalBar
-                            engine={view.engine}
+                            engine={liveEngine ? view.engine : undefined}
+                            score={liveEngine ? undefined : reviewScore}
+                            visible={liveEngine || !!reviewScore}
+                            source={liveEngine ? "Stockfish" : "Game review"}
                             flipped={view.board.flipped}
                         />
                     )}
@@ -91,6 +97,12 @@ export default function ReviewPage({ view, workbench, dispatch }) {
                     </div>
                 </div>
                 <div className="review-board-footer">
+                    <TypedMoveInput
+                        onSubmit={(move) =>
+                            dispatch(Commands.TYPED_MOVE, { move })
+                        }
+                        error={view.typedMoveError ?? ""}
+                    />
                     <div className="review-active-move-slot">
                         {activeReviewMove && activeMeta && (
                             <div

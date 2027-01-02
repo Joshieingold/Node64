@@ -24,14 +24,20 @@ export class TrainingController extends DocumentController {
                   ? "b"
                   : "w",
             flipped: puzzleMode ? puzzleColor === "b" : this.flipped,
-            animation: trainer.computerAnimation
-                ? {
-                      id: trainer.computerAnimation.id,
-                      moves: trainer.computerAnimation.moves.map((move) => ({
-                          ...move,
-                      })),
-                  }
-                : null,
+            animation: (() => {
+                const animation =
+                    trainer.computerAnimation ??
+                    trainer.chessData?.animation ??
+                    null;
+                return animation
+                    ? {
+                          id: animation.id,
+                          moves: animation.moves.map((move) => ({
+                              ...move,
+                          })),
+                      }
+                    : null;
+            })(),
         };
         const board =
             trainer.mode === "blindfold-story"
@@ -68,6 +74,7 @@ export class TrainingController extends DocumentController {
                 autoAdvance: trainer.autoAdvance,
                 shuffleLines: trainer.shuffle,
                 transpositions: !!trainer.transpositions,
+                canOpenBranch: !!trainer.currentLine,
                 moveAnnouncement: trainer.moveAnnouncement
                     ? { ...trainer.moveAnnouncement }
                     : null,
@@ -207,7 +214,7 @@ export class TrainingController extends DocumentController {
                 this.document.setTranspositions(payload.enabled);
                 break;
             case Commands.TRAIN_TYPED_MOVE:
-                this.document.submitTypedMove(payload.move);
+                this.document.submitTypedMove?.(payload.move);
                 break;
             case Commands.TRAIN_STORY_SET_TEXT:
                 this.document.setShowMoveText?.(payload.enabled);
@@ -254,6 +261,17 @@ export class TrainingController extends DocumentController {
                 break;
             case Commands.TRAIN_PUZZLE_SOLUTION:
                 this.document.showSolution?.();
+                break;
+            case Commands.TRAIN_PUZZLE_SET_AUTO_ADVANCE:
+                this.document.setAutoAdvance?.(payload.enabled);
+                this.emit();
+                break;
+            case Commands.TRAIN_OPEN_BRANCH:
+                this.onIntent(Commands.TRAIN_OPEN_BRANCH, {
+                    trainer: this.document,
+                    answerNode: this.document.answerNode ?? null,
+                    sourceController: this,
+                });
                 break;
             case Commands.FLIP_BOARD:
                 this.flipped = !this.flipped;

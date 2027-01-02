@@ -1163,6 +1163,9 @@ export class Workbench {
         if (type === Commands.OPEN_GAME_AT) {
             this._openFileAtGame(payload);
         }
+        if (type === Commands.TRAIN_OPEN_BRANCH) {
+            this.openTrainingBranch(payload);
+        }
     };
 
     async _openFileAtGame({ path, index, source }) {
@@ -1199,6 +1202,7 @@ export class Workbench {
             id: crypto.randomUUID(),
             title: `Train: ${parent.title}`,
             document: trainer,
+            onIntent: this._onIntent,
         });
         const colorLabel =
             color === "both" ? "Both sides" : color === "w" ? "White" : "Black";
@@ -1471,8 +1475,59 @@ export class Workbench {
         return `${white} vs ${black}`;
     }
 
+    openTrainingBranch({ trainer, answerNode } = {}) {
+        if (!trainer?.repertoireRoot) return null;
+        const nodeId = answerNode?.id ?? trainer.trainStartNode?.id ?? null;
+        const source = this.tabs.find(
+            (tab) =>
+                tab !== this._activeController() &&
+                tab.document?.root === trainer.repertoireRoot,
+        );
+        if (source) {
+            this.activateTab(source.id);
+            if (nodeId != null) {
+                source.dispatch(Commands.NOTATION_SELECT, { nodeId });
+                source.dispatch(Commands.GRAPH_SELECT_NODE, { nodeId });
+            }
+            this.setStatus("Opened current branch in repertoire board");
+            return source;
+        }
+        // The source tab was closed: open a fresh analysis tab with the line
+        // leading to the current branch position.
+        const doc = new AnalysisDocument(() => {});
+        if (nodeId != null) {
+            const node = findNode(trainer.repertoireRoot, nodeId);
+            const path = [];
+            let current = node;
+            while (current && current.move) {
+                path.unshift(current.move.san);
+                current = current.parent;
+            }
+            if (path.length > 0) {
+                try {
+                    doc.loadPgnRecord({
+                        headers: { whiteName: "White", blackName: "Black" },
+                        movetext: `${path.join(" ")} *`,
+                    });
+                } catch {
+                    // Ignore malformed branch moves.
+                }
+            }
+        }
+        const controller = new AnalysisController({
+            id: crypto.randomUUID(),
+            title: "Repertoire Branch",
+            document: doc,
+            onIntent: this._onIntent,
+        });
+        this.log("Opened training branch in analysis board");
+        return this._addTab(controller);
+    }
+
     startPuzzle() {
-        const trainer = new PuzzleTrainer();
+        const trainer = new PuzzleTrainer({
+            autoAdvance: getTrainingPreferences().autoAdvance,
+        });
         trainer.startSession();
         const controller = new TrainingController({
             id: crypto.randomUUID(),

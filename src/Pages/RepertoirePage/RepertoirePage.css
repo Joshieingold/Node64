@@ -31,6 +31,14 @@
     width: 66%;
     min-height: 0;
 }
+.repertoire-typed-move-slot {
+    flex-shrink: 0;
+    width: 100%;
+    height: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
 .repertoire-board-row {
     display: flex;
     align-items: center;

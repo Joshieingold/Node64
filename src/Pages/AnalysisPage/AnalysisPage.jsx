@@ -14,6 +14,7 @@ import { Commands } from "../../Workbench/Commands";
 import { useBoardActions } from "../../Workbench/useBoardActions";
 import { useEnginePreferences } from "../../Workbench/enginePreferences";
 import { bestMoveArrow } from "../../Engine/analysis";
+import TypedMoveInput from "../../Components/TypedMoveInput/TypedMoveInput";
 
 function gameLabel(game) {
     const result =
@@ -262,6 +263,16 @@ export default function AnalysisPage({ view, workbench, dispatch }) {
                                             {...boardActions}
                                         />
                                     </div>
+                                </div>
+                                <div className="analysis-typed-move-slot">
+                                    <TypedMoveInput
+                                        onSubmit={(move) =>
+                                            dispatch(Commands.TYPED_MOVE, {
+                                                move,
+                                            })
+                                        }
+                                        error={view.typedMoveError ?? ""}
+                                    />
                                 </div>
                             </div>
                             <PlayerShowcase

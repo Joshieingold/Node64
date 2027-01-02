@@ -2,6 +2,7 @@ import { Chess } from "chess.js";
 import StandardDocument from "./StandardDocument";
 import StockfishEngine from "../Engine/StockfishEngine";
 import { getEnginePreferences } from "../Workbench/enginePreferences";
+import { parseTypedMove } from "./Utils/TypedMove";
 
 const START_FEN =
     "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
@@ -430,6 +431,23 @@ export default class PlayVsEngineTrainer extends StandardDocument {
         }
     }
 
+    submitTypedMove(input) {
+        if (!this.isUserTurn()) return false;
+        const result = parseTypedMove(this.chessData.game.fen(), input);
+        if (result.error) {
+            this.typedMoveError = result.error;
+            this.notify();
+            return false;
+        }
+        this.typedMoveError = null;
+        const played = this.movePiece(
+            result.move.from,
+            result.move.to,
+            result.move.promotion,
+        );
+        return !!played;
+    }
+
     selectSquare(square) {
         if (!this.isUserTurn()) return;
         const piece = this.chessData.getPiece(square);
@@ -441,6 +459,7 @@ export default class PlayVsEngineTrainer extends StandardDocument {
 
     movePiece(from, to, promotion) {
         if (!this.isUserTurn()) return null;
+        this.typedMoveError = null;
         const legal = this.chessData.getLegalMoves(from).map((move) => move.to);
         if (!legal.includes(to)) {
             this.chessData.clearSelection();

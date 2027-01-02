@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { Commands } from "./Commands";
+import { updateTrainingPreferences } from "./trainingPreferences";
 
 export function useWorkbenchShortcuts(workbench) {
     useEffect(() => {
@@ -53,6 +54,16 @@ export function useWorkbenchShortcuts(workbench) {
             if (mod && key === ",") {
                 event.preventDefault();
                 workbench.setSettingsOpen(true);
+                return;
+            }
+            if (!mod && key === "t") {
+                event.preventDefault();
+                updateTrainingPreferences({ typingMoves: true });
+                requestAnimationFrame(() => {
+                    window.dispatchEvent(
+                        new CustomEvent("node64:focus-move-input"),
+                    );
+                });
                 return;
             }
             if (mod && key === "z") {
