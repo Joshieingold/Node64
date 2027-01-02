@@ -770,18 +770,21 @@ function PuzzlePage({ view, workbench, dispatch, boardActions }) {
     const showingSolution = status === "solution";
     const awaiting = status === "awaiting-user";
     const replying = status === "opponent-replying";
+    const listComplete = status === "list-complete";
     const bannerText =
         status === "puzzle-empty"
             ? "No puzzles are available."
-            : solved
-              ? feedback?.message || "Solved! Press Next puzzle to continue."
-              : showingSolution
-                ? "The solution is shown on the board and in the side panel."
-                : replying
-                  ? "Correct! Watch the opponent's reply."
-                  : status === "wrong-move"
-                    ? feedback?.message || "That is not the best move. Try again."
-                    : `Find the best move for ${sideToMoveLabel}.`;
+            : listComplete
+              ? "End of puzzle list — want more puzzles?"
+              : solved
+                ? feedback?.message || "Solved! Press Next puzzle to continue."
+                : showingSolution
+                  ? "The solution is shown on the board and in the side panel."
+                  : replying
+                    ? "Correct! Watch the opponent's reply."
+                    : status === "wrong-move"
+                      ? feedback?.message || "That is not the best move. Try again."
+                      : `Find the best move for ${sideToMoveLabel}.`;
     const bannerClass =
         solved || replying
             ? "correct"
@@ -830,16 +833,51 @@ function PuzzlePage({ view, workbench, dispatch, boardActions }) {
                     {bannerText}
                 </div>
 
-                <div className="training-board-container">
-                    <div className="training-board-row">
-                        <div className="training-board-stage">
-                            <ChessBoardView
-                                board={displayBoard}
-                                {...boardActions}
-                            />
+                {listComplete ? (
+                    <div className="training-complete-screen puzzle-complete-screen">
+                        <h2>Set complete</h2>
+                        <p>
+                            You reached the end of this puzzle set
+                            {puzzle.total > 0
+                                ? ` (${puzzle.total} puzzle${
+                                      puzzle.total === 1 ? "" : "s"
+                                  })`
+                                : ""}
+                            . Want more puzzles?
+                        </p>
+                        <div className="training-button-row">
+                            <button
+                                type="button"
+                                className="primary"
+                                onClick={handleNextLichess}
+                                disabled={lichessBusy}
+                            >
+                                {lichessBusy
+                                    ? "Working…"
+                                    : "Load more puzzles"}
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() =>
+                                    dispatch(Commands.TRAIN_RESTART)
+                                }
+                            >
+                                Practice this set again
+                            </button>
                         </div>
                     </div>
-                </div>
+                ) : (
+                    <div className="training-board-container">
+                        <div className="training-board-row">
+                            <div className="training-board-stage">
+                                <ChessBoardView
+                                    board={displayBoard}
+                                    {...boardActions}
+                                />
+                            </div>
+                        </div>
+                    </div>
+                )}
                 <div className="training-footer-slot">
                     <TypedMoveInput
                         onSubmit={(move) =>
@@ -1039,7 +1077,7 @@ function PuzzlePage({ view, workbench, dispatch, boardActions }) {
                             onClick={() =>
                                 dispatch(Commands.TRAIN_PUZZLE_PREVIOUS)
                             }
-                            disabled={puzzle.total <= 1}
+                            disabled={puzzle.total <= 1 || !puzzle.canPrevious}
                         >
                             Previous
                         </button>
@@ -1048,6 +1086,7 @@ function PuzzlePage({ view, workbench, dispatch, boardActions }) {
                             onClick={() =>
                                 dispatch(Commands.TRAIN_PUZZLE_RESTART)
                             }
+                            disabled={puzzle.total === 0}
                         >
                             Restart
                         </button>
@@ -1055,7 +1094,7 @@ function PuzzlePage({ view, workbench, dispatch, boardActions }) {
                             type="button"
                             className="primary"
                             onClick={() => dispatch(Commands.TRAIN_PUZZLE_NEXT)}
-                            disabled={puzzle.total <= 1}
+                            disabled={puzzle.total <= 1 || listComplete}
                         >
                             Next puzzle
                         </button>

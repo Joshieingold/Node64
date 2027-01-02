@@ -7,6 +7,16 @@ const STORAGE_KEY = "node64.puzzleLibrary.v1";
 const DEFAULT_LICHESS_RATING = 1500;
 const LICHESS_K_FACTOR = 32;
 
+/** Local calendar day key used for daily puzzle completion / rating limits. */
+export function localDateKey(date = new Date()) {
+    const value = date instanceof Date ? date : new Date(date);
+    if (Number.isNaN(value.getTime())) return "";
+    const pad = (part) => String(part).padStart(2, "0");
+    return `${value.getFullYear()}-${pad(value.getMonth() + 1)}-${pad(
+        value.getDate(),
+    )}`;
+}
+
 export const DEFAULT_PUZZLE_SET_ID = "builtin";
 export const USER_PUZZLE_SET_ID = "user";
 export const FAILED_PUZZLE_SET_ID = "failed";
@@ -131,6 +141,7 @@ function normalizeState(raw) {
                 lastAt: entry.lastAt ?? null,
                 solvedAt: entry.solvedAt ?? null,
                 failedAt: entry.failedAt ?? null,
+                lastResultDate: entry.lastResultDate ?? null,
             };
         }
     }
@@ -289,6 +300,21 @@ export function getPuzzleById(puzzleId, snapshot = state) {
 
 export function getPuzzleProgress(puzzleId, snapshot = state) {
     return snapshot.progress[puzzleId] ?? null;
+}
+
+/**
+ * Whether the puzzle already has a recorded result on the given local day.
+ * Puzzles done today are moved to the end of a session and do not change the
+ * local Lichess rating again until the next day.
+ */
+export function isPuzzleDoneToday(
+    puzzleId,
+    date = new Date(),
+    snapshot = state,
+) {
+    const entry = snapshot.progress[String(puzzleId)];
+    if (!entry?.lastResultDate) return false;
+    return entry.lastResultDate === localDateKey(date);
 }
 
 export function getFailedPuzzles(snapshot = state) {
@@ -587,6 +613,7 @@ export function recordPuzzleAttempt(puzzle) {
         lastAt: null,
         solvedAt: null,
         failedAt: null,
+        lastResultDate: null,
     };
     const now = new Date().toISOString();
     return persist({
@@ -607,7 +634,9 @@ export function recordPuzzleResult(puzzle, result) {
     if (!puzzle?.id) return state;
     if (result !== "solved" && result !== "failed") return state;
     const id = String(puzzle.id);
-    const now = new Date().toISOString();
+    const nowDate = new Date();
+    const now = nowDate.toISOString();
+    const today = localDateKey(nowDate);
     const previous = state.progress[id] ?? {
         attempted: false,
         attempts: 0,
@@ -619,8 +648,10 @@ export function recordPuzzleResult(puzzle, result) {
         lastAt: null,
         solvedAt: null,
         failedAt: null,
+        lastResultDate: null,
     };
     const isSolved = result === "solved";
+    const alreadyDoneToday = previous.lastResultDate === today;
     const entry = {
         ...previous,
         attempted: true,
@@ -630,6 +661,7 @@ export function recordPuzzleResult(puzzle, result) {
         failedCount: previous.failedCount + (isSolved ? 0 : 1),
         lastResult: result,
         lastAt: now,
+        lastResultDate: today,
         solvedAt: isSolved ? now : previous.solvedAt,
         failedAt: isSolved ? previous.failedAt : now,
     };
@@ -637,7 +669,8 @@ export function recordPuzzleResult(puzzle, result) {
     const affectsRating =
         puzzle.affectsRating === true &&
         puzzle.builtin !== true &&
-        puzzle.source === "Lichess";
+        puzzle.source === "Lichess" &&
+        !alreadyDoneToday;
     if (affectsRating) {
         const currentRating = Number(lichess.playerRating) || DEFAULT_LICHESS_RATING;
         const puzzleRating =

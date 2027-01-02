@@ -176,12 +176,23 @@ export default class ChessData {
     }
 
     promoteVariation(node) {
-        const parent = node.parent;
+        if (!node?.parent) return;
+        // Walk up through the selected move's own mainline within its branch
+        // so promoting any move inside a variation promotes that whole branch
+        // at the point where it diverges from its parent line.
+        let branchRoot = node;
+        while (
+            branchRoot.parent &&
+            branchRoot.parent.children[0] === branchRoot
+        ) {
+            branchRoot = branchRoot.parent;
+        }
+        const parent = branchRoot.parent;
         if (!parent) return;
-        const idx = parent.children.indexOf(node);
+        const idx = parent.children.indexOf(branchRoot);
         if (idx <= 0) return;
         parent.children.splice(idx, 1);
-        parent.children.unshift(node);
+        parent.children.unshift(branchRoot);
         parent.activeChildIndex = 0;
         this._bumpTreeVersion();
         this._emit();

@@ -687,11 +687,12 @@ export class Workbench {
             this.setStatus(
                 `Finding ${EXTERNAL_GAME_SOURCES[normalizedSite].label} games for ${user}…`,
             );
-            const games = await fetchExternalGameList(
-                user,
+            const games = await fetchExternalGameList({
+                site: normalizedSite,
+                username: user,
                 filters,
-                { limit: max },
-            );
+                limit: max,
+            });
             const message = `Found ${games.length} game${
                 games.length === 1 ? "" : "s"
             } for ${user} on ${EXTERNAL_GAME_SOURCES[normalizedSite].label}`;
@@ -830,7 +831,10 @@ export class Workbench {
                 this.setStatus(
                     `Fetching up to ${max} games from ${EXTERNAL_GAME_SOURCES[normalizedSite].label}…`,
                 );
-                const games = await fetchExternalGameList(user, filters, {
+                const games = await fetchExternalGameList({
+                    site: normalizedSite,
+                    username: user,
+                    filters,
                     limit: max,
                 });
                 const chunks = [];

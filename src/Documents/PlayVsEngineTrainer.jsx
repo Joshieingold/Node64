@@ -254,7 +254,7 @@ export default class PlayVsEngineTrainer extends StandardDocument {
         this._trackLine(move);
         this._announceMove(move);
         this.computerAnimation = byEngine
-            ? this._buildComputerAnimation(move)
+            ? this.chessData.animation ?? null
             : null;
         const result = this._gameResult();
         if (result) {
@@ -460,6 +460,8 @@ export default class PlayVsEngineTrainer extends StandardDocument {
     movePiece(from, to, promotion) {
         if (!this.isUserTurn()) return null;
         this.typedMoveError = null;
+        this.computerAnimation = null;
+        this.chessData.animation = null;
         const legal = this.chessData.getLegalMoves(from).map((move) => move.to);
         if (!legal.includes(to)) {
             this.chessData.clearSelection();

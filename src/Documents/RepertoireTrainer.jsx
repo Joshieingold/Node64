@@ -182,6 +182,7 @@ export default class RepertoireTrainer extends StandardDocument {
         }
 
         this.chessData.rebuildBoard();
+        this.chessData.animation = null;
         this._maybePlayOpponentMove();
     }
 
@@ -296,10 +297,14 @@ export default class RepertoireTrainer extends StandardDocument {
             return;
         }
         const nextAnswer = this.currentLine[this.lineMoveIndex];
-        this.computerAnimation = this._buildComputerAnimation(nextAnswer.move);
+        this.computerAnimation = null;
         const played = this._playAnswerMove(nextAnswer);
-        if (!played) this.computerAnimation = null;
-        if (played) this._announceMove(nextAnswer.move);
+        if (played) {
+            this.computerAnimation = this.chessData.animation ?? null;
+            this._announceMove(nextAnswer.move);
+        } else {
+            this.chessData.animation = null;
+        }
         this.answerNode = nextAnswer;
         this.lineMoveIndex++;
         this.notify();
@@ -368,7 +373,11 @@ export default class RepertoireTrainer extends StandardDocument {
             return false;
         }
         this.typedMoveError = null;
-        this.movePiece(result.move.from, result.move.to);
+        this.movePiece(
+            result.move.from,
+            result.move.to,
+            result.move.promotion,
+        );
         return true;
     }
 
@@ -414,7 +423,7 @@ export default class RepertoireTrainer extends StandardDocument {
         this.chessData.selectSquare(square);
     }
 
-    movePiece(from, to) {
+    movePiece(from, to, promotion) {
         if (this.status !== "awaiting-user") return;
         if (!this.isUserTurn()) return;
         if (
@@ -425,6 +434,7 @@ export default class RepertoireTrainer extends StandardDocument {
         }
         this.typedMoveError = null;
         this.computerAnimation = null;
+        this.chessData.animation = null;
 
         const legal = this.chessData.getLegalMoves(from).map((m) => m.to);
         if (!legal.includes(to)) {
@@ -434,8 +444,16 @@ export default class RepertoireTrainer extends StandardDocument {
         }
 
         const expected = this.currentLine[this.lineMoveIndex];
+        const promotionMatches =
+            !expected?.move?.promotion ||
+            !promotion ||
+            String(promotion).toLowerCase() ===
+                expected.move.promotion.toLowerCase();
         const isCorrect =
-            expected && expected.move.from === from && expected.move.to === to;
+            expected &&
+            expected.move.from === from &&
+            expected.move.to === to &&
+            promotionMatches;
 
         if (!isCorrect) {
             this.stats.incorrect++;

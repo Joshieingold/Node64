@@ -25,10 +25,7 @@ export class TrainingController extends DocumentController {
                   : "w",
             flipped: puzzleMode ? puzzleColor === "b" : this.flipped,
             animation: (() => {
-                const animation =
-                    trainer.computerAnimation ??
-                    trainer.chessData?.animation ??
-                    null;
+                const animation = trainer.chessData?.animation ?? null;
                 return animation
                     ? {
                           id: animation.id,

@@ -7,6 +7,7 @@ import {
 } from "./PuzzleLibrary";
 import {
     getPuzzleStats,
+    isPuzzleDoneToday,
     recordPuzzleAttempt,
     recordPuzzleResult,
 } from "./PuzzleStore";
@@ -51,7 +52,7 @@ export default class PuzzleTrainer extends StandardDocument {
         this.puzzles = (puzzles ?? [])
             .map((puzzle, index) => this._preparePuzzle(puzzle, index))
             .filter(Boolean);
-        if (this.shuffle) this._shufflePuzzles();
+        this._arrangePuzzles();
         this.puzzleIndex = 0;
         this._attemptRecorded = false;
         this._resultRecorded = false;
@@ -142,7 +143,7 @@ export default class PuzzleTrainer extends StandardDocument {
                 this._preparePuzzle(puzzle, puzzleIndex),
             )
             .filter(Boolean);
-        if (this.shuffle) this._shufflePuzzles();
+        this._arrangePuzzles();
         this.results = {};
         this.stats = {
             solved: 0,
@@ -167,9 +168,25 @@ export default class PuzzleTrainer extends StandardDocument {
         }
     }
 
+    _arrangePuzzles() {
+        this._shufflePuzzles();
+        if (!this.persist || this.puzzles.length < 2) return;
+        // Deprioritize puzzles already completed today, keeping their relative
+        // order after today's fresh puzzles.
+        const fresh = [];
+        const doneToday = [];
+        for (const puzzle of this.puzzles) {
+            if (isPuzzleDoneToday(puzzle.id)) doneToday.push(puzzle);
+            else fresh.push(puzzle);
+        }
+        if (doneToday.length > 0) {
+            this.puzzles = [...fresh, ...doneToday];
+        }
+    }
+
     startSession() {
         this._clearTimers();
-        this._shufflePuzzles();
+        this._arrangePuzzles();
         this.results = {};
         this.stats = {
             solved: 0,
@@ -198,6 +215,7 @@ export default class PuzzleTrainer extends StandardDocument {
 
     _loadPuzzle(index) {
         this._clearTimers();
+        this.computerAnimation = null;
         if (this.puzzles.length === 0) {
             this.currentPuzzle = null;
             this.solutionMoves = [];
@@ -205,13 +223,21 @@ export default class PuzzleTrainer extends StandardDocument {
             this.status = "puzzle-empty";
             this.hint = null;
             this.feedback = null;
+            this.typedMoveError = null;
+            this.chessData.resetTree();
             this.notify();
             return;
         }
         const count = this.puzzles.length;
-        const wrapped = ((Number(index) % count) + count) % count;
-        this.puzzleIndex = wrapped;
-        const puzzle = this.puzzles[wrapped];
+        const requested = Math.trunc(Number(index));
+        const target = Number.isFinite(requested) ? requested : 0;
+        if (target >= count) {
+            this._completeList();
+            return;
+        }
+        const clamped = Math.max(0, target);
+        this.puzzleIndex = clamped;
+        const puzzle = this.puzzles[clamped];
         this.currentPuzzle = puzzle;
         this.solutionMoves = puzzle.solutionMoves.map((move) => ({ ...move }));
         this.solutionIndex = 0;
@@ -227,6 +253,17 @@ export default class PuzzleTrainer extends StandardDocument {
         this.userColor = turn === "b" ? "b" : "w";
         this.Orientation = this.userColor;
         this.status = "awaiting-user";
+        this.notify();
+    }
+
+    _completeList() {
+        this._clearTimers();
+        this.computerAnimation = null;
+        this.chessData.animation = null;
+        this.hint = null;
+        this.feedback = null;
+        this.typedMoveError = null;
+        this.status = "list-complete";
         this.notify();
     }
 
@@ -263,14 +300,27 @@ export default class PuzzleTrainer extends StandardDocument {
     }
 
     nextPuzzle() {
+        if (this.puzzles.length === 0) return;
+        if (this.status === "list-complete") return;
+        if (this.puzzleIndex >= this.puzzles.length - 1) {
+            this._completeList();
+            return;
+        }
         this._loadPuzzle(this.puzzleIndex + 1);
     }
 
     previousPuzzle() {
+        if (this.puzzles.length === 0) return;
+        if (this.status === "list-complete") {
+            this._loadPuzzle(this.puzzleIndex);
+            return;
+        }
+        if (this.puzzleIndex <= 0) return;
         this._loadPuzzle(this.puzzleIndex - 1);
     }
 
     restartPuzzle() {
+        if (this.puzzles.length === 0) return;
         this._loadPuzzle(this.puzzleIndex);
     }
 
@@ -285,6 +335,9 @@ export default class PuzzleTrainer extends StandardDocument {
         if (this.status !== "awaiting-user") return null;
         this.typedMoveError = null;
         this.feedback = null;
+        this.computerAnimation = null;
+        this.chessData.animation = null;
+        this.chessData.lastMove = this.chessData.currentNode?.move ?? null;
         const legal = this.chessData.getLegalMoves(from) ?? [];
         const matching = legal.filter((move) => move.to === to);
         if (matching.length === 0) {
@@ -358,6 +411,8 @@ export default class PuzzleTrainer extends StandardDocument {
             this._finishSolved();
             return;
         }
+        this.computerAnimation = null;
+        this.chessData.animation = null;
         const played = this.chessData.movePiece(
             reply.from,
             reply.to,
@@ -470,6 +525,8 @@ export default class PuzzleTrainer extends StandardDocument {
         if (!this.currentPuzzle) return;
         if (this.status === "solved" || this.status === "solution") return;
         this._clearTimers();
+        this.computerAnimation = null;
+        this.chessData.animation = null;
         this._setResult("failed");
         const remaining = this.solutionMoves.slice(this.solutionIndex);
         for (const move of remaining) {
@@ -539,8 +596,11 @@ export default class PuzzleTrainer extends StandardDocument {
             totalUserMoves,
             stats: { ...this.stats },
             isSolved: this.status === "solved",
-            canShowSolution:
-                this.status !== "solved" && this.status !== "solution",
+            listComplete: this.status === "list-complete",
+            canPrevious: this.puzzleIndex > 0,
+            canShowSolution: !["solved", "solution", "list-complete", "puzzle-empty"].includes(
+                this.status,
+            ),
             autoAdvance: this.autoAdvance,
         };
     }
