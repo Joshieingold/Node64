@@ -142,10 +142,10 @@ export default function OpeningExplorer({ fen, workbench, dispatch }) {
     const appeared = !!result && positionGames > 0;
     const isPlayersView = mode === "players";
     const description = !selectedDatabase
-        ? "Select a database to explore its positions and players."
+        ? "No database selected"
         : isPlayersView
-          ? "Search players and review their games, openings, and results."
-          : "Next-move statistics for the current board position.";
+          ? "Players"
+          : "Next moves";
 
     return (
         <div className="opening-explorer">
@@ -233,8 +233,8 @@ export default function OpeningExplorer({ fen, workbench, dispatch }) {
                     <div className="db-explorer-empty">
                         <p>
                             {databases.length === 0
-                                ? "No chess databases yet. Create one and add PGN files to explore positions, moves, and players."
-                                : "Choose a database above or manage your databases to get started."}
+                                ? "No databases yet"
+                                : "No database selected"}
                         </p>
                         <button
                             type="button"
@@ -387,7 +387,6 @@ export default function OpeningExplorer({ fen, workbench, dispatch }) {
                                     <section className="db-explorer-games">
                                         <div className="db-explorer-section-head">
                                             <h4>Source games</h4>
-                                            <span>Click to open</span>
                                         </div>
                                         <div
                                             className="db-game-list"

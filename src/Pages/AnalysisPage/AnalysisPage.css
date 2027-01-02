@@ -69,12 +69,26 @@
     gap: 8px;
     overflow: hidden;
     min-height: 0;
+    flex-shrink: 0;
 }
 .analysis-tab-panel-container {
     display: flex;
     flex: 1;
     min-height: 0;
     width: 100%;
+}
+
+.right-content-container .engine-panel,
+.right-content-container .tab-panel,
+.tab-panel-container .engine-panel,
+.tab-panel-container .tab-panel {
+    border-radius: 6px;
+    overflow: hidden;
+}
+
+.right-content-container .engine-panel,
+.tab-panel-container .engine-panel {
+    flex-shrink: 0;
 }
 .game-nav {
     display: flex;

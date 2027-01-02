@@ -39,7 +39,6 @@ export default function TranspositionsPanel({ repertoire, onSelectNode }) {
                 <span>
                     {rows.length} transposition{rows.length === 1 ? "" : "s"}
                 </span>
-                <span>ways into a position</span>
             </div>
             <input
                 type="text"
@@ -50,8 +49,7 @@ export default function TranspositionsPanel({ repertoire, onSelectNode }) {
             <div className="transpositions-list">
                 {rows.length === 0 && (
                     <div className="transpositions-empty">
-                        No transpositions found. Positions reached by more
-                        than one move order will appear here.
+                        No transpositions
                     </div>
                 )}
                 {rows.length > 0 && visible.length === 0 && (

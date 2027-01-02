@@ -202,9 +202,6 @@ export default function EnginePanel({
                     >
                         {reviewButtonLabel(reviewStatus)}
                     </button>
-                    <span className="engine-review-hint">
-                        Analyze every move in the game
-                    </span>
                 </div>
             )}
 

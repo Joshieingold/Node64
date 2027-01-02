@@ -1676,6 +1676,16 @@ export default function TrainingPage({ view, workbench, dispatch }) {
                         >
                             Restart session
                         </button>
+                        <button
+                            type="button"
+                            title="Open the current branch in the repertoire creation/review board"
+                            disabled={!view.training.canOpenBranch}
+                            onClick={() =>
+                                dispatch(Commands.TRAIN_OPEN_BRANCH)
+                            }
+                        >
+                            Open branch
+                        </button>
                     </div>
                     <button
                         type="button"

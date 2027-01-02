@@ -20,6 +20,8 @@
     flex: 1;
     min-height: 0;
     height: auto;
+    border-radius: 6px;
+    overflow: hidden;
 }
 .repertoire-board-container {
     display: flex;
