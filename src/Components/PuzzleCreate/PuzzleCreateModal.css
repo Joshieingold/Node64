@@ -1,0 +1,105 @@
+.puzzle-create-modal .modal-content {
+    max-width: min(560px, 92vw);
+}
+
+.puzzle-create {
+    width: min(520px, 84vw);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.puzzle-create label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+    color: var(--fg-muted);
+    font-size: 11px;
+}
+
+.puzzle-create input,
+.puzzle-create select {
+    height: 30px;
+    padding: 0 8px;
+    font-size: 12px;
+    min-width: 0;
+}
+
+.puzzle-create select {
+    padding-right: 26px;
+}
+
+.puzzle-create-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.puzzle-create-fen {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    color: var(--fg-muted);
+    font-size: 11px;
+}
+
+.puzzle-create-fen code {
+    padding: 6px 8px;
+    border: 1px solid var(--border);
+    background: var(--editor-bg);
+    color: var(--fg);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    word-break: break-all;
+}
+
+.puzzle-create-empty {
+    padding: 16px;
+    border: 1px solid var(--border);
+    background: var(--editor-bg);
+    color: var(--fg-muted);
+    font-size: 12px;
+    text-align: center;
+}
+
+.puzzle-create-message {
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    font-size: 12px;
+}
+
+.puzzle-create-message.error {
+    border-color: var(--error);
+    background: rgba(244, 71, 71, 0.12);
+    color: var(--error);
+}
+
+.puzzle-create-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 4px;
+}
+
+.puzzle-create-actions button {
+    height: 30px;
+    padding: 0 14px;
+    font-size: 12px;
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    background: var(--badge-bg);
+    color: var(--fg);
+    cursor: pointer;
+}
+
+.puzzle-create-actions button.primary {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--fg-bright);
+}
+
+.puzzle-create-actions button:disabled {
+    opacity: 0.5;
+    cursor: default;
+}

@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import "./TrainingPage.css";
 import ChessBoardView from "../../Components/ChessBoard/ChessBoard";
 import MaterialDock from "../../Components/MaterialDock/MaterialDock";
@@ -16,6 +16,13 @@ import {
     speakText,
     stopSpeech,
 } from "../../Documents/Utils/MoveSpeech";
+import {
+    FAILED_PUZZLE_SET_ID,
+    getPuzzleSetList,
+    getPuzzleStats,
+    usePuzzleLibraryStore,
+} from "../../Documents/PuzzleStore";
+import { LICHESS_PUZZLE_ANGLES } from "../../Workbench/Services/lichessPuzzles";
 
 const STATUS_LABELS = {
     idle: "Starting session...",
@@ -713,7 +720,41 @@ function PuzzlePage({ view, workbench, dispatch, boardActions }) {
     const puzzle = view.training.puzzle;
     const { preferences: trainingPreferences, updatePreferences } =
         useTrainingPreferences();
+    const librarySnapshot = usePuzzleLibraryStore();
+    const [lichessAngle, setLichessAngle] = useState("mix");
+    const [lichessBusy, setLichessBusy] = useState(false);
+    const [lichessError, setLichessError] = useState("");
     if (!puzzle) return null;
+    const setList = getPuzzleSetList(librarySnapshot);
+    const libraryStats = getPuzzleStats(librarySnapshot);
+    const activeSetId = puzzle.setId ?? "builtin";
+    const pendingLichessResult =
+        puzzle.affectsRating &&
+        (puzzle.status === "solved" || puzzle.status === "solution") &&
+        puzzle.lastDelta !== 0
+            ? puzzle.lastDelta
+            : null;
+    const runLichessAction = async (action) => {
+        if (lichessBusy) return;
+        setLichessBusy(true);
+        setLichessError("");
+        const result = await action();
+        if (!result) {
+            setLichessError(
+                workbench?.getSnapshot?.().status?.message ??
+                    "Could not reach Lichess. Saved puzzles are still available offline.",
+            );
+        }
+        setLichessBusy(false);
+    };
+    const handleNextLichess = () =>
+        runLichessAction(() =>
+            workbench.fetchNextLichessPuzzle({ angle: lichessAngle }),
+        );
+    const handleDownloadBatch = () =>
+        runLichessAction(() =>
+            workbench.downloadLichessPuzzleBatch({ angle: lichessAngle }),
+        );
     const {
         status,
         feedback,
@@ -841,6 +882,112 @@ function PuzzlePage({ view, workbench, dispatch, boardActions }) {
                             </span>
                         </div>
                     </div>
+                    <div className="puzzle-meta">
+                        <div>
+                            <span>Library accuracy</span>
+                            <strong>{libraryStats.accuracy}%</strong>
+                        </div>
+                        <div>
+                            <span>Saved puzzles</span>
+                            <strong>{libraryStats.totalPuzzles}</strong>
+                        </div>
+                    </div>
+                </section>
+
+                <section className="training-panel-section">
+                    <h3>Puzzle set</h3>
+                    <label className="puzzle-set-select">
+                        <span>Set</span>
+                        <select
+                            value={activeSetId}
+                            onChange={(event) =>
+                                workbench?.setPuzzleSet(event.target.value)
+                            }
+                            disabled={lichessBusy}
+                        >
+                            {setList.map((set) => (
+                                <option key={set.id} value={set.id}>
+                                    {set.name} ({set.count})
+                                </option>
+                            ))}
+                        </select>
+                    </label>
+                    <div className="training-button-row">
+                        <button
+                            type="button"
+                            onClick={() =>
+                                workbench?.setPuzzleSet(FAILED_PUZZLE_SET_ID)
+                            }
+                            disabled={
+                                libraryStats.failed === 0 ||
+                                activeSetId === FAILED_PUZZLE_SET_ID
+                            }
+                        >
+                            Review failed ({libraryStats.failed})
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => workbench?.openPuzzleCreateModal()}
+                        >
+                            Create from analysis…
+                        </button>
+                    </div>
+                </section>
+
+                <section className="training-panel-section">
+                    <h3>Lichess puzzles</h3>
+                    <label className="puzzle-set-select">
+                        <span>Theme</span>
+                        <select
+                            value={lichessAngle}
+                            onChange={(event) =>
+                                setLichessAngle(event.target.value)
+                            }
+                            disabled={lichessBusy}
+                        >
+                            {LICHESS_PUZZLE_ANGLES.map(([value, label]) => (
+                                <option key={value} value={value}>
+                                    {label}
+                                </option>
+                            ))}
+                        </select>
+                    </label>
+                    <div className="training-button-row">
+                        <button
+                            type="button"
+                            onClick={handleNextLichess}
+                            disabled={lichessBusy}
+                        >
+                            {lichessBusy ? "Working…" : "Next puzzle"}
+                        </button>
+                        <button
+                            type="button"
+                            onClick={handleDownloadBatch}
+                            disabled={lichessBusy}
+                        >
+                            Download batch
+                        </button>
+                    </div>
+                    {lichessError && (
+                        <div className="puzzle-error" role="alert">
+                            {lichessError}
+                        </div>
+                    )}
+                    <div className="puzzle-meta">
+                        <div>
+                            <span>Local Lichess rating</span>
+                            <strong>
+                                {libraryStats.playerRating}
+                                {pendingLichessResult !== null
+                                    ? ` (${pendingLichessResult > 0 ? "+" : ""}${pendingLichessResult})`
+                                    : ""}
+                            </strong>
+                        </div>
+                        <div>
+                            <span>Rated puzzles</span>
+                            <strong>{libraryStats.ratedGames}</strong>
+                        </div>
+                    </div>
                 </section>
 
                 <section className="training-panel-section">
@@ -911,6 +1058,15 @@ function PuzzlePage({ view, workbench, dispatch, boardActions }) {
                             disabled={puzzle.total <= 1}
                         >
                             Next puzzle
+                        </button>
+                    </div>
+                    <div className="training-button-row">
+                        <button
+                            type="button"
+                            onClick={() => workbench?.openPuzzleInAnalysis()}
+                            disabled={!puzzle.id}
+                        >
+                            Open line in analysis board
                         </button>
                     </div>
                 </section>

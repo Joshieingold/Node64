@@ -198,7 +198,9 @@ export default class AnalysisDocument extends StandardDocument {
             );
             return tokens;
         };
-        const game = new Chess();
+        const game = this.chessData.startFen
+            ? new Chess(this.chessData.startFen)
+            : new Chess();
         const tokens = renderChildren(game, this.chessData.root, 1);
         const rootTags = [];
         if (
@@ -283,10 +285,27 @@ export default class AnalysisDocument extends StandardDocument {
         this.fileData.setPath("");
         this.pgnGames = [];
         this.activeGameIndex = 0;
+        this.chessData.startFen = null;
         this._applyGame({
             headers: record?.headers ?? {},
             movetext: record?.movetext ?? "",
         });
+    }
+
+    /** Load a position (custom FEN) with an optional line of SAN moves. */
+    loadFenRecord({ fen, headers = {}, movetext = "" }) {
+        let normalized = null;
+        try {
+            normalized = new Chess(fen).fen();
+        } catch {
+            normalized = null;
+        }
+        this.fileData.setPath("");
+        this.pgnGames = [];
+        this.activeGameIndex = 0;
+        this.chessData.startFen = normalized;
+        this.pgnData.setHeaders(headers ?? {});
+        this.loadMovetext(movetext ?? "");
     }
 
     syncActiveGame() {
@@ -551,7 +570,13 @@ export default class AnalysisDocument extends StandardDocument {
         const resultRe = /^(1-0|0-1|1\/2-1\/2|\*)$/;
         const gluedMoveNumberRe = /^\d+\.+/;
         const commentTokenRe = /^@@C(\d+)@@$/;
-        let game = new Chess(startNode.move ? startNode.move.after : undefined);
+        let game = new Chess(
+            startNode.move
+                ? startNode.move.after
+                : this.chessData.startFen
+                  ? this.chessData.startFen
+                  : undefined,
+        );
         let currentNode = startNode;
         let lastFenBefore = game.fen();
         let lastParent = startNode;

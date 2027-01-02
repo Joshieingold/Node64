@@ -62,6 +62,7 @@ export const Commands = {
     TRAIN_OPEN_BRANCH: "train/openBranch",
     REQUEST_TRAINING: "document/requestTraining",
     REQUEST_PLAY_LINE: "document/requestPlayLine",
+    REQUEST_CREATE_PUZZLE: "document/requestCreatePuzzle",
     STATS_ADD_FILES: "stats/addFiles",
     STATS_REMOVE_FILE: "stats/removeFile",
     STATS_RELOAD: "stats/reload",

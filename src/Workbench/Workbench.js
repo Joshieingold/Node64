@@ -1,3 +1,4 @@
+import { Chess } from "chess.js";
 import {
     backend,
     baseName,
@@ -10,6 +11,21 @@ import SquareDrillTrainer from "../Documents/SquareDrillTrainer";
 import PlayVsEngineTrainer from "../Documents/PlayVsEngineTrainer";
 import BlindfoldStoryTrainer from "../Documents/BlindfoldStoryTrainer";
 import PuzzleTrainer from "../Documents/PuzzleTrainer";
+import {
+    FAILED_PUZZLE_SET_ID,
+    addUserPuzzle,
+    getActiveSetId,
+    getPuzzleSetList,
+    getPuzzleSetPuzzles,
+    getPuzzleStats,
+    saveLichessPuzzles,
+    setActiveSetId as setStoredPuzzleSetId,
+} from "../Documents/PuzzleStore";
+import {
+    fetchLichessNextPuzzle,
+    fetchLichessPuzzleBatch,
+    lichessAngleLabel,
+} from "./Services/lichessPuzzles";
 import { AnalysisController } from "./Controllers/AnalysisController";
 import { RepertoireController } from "./Controllers/RepertoireController";
 import { TrainingController } from "./Controllers/TrainingController";
@@ -94,6 +110,8 @@ export class Workbench {
         this.databaseManagerOpen = false;
         this.externalImportOpen = false;
         this.databaseImporting = false;
+        this.puzzleCreateOpen = false;
+        this.puzzleCreateSourceTabId = null;
         this.logs = [];
         this.listeners = new Set();
         this.controllerUnsubscribes = new Map();
@@ -149,12 +167,62 @@ export class Workbench {
             databaseManagerOpen: this.databaseManagerOpen,
             externalImportOpen: this.externalImportOpen,
             databaseImporting: this.databaseImporting,
+            puzzleCreateOpen: this.puzzleCreateOpen,
+            puzzleCreate: this._puzzleCreateSnapshot(),
             view,
         };
     }
 
     _activeController() {
         return this.tabs.find((tab) => tab.id === this.activeTabId) ?? null;
+    }
+
+    _puzzleCreateSnapshot() {
+        const sources = this.tabs
+            .filter((tab) => tab.type === "analysis" && tab.document)
+            .map((tab) => {
+                let fen = "";
+                try {
+                    fen = tab.document._getCurrentFen?.() ?? "";
+                } catch {
+                    fen = "";
+                }
+                let sideToMove = "";
+                try {
+                    sideToMove =
+                        tab.document.chessData?.game?.turn?.() ?? "";
+                } catch {
+                    sideToMove = "";
+                }
+                return {
+                    id: tab.id,
+                    title: tab.title,
+                    fen,
+                    sideToMove,
+                };
+            })
+            .filter((source) => source.fen);
+        return {
+            open: this.puzzleCreateOpen,
+            sourceTabId: this.puzzleCreateSourceTabId,
+            sources,
+            sets: getPuzzleSetList().filter((set) => set.kind !== "failed"),
+            stats: getPuzzleStats(),
+        };
+    }
+
+    _puzzleTrainerController() {
+        const active = this._activeController();
+        if (active?.type === "training" && active.document?.mode === "puzzle") {
+            return active;
+        }
+        for (let index = this.tabs.length - 1; index >= 0; index--) {
+            const tab = this.tabs[index];
+            if (tab.type === "training" && tab.document?.mode === "puzzle") {
+                return tab;
+            }
+        }
+        return null;
     }
 
     _findByPath(path) {
@@ -1342,6 +1410,11 @@ export class Workbench {
         if (type === Commands.REQUEST_PLAY_LINE) {
             this.startPlayLineFromNode(payload);
         }
+        if (type === Commands.REQUEST_CREATE_PUZZLE) {
+            const source =
+                payload?.sourceController ?? this._activeController();
+            this.openPuzzleCreateModal(source?.id ?? null);
+        }
         if (type === Commands.OPEN_GAME_AT) {
             this._openFileAtGame(payload);
         }
@@ -1710,17 +1783,328 @@ export class Workbench {
         return this._addTab(controller);
     }
 
-    startPuzzle() {
+    startPuzzle({ setId = null } = {}) {
+        const sets = getPuzzleSetList();
+        const requested = setId ?? getActiveSetId();
+        const set =
+            sets.find((entry) => entry.id === requested) ??
+            sets.find((entry) => entry.id === "builtin") ??
+            sets[0];
+        if (set) setStoredPuzzleSetId(set.id);
+        const puzzles = set ? getPuzzleSetPuzzles(set.id) : [];
         const trainer = new PuzzleTrainer({
+            puzzles,
+            setId: set?.id ?? "builtin",
+            sourceTitle: set ? `Puzzles · ${set.name}` : "Tactics Puzzles",
             autoAdvance: getTrainingPreferences().autoAdvance,
         });
-        trainer.startSession();
+        let startIndex = 0;
+        if (set?.id === FAILED_PUZZLE_SET_ID && puzzles.length > 0) {
+            startIndex = 0;
+        }
+        trainer.replacePuzzles(puzzles, {
+            setId: set?.id ?? "builtin",
+            sourceTitle: set ? `Puzzles · ${set.name}` : "Tactics Puzzles",
+            index: startIndex,
+        });
         const controller = new TrainingController({
             id: crypto.randomUUID(),
             title: "Puzzle Trainer",
             document: trainer,
+            onIntent: this._onIntent,
         });
-        this.log("Started puzzle trainer");
+        this.log(`Started puzzle trainer (${set?.name ?? "Built-in"})`);
+        return this._addTab(controller);
+    }
+
+    reviewFailedPuzzles() {
+        const trainer = this._puzzleTrainerController();
+        if (trainer) {
+            return this.setPuzzleSet(FAILED_PUZZLE_SET_ID, trainer);
+        }
+        return this.startPuzzle({ setId: FAILED_PUZZLE_SET_ID });
+    }
+
+    setPuzzleSet(setId, controller = null) {
+        const sets = getPuzzleSetList();
+        const set = sets.find((entry) => entry.id === setId);
+        if (!set) {
+            this.setStatus("That puzzle set no longer exists", true);
+            return false;
+        }
+        const trainerController = controller ?? this._puzzleTrainerController();
+        if (!trainerController?.document || trainerController.document.mode !== "puzzle") {
+            this.setStatus("Open a Puzzle Trainer to switch sets", true);
+            return false;
+        }
+        setStoredPuzzleSetId(set.id);
+        trainerController.document.replacePuzzles(
+            getPuzzleSetPuzzles(set.id),
+            {
+                setId: set.id,
+                sourceTitle: `Puzzles · ${set.name}`,
+            },
+        );
+        trainerController.emit();
+        const message = `Loaded puzzle set: ${set.name} (${set.count})`;
+        this.log(message);
+        this.setStatus(message);
+        return true;
+    }
+
+    _reloadPuzzleTrainerSet(setId, { selectPuzzleId = null, controller = null } = {}) {
+        const trainerController = controller ?? this._puzzleTrainerController();
+        if (!trainerController?.document || trainerController.document.mode !== "puzzle") {
+            return null;
+        }
+        const set = getPuzzleSetList().find((entry) => entry.id === setId);
+        const puzzles = getPuzzleSetPuzzles(setId);
+        let index = 0;
+        if (selectPuzzleId) {
+            const found = puzzles.findIndex(
+                (puzzle) => puzzle.id === selectPuzzleId,
+            );
+            if (found >= 0) index = found;
+        }
+        const trainer = trainerController.document;
+        trainer.replacePuzzles(puzzles, {
+            setId,
+            sourceTitle: set ? `Puzzles · ${set.name}` : "Tactics Puzzles",
+            index,
+        });
+        // If shuffle is enabled, place the requested puzzle at the current index.
+        if (selectPuzzleId && trainer.currentPuzzle?.id !== selectPuzzleId) {
+            const foundIndex = trainer.puzzles.findIndex(
+                (puzzle) => puzzle.id === selectPuzzleId,
+            );
+            if (foundIndex >= 0) trainer._loadPuzzle(foundIndex);
+        }
+        trainerController.emit();
+        return trainerController;
+    }
+
+    async fetchNextLichessPuzzle({
+        angle = "mix",
+        difficulty = "",
+        color = "",
+        controller = null,
+    } = {}) {
+        try {
+            this.setStatus("Fetching the next Lichess puzzle…");
+            const puzzle = await fetchLichessNextPuzzle({
+                angle,
+                difficulty,
+                color,
+            });
+            const saved = saveLichessPuzzles([puzzle], { angle });
+            const trainerController =
+                controller ?? this._puzzleTrainerController();
+            if (trainerController) {
+                this._reloadPuzzleTrainerSet(saved.setId, {
+                    selectPuzzleId: puzzle.id,
+                    controller: trainerController,
+                });
+            } else {
+                this.startPuzzle({ setId: saved.setId });
+            }
+            const message = `Loaded Lichess puzzle · ${lichessAngleLabel(
+                angle,
+            )}`;
+            this.log(message);
+            this.setStatus(message);
+            return puzzle;
+        } catch (err) {
+            const message = err?.message ?? String(err);
+            this.setStatus(message, true);
+            this.log(message);
+            return null;
+        }
+    }
+
+    async downloadLichessPuzzleBatch({
+        angle = "mix",
+        limit = null,
+        controller = null,
+    } = {}) {
+        try {
+            this.setStatus(
+                `Downloading Lichess ${lichessAngleLabel(angle)} puzzles…`,
+            );
+            const puzzles = await fetchLichessPuzzleBatch({ angle, limit });
+            const saved = saveLichessPuzzles(puzzles, { angle });
+            const trainerController =
+                controller ?? this._puzzleTrainerController();
+            if (trainerController) {
+                this._reloadPuzzleTrainerSet(saved.setId, {
+                    controller: trainerController,
+                });
+            } else {
+                this.startPuzzle({ setId: saved.setId });
+            }
+            const message = `Downloaded ${saved.added} new Lichess puzzle${
+                saved.added === 1 ? "" : "s"
+            } into ${saved.setName} (${saved.total} total)`;
+            this.log(message);
+            this.setStatus(message);
+            return saved;
+        } catch (err) {
+            const message = err?.message ?? String(err);
+            this.setStatus(message, true);
+            this.log(message);
+            return null;
+        }
+    }
+
+    setPuzzleCreateOpen(open, { sourceTabId = null } = {}) {
+        this.puzzleCreateOpen = !!open;
+        if (open) {
+            this.puzzleCreateSourceTabId =
+                sourceTabId ??
+                this.puzzleCreateSourceTabId ??
+                (this._activeController()?.type === "analysis"
+                    ? this._activeController().id
+                    : null);
+        }
+        this._notify();
+    }
+
+    openPuzzleCreateModal(sourceTabId = null) {
+        this.setPuzzleCreateOpen(true, {
+            sourceTabId:
+                sourceTabId ??
+                (this._activeController()?.type === "analysis"
+                    ? this._activeController().id
+                    : null),
+        });
+        if (!sourceTabId && this._puzzleCreateSnapshot().sources.length === 0) {
+            this.setStatus(
+                "Open an analysis position to create a puzzle from it",
+                true,
+            );
+        }
+        return true;
+    }
+
+    async createPuzzleFromPosition({
+        fen = "",
+        sourceTabId = null,
+        solutionInput = "",
+        title = "",
+        themes = "",
+        setName = "My Puzzles",
+        openInTrainer = true,
+    } = {}) {
+        try {
+            let resolvedFen = String(fen ?? "").trim();
+            if (!resolvedFen) {
+                const source = sourceTabId
+                    ? this.tabs.find((tab) => tab.id === sourceTabId)
+                    : this._activeController()?.type === "analysis"
+                      ? this._activeController()
+                      : null;
+                resolvedFen = source?.document?._getCurrentFen?.() ?? "";
+            }
+            if (!resolvedFen) {
+                throw new Error(
+                    "Open an analysis position or choose a FEN source first.",
+                );
+            }
+            const { puzzle, set } = addUserPuzzle(
+                {
+                    fen: resolvedFen,
+                    solutionInput,
+                    title,
+                    themes,
+                    source: "User",
+                },
+                { setName },
+            );
+            let trainerController = this._puzzleTrainerController();
+            if (trainerController) {
+                this._reloadPuzzleTrainerSet(set.id, {
+                    selectPuzzleId: puzzle.id,
+                    controller: trainerController,
+                });
+            } else if (openInTrainer) {
+                trainerController = this.startPuzzle({ setId: set.id });
+                const trainer = trainerController?.document;
+                if (trainer) {
+                    const found = trainer.puzzles.findIndex(
+                        (entry) => entry.id === puzzle.id,
+                    );
+                    if (found >= 0) trainer._loadPuzzle(found);
+                    trainerController.emit();
+                }
+            }
+            setStoredPuzzleSetId(set.id);
+            const message = `Saved puzzle to ${set.name}`;
+            this.log(message);
+            this.setStatus(message);
+            this._notify();
+            return { puzzle, set };
+        } catch (err) {
+            this.setStatus(err?.message ?? String(err), true);
+            this.log(`Create puzzle error: ${err?.message ?? String(err)}`);
+            return null;
+        }
+    }
+
+    openPuzzleInAnalysis({ trainer = null, puzzle = null } = {}) {
+        const trainerDocument =
+            trainer?.getCurrentPuzzleLine && !trainer.document
+                ? trainer
+                : trainer?.document ??
+                  this._puzzleTrainerController()?.document ??
+                  null;
+        const line =
+            puzzle && !puzzle.solutionMoves
+                ? {
+                      fen: puzzle.fen,
+                      title: puzzle.title ?? "Puzzle",
+                      moves: (puzzle.solution ?? []).map((uci) => uci),
+                      themeLabel: puzzle.themeLabel ?? "",
+                  }
+                : trainerDocument?.getCurrentPuzzleLine?.();
+        if (!line?.fen) {
+            this.setStatus("No puzzle position is available", true);
+            return null;
+        }
+        const doc = new AnalysisDocument(() => {});
+        let movetext = "";
+        if (line.moves.length > 0) {
+            try {
+                const probe = new Chess(line.fen);
+                const sans = [];
+                for (const move of line.moves) {
+                    const played = probe.move(move);
+                    if (!played) break;
+                    sans.push(played.san);
+                }
+                movetext = sans.length > 0 ? `${sans.join(" ")} *` : "*";
+            } catch {
+                movetext = "*";
+            }
+        }
+        doc.loadFenRecord({
+            fen: line.fen,
+            headers: {
+                whiteName: "Puzzle",
+                blackName: line.title || "Position",
+                event: line.themeLabel
+                    ? `Puzzle · ${line.themeLabel}`
+                    : "Puzzle",
+            },
+            movetext,
+        });
+        const controller = new AnalysisController({
+            id: crypto.randomUUID(),
+            title: `Puzzle: ${line.title || "Position"}`,
+            document: doc,
+            onIntent: this._onIntent,
+        });
+        const message = `Opened puzzle line in analysis board`;
+        this.log(message);
+        this.setStatus(message);
         return this._addTab(controller);
     }
 

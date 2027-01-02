@@ -1,6 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { backend } from "../Workbench/Services/backend";
 import { Commands } from "../Workbench/Commands";
+import {
+    FAILED_PUZZLE_SET_ID,
+    getPuzzleSetList,
+    usePuzzleLibraryStore,
+} from "../Documents/PuzzleStore";
 
 function flattenFiles(node, acc = []) {
     if (!node) return acc;
@@ -30,6 +35,7 @@ export default function QuickOpen({ state, workbench }) {
     const [selectedIndex, setSelectedIndex] = useState(0);
     const [files, setFiles] = useState([]);
     const inputRef = useRef(null);
+    const puzzleLibrary = usePuzzleLibraryStore();
 
     useEffect(() => {
         let active = true;
@@ -160,6 +166,48 @@ export default function QuickOpen({ state, workbench }) {
                 keywords: "tactics puzzle solve",
                 run: () => workbench.startPuzzle(),
             },
+            {
+                id: "puzzle.create-from-analysis",
+                category: "Puzzle",
+                label: "Create Puzzle from Analysis Position...",
+                keywords: "tactics add custom new",
+                run: () => workbench.openPuzzleCreateModal(),
+            },
+            {
+                id: "puzzle.lichess-next",
+                category: "Puzzle",
+                label: "Fetch Next Lichess Puzzle",
+                keywords: "online api next tactics",
+                run: () => workbench.fetchNextLichessPuzzle(),
+            },
+            {
+                id: "puzzle.lichess-batch",
+                category: "Puzzle",
+                label: "Download Lichess Puzzle Batch (Mixed)",
+                keywords: "online api download bulk",
+                run: () =>
+                    workbench.downloadLichessPuzzleBatch({ angle: "mix" }),
+            },
+            {
+                id: "puzzle.review-failed",
+                category: "Puzzle",
+                label: "Review Failed Puzzles",
+                keywords: "mistakes missed retry",
+                run: () => workbench.reviewFailedPuzzles(),
+            },
+            ...getPuzzleSetList(puzzleLibrary).map((set) => ({
+                id: `puzzle.set.${set.id}`,
+                category: "Puzzle Sets",
+                label: `Puzzle Set: ${set.name}`,
+                keywords: `puzzle set ${set.id} ${set.kind}`,
+                run: () => {
+                    if (mode === "puzzle") {
+                        workbench.setPuzzleSet(set.id);
+                    } else {
+                        workbench.startPuzzle({ setId: set.id });
+                    }
+                },
+            })),
             {
                 id: "feature.square-drill",
                 category: "Training",
@@ -388,6 +436,13 @@ export default function QuickOpen({ state, workbench }) {
                     label: "Next Puzzle",
                     keywords: "forward",
                     run: () => dispatch(Commands.TRAIN_PUZZLE_NEXT),
+                },
+                {
+                    id: "puzzle.open-analysis",
+                    category: "Puzzle",
+                    label: "Open Puzzle Line in Analysis Board",
+                    keywords: "board study position",
+                    run: () => workbench.openPuzzleInAnalysis(),
                 },
             );
         } else if (mode === "blindfold-story") {

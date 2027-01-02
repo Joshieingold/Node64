@@ -267,7 +267,7 @@ export class TrainingController extends DocumentController {
                 this.emit();
                 break;
             case Commands.TRAIN_OPEN_BRANCH:
-                this.onIntent(Commands.TRAIN_OPEN_BRANCH, {
+                this.onIntent?.(Commands.TRAIN_OPEN_BRANCH, {
                     trainer: this.document,
                     answerNode: this.document.answerNode ?? null,
                     sourceController: this,

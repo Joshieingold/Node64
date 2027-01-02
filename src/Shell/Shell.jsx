@@ -10,6 +10,7 @@ import QuickOpen from "./QuickOpen";
 import SettingsModal from "../ReusableComponents/SettingsModal/SettingsModal";
 import DatabaseManager from "../Components/DatabaseManager/DatabaseManager";
 import ExternalGameImportModal from "../Components/ExternalGameImport/ExternalGameImportModal";
+import PuzzleCreateModal from "../Components/PuzzleCreate/PuzzleCreateModal";
 
 export default function Shell() {
     const state = useWorkbench();
@@ -59,6 +60,12 @@ export default function Shell() {
                 workbench={workbench}
                 databases={state.databases}
                 selectedDatabase={state.selectedDatabase}
+            />
+            <PuzzleCreateModal
+                open={state.puzzleCreateOpen}
+                onClose={() => workbench.setPuzzleCreateOpen(false)}
+                workbench={workbench}
+                puzzleCreate={state.puzzleCreate}
             />
         </div>
     );

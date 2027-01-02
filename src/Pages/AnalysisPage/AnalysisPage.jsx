@@ -415,6 +415,17 @@ export default function AnalysisPage({ view, workbench, dispatch }) {
                                     >
                                         Edit Info
                                     </div>
+                                    <div
+                                        className="option"
+                                        title="Create a puzzle from the current analysis position"
+                                        onClick={() =>
+                                            workbench?.openPuzzleCreateModal(
+                                                view.id,
+                                            )
+                                        }
+                                    >
+                                        Create Puzzle
+                                    </div>
                                     {view.databaseGame && (
                                         <div
                                             className="option"

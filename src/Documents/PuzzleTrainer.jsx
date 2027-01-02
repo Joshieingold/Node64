@@ -5,6 +5,11 @@ import {
     puzzleThemeLabel,
     puzzleTitle,
 } from "./PuzzleLibrary";
+import {
+    getPuzzleStats,
+    recordPuzzleAttempt,
+    recordPuzzleResult,
+} from "./PuzzleStore";
 import { parseTypedMove } from "./Utils/TypedMove";
 
 function parseUciMove(token) {
@@ -28,11 +33,16 @@ export default class PuzzleTrainer extends StandardDocument {
         autoAdvance = true,
         shuffle = true,
         random = Math.random,
+        setId = null,
+        sourceTitle = "Tactics Puzzles",
+        persist = true,
     } = {}) {
         super();
         this.mode = "puzzle";
         this.title = "Puzzle Trainer";
-        this.sourceTitle = "Tactics Puzzles";
+        this.sourceTitle = sourceTitle;
+        this.setId = setId;
+        this.persist = persist !== false;
         this.autoAdvance = !!autoAdvance;
         this.shuffle = !!shuffle;
         this.random = random;
@@ -43,6 +53,8 @@ export default class PuzzleTrainer extends StandardDocument {
             .filter(Boolean);
         if (this.shuffle) this._shufflePuzzles();
         this.puzzleIndex = 0;
+        this._attemptRecorded = false;
+        this._resultRecorded = false;
         this.currentPuzzle = null;
         this.solutionMoves = [];
         this.solutionIndex = 0;
@@ -112,7 +124,35 @@ export default class PuzzleTrainer extends StandardDocument {
                 ? Number(raw.rating)
                 : null,
             source: raw.source ?? "Lichess puzzle",
+            affectsRating: raw.affectsRating === true,
+            builtin: raw.builtin === true,
+            lichessId: raw.lichessId ?? null,
         };
+    }
+
+    replacePuzzles(
+        puzzles,
+        { setId = this.setId, sourceTitle = this.sourceTitle, index = 0 } = {},
+    ) {
+        this._clearTimers();
+        this.setId = setId;
+        this.sourceTitle = sourceTitle;
+        this.puzzles = (puzzles ?? [])
+            .map((puzzle, puzzleIndex) =>
+                this._preparePuzzle(puzzle, puzzleIndex),
+            )
+            .filter(Boolean);
+        if (this.shuffle) this._shufflePuzzles();
+        this.results = {};
+        this.stats = {
+            solved: 0,
+            failed: 0,
+            hints: 0,
+            mistakes: 0,
+            total: this.puzzles.length,
+        };
+        this._loadPuzzle(index);
+        return this.puzzles.length;
     }
 
     _shufflePuzzles() {
@@ -175,6 +215,8 @@ export default class PuzzleTrainer extends StandardDocument {
         this.currentPuzzle = puzzle;
         this.solutionMoves = puzzle.solutionMoves.map((move) => ({ ...move }));
         this.solutionIndex = 0;
+        this._attemptRecorded = false;
+        this._resultRecorded = false;
         this.hint = null;
         this.feedback = null;
         this.typedMoveError = null;
@@ -186,6 +228,20 @@ export default class PuzzleTrainer extends StandardDocument {
         this.Orientation = this.userColor;
         this.status = "awaiting-user";
         this.notify();
+    }
+
+    _ensureAttemptRecorded() {
+        if (!this.persist || this._attemptRecorded) return;
+        if (!this.currentPuzzle) return;
+        this._attemptRecorded = true;
+        recordPuzzleAttempt(this.currentPuzzle);
+    }
+
+    _recordResult(result) {
+        if (!this.persist || !this.currentPuzzle) return;
+        this._ensureAttemptRecorded();
+        this._resultRecorded = true;
+        recordPuzzleResult(this.currentPuzzle, result);
     }
 
     _setResult(result) {
@@ -200,6 +256,9 @@ export default class PuzzleTrainer extends StandardDocument {
             solved: values.filter((value) => value === "solved").length,
             failed: values.filter((value) => value === "failed").length,
         };
+        if (result === "solved" || result === "failed") {
+            this._recordResult(result);
+        }
         this.notify();
     }
 
@@ -235,6 +294,7 @@ export default class PuzzleTrainer extends StandardDocument {
         }
         const expected = this.solutionMoves[this.solutionIndex];
         if (!expected) return null;
+        this._ensureAttemptRecorded();
         const promotionMatches =
             !expected.promotion ||
             promotion === undefined ||
@@ -256,6 +316,7 @@ export default class PuzzleTrainer extends StandardDocument {
             };
             this.hint = null;
             this.chessData.clearSelection();
+            this._setResult("failed");
             this.notify();
             this._wrongTimer = setTimeout(() => {
                 this._wrongTimer = null;
@@ -429,6 +490,19 @@ export default class PuzzleTrainer extends StandardDocument {
         this.notify();
     }
 
+    getCurrentPuzzleLine() {
+        const puzzle = this.currentPuzzle;
+        if (!puzzle) return null;
+        return {
+            id: puzzle.id,
+            title: puzzle.title,
+            fen: puzzle.fen,
+            moves: puzzle.solutionMoves.map((move) => move.san),
+            themeLabel: puzzle.themeLabel,
+            source: puzzle.source,
+        };
+    }
+
     getPuzzleView() {
         const puzzle = this.currentPuzzle;
         const solutionLine =
@@ -450,6 +524,11 @@ export default class PuzzleTrainer extends StandardDocument {
             themes: puzzle ? [...puzzle.themes] : [],
             rating: puzzle?.rating ?? null,
             source: puzzle?.source ?? "",
+            setId: this.setId,
+            affectsRating: puzzle?.affectsRating === true,
+            playerRating: getPuzzleStats().playerRating,
+            ratedGames: getPuzzleStats().ratedGames,
+            lastDelta: getPuzzleStats().lastDelta,
             sideToMove: this.userColor,
             sideToMoveLabel: this.userColor === "b" ? "Black" : "White",
             status: this.status,
