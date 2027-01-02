@@ -67,20 +67,34 @@ export class DocumentController {
     }
 
     _getNotationView(doc, treeVersion, currentNodeId) {
+        const reviewMoves = doc.reviewData?.moves ?? [];
+        const reviewStamp = reviewMoves
+            .map(
+                (move) =>
+                    `${move.nodeId}:${move.classification ?? ""}:${move.isBest ? "1" : "0"}:${move.bestMoveSan ?? ""}`,
+            )
+            .join(",");
+        const manualStamp = `${
+            doc.currentNode?.userClassification ?? ""
+        }|${doc.currentNode?.userAnnotation ?? ""}`;
         const cache = this._notationCache;
         if (
             cache &&
             cache.root === doc.root &&
             cache.treeVersion === treeVersion &&
-            cache.currentNodeId === currentNodeId
+            cache.currentNodeId === currentNodeId &&
+            cache.reviewStamp === reviewStamp &&
+            cache.manualStamp === manualStamp
         ) {
             return cache.view;
         }
-        const view = createNotationView(doc.root, currentNodeId);
+        const view = createNotationView(doc.root, currentNodeId, reviewMoves);
         this._notationCache = {
             root: doc.root,
             treeVersion,
             currentNodeId,
+            reviewStamp,
+            manualStamp,
             view,
         };
         return view;
@@ -131,6 +145,14 @@ export class DocumentController {
             orientation,
             this.flipped ? "b" : "w",
             doc.currentNode?.userClassification ?? "",
+            (() => {
+                const rm = (doc.reviewData?.moves ?? []).find(
+                    (move) => move.nodeId === currentNodeId,
+                );
+                return rm
+                    ? `${rm.classification ?? ""}:${rm.bestMoveUci ?? ""}`
+                    : "";
+            })(),
             doc.currentNode?.move
                 ? `${doc.currentNode.move.from}${doc.currentNode.move.to}`
                 : "",

@@ -286,6 +286,73 @@
     cursor: pointer;
 }
 
+.db-search-result-menu-wrap {
+    position: relative;
+    flex-shrink: 0;
+}
+
+.db-search-result-menu-button {
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid transparent;
+    border-radius: 2px;
+    background: transparent;
+    color: var(--fg);
+    font-size: 16px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.db-search-result-menu-button:hover,
+.db-search-result-menu-button[aria-expanded="true"] {
+    background: var(--badge-bg);
+    border-color: var(--border);
+    color: var(--fg-bright);
+}
+
+.db-search-result-menu {
+    position: absolute;
+    right: 0;
+    top: 26px;
+    z-index: 20;
+    min-width: 150px;
+    display: flex;
+    flex-direction: column;
+    padding: 4px;
+    background: var(--sidebar-bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+
+.db-search-result-menu button {
+    text-align: left;
+    padding: 6px 8px;
+    border: none;
+    background: transparent;
+    color: var(--fg);
+    font-size: 11px;
+    cursor: pointer;
+}
+
+.db-search-result-menu button:hover {
+    background: var(--accent);
+    color: var(--fg-bright);
+}
+
+.db-search-reviewed {
+    padding: 0 4px;
+    border: 1px solid var(--success);
+    border-radius: 2px;
+    color: var(--success);
+    font-size: 9px;
+    white-space: nowrap;
+}
+
 .db-search-result-play {
     flex-shrink: 0;
     padding: 3px 6px;

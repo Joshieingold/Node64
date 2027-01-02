@@ -1,10 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { backend } from "../../Workbench/Services/backend";
 import DatabasePlayers from "../OpeningExplorer/DatabasePlayers";
-import {
-    GameHoverPreview,
-    useGameHoverPreview,
-} from "../GamePreview/GameHoverPreview";
 import FenBoardPicker from "./FenBoardPicker";
 import "./DatabaseSearch.css";
 
@@ -235,6 +231,16 @@ export default function DatabaseSearch({ state, workbench }) {
     const [filters, setFilters] = useState(EMPTY_FILTERS);
     const [view, setView] = useState("games");
     const [showBoard, setShowBoard] = useState(false);
+    const [openMenuId, setOpenMenuId] = useState(null);
+    useEffect(() => {
+        if (openMenuId === null) return undefined;
+        const close = (event) => {
+            if (event.target?.closest?.(".db-search-result-menu-wrap")) return;
+            setOpenMenuId(null);
+        };
+        window.addEventListener("mousedown", close);
+        return () => window.removeEventListener("mousedown", close);
+    }, [openMenuId]);
     const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
     const [offset, setOffset] = useState(0);
     const [refreshToken, setRefreshToken] = useState(0);
@@ -242,9 +248,6 @@ export default function DatabaseSearch({ state, workbench }) {
     const [stats, setStats] = useState(null);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
-    const gameHover = useGameHoverPreview({
-        resetKey: `${selectedDatabase}:${databaseRevision}`,
-    });
 
     useEffect(() => {
         setOffset(0);
@@ -336,10 +339,6 @@ export default function DatabaseSearch({ state, workbench }) {
 
     return (
         <div className="db-search">
-            <GameHoverPreview
-                preview={gameHover.preview}
-                cardRef={gameHover.previewRef}
-            />
             <div className="db-search-dbrow">
                 <select
                     aria-label="Selected database"
@@ -834,10 +833,7 @@ export default function DatabaseSearch({ state, workbench }) {
                         )}
                     </div>
 
-                    <div
-                        className="db-search-results"
-                        {...gameHover.containerProps}
-                    >
+                    <div className="db-search-results">
                         {!loading &&
                             !error &&
                             games.length === 0 && (
@@ -866,34 +862,80 @@ export default function DatabaseSearch({ state, workbench }) {
                                         <span className="db-search-result-score">
                                             {game.result || "*"}
                                         </span>
+                                        {game.analysisDepth > 0 && (
+                                            <span
+                                                className="db-search-reviewed"
+                                                title={`Reviewed (depth ${game.analysisDepth})`}
+                                            >
+                                                ✓ Reviewed
+                                            </span>
+                                        )}
                                     </span>
                                     <span className="db-search-result-meta">
                                         {gameMeta(game) || "No metadata"}
                                     </span>
                                 </button>
-                                <button
-                                    type="button"
-                                    className="db-search-result-play"
-                                    title="Play this game's opening line vs Stockfish"
-                                    onClick={() =>
-                                        workbench.playDatabaseLine(game.id)
-                                    }
-                                >
-                                    Play line
-                                </button>
-                                <button
-                                    type="button"
-                                    className="db-search-result-play"
-                                    title="Blindfold Story Teller for this game"
-                                    onClick={() =>
-                                        workbench.startBlindfoldStory({
-                                            gameId: game.id,
-                                            databaseName: selectedDatabase,
-                                        })
-                                    }
-                                >
-                                    Story
-                                </button>
+                                <div className="db-search-result-menu-wrap">
+                                    <button
+                                        type="button"
+                                        className="db-search-result-menu-button"
+                                        aria-label="Game actions"
+                                        aria-expanded={openMenuId === game.id}
+                                        title="More actions"
+                                        onClick={(event) => {
+                                            event.stopPropagation();
+                                            setOpenMenuId((current) =>
+                                                current === game.id
+                                                    ? null
+                                                    : game.id,
+                                            );
+                                        }}
+                                    >
+                                        ⋮
+                                    </button>
+                                    {openMenuId === game.id && (
+                                        <div className="db-search-result-menu" role="menu">
+                                            <button
+                                                type="button"
+                                                role="menuitem"
+                                                onClick={() => {
+                                                    setOpenMenuId(null);
+                                                    workbench.openDatabaseGame(
+                                                        game.id,
+                                                    );
+                                                }}
+                                            >
+                                                Open in Analysis
+                                            </button>
+                                            <button
+                                                type="button"
+                                                role="menuitem"
+                                                onClick={() => {
+                                                    setOpenMenuId(null);
+                                                    workbench.playDatabaseLine(
+                                                        game.id,
+                                                    );
+                                                }}
+                                            >
+                                                Play line
+                                            </button>
+                                            <button
+                                                type="button"
+                                                role="menuitem"
+                                                onClick={() => {
+                                                    setOpenMenuId(null);
+                                                    workbench.startBlindfoldStory({
+                                                        gameId: game.id,
+                                                        databaseName:
+                                                            selectedDatabase,
+                                                    });
+                                                }}
+                                            >
+                                                Blindfold story
+                                            </button>
+                                        </div>
+                                    )}
+                                </div>
                             </div>
                         ))}
                     </div>
