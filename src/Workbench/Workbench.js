@@ -21,7 +21,8 @@ import { formatPgnText } from "../Documents/Utils/PgnFormat";
 import { getTrainingPreferences } from "./trainingPreferences";
 import {
     EXTERNAL_GAME_SOURCES,
-    fetchExternalGames,
+    fetchExternalGameList,
+    fetchGamePgn,
     normalizeExternalUsername,
     normalizeGameLimit,
     suggestedImportFileName,
@@ -525,16 +526,7 @@ export class Workbench {
         }
     }
 
-    openRandomAnalysisFromRecords(records, { site = "", username = "" } = {}) {
-        const valid = (records ?? []).filter(
-            (record) =>
-                String(record?.movetext ?? "").trim().length > 0 &&
-                String(record.movetext).trim() !== "*",
-        );
-        if (valid.length === 0) {
-            throw new Error("There are no complete games to open.");
-        }
-        const chosen = valid[Math.floor(Math.random() * valid.length)];
+    _openExternalAnalysisRecord(chosen, { site = "", username = "" } = {}) {
         const headers = chosen.headers ?? {};
         const doc = new AnalysisDocument(() => {});
         doc.loadPgnRecord({
@@ -556,19 +548,59 @@ export class Workbench {
             document: doc,
             onIntent: this._onIntent,
         });
-        const message = `Opened random game: ${title}`;
-        this.log(message);
-        this.setStatus(message);
-        return { controller: this._addTab(controller), title, total: valid.length };
+        return { controller: this._addTab(controller), title };
     }
 
-    async importExternalGames({
+    openRandomAnalysisFromRecords(records, { site = "", username = "" } = {}) {
+        const valid = (records ?? []).filter(
+            (record) =>
+                String(record?.movetext ?? "").trim().length > 0 &&
+                String(record.movetext).trim() !== "*",
+        );
+        if (valid.length === 0) {
+            throw new Error("There are no complete games to open.");
+        }
+        const chosen = valid[Math.floor(Math.random() * valid.length)];
+        const opened = this._openExternalAnalysisRecord(chosen, {
+            site,
+            username,
+        });
+        const message = `Opened random game: ${opened.title}`;
+        this.log(message);
+        this.setStatus(message);
+        return { ...opened, total: valid.length };
+    }
+
+    async _externalRecords(game) {
+        const pgn = await fetchGamePgn(game);
+        if (!String(pgn ?? "").trim()) {
+            throw new Error("This game has no PGN available.");
+        }
+        const records = (await backend.parsePgnText(pgn)) ?? [];
+        if (records.length === 0) {
+            throw new Error("Could not parse the selected game.");
+        }
+        return records;
+    }
+
+    _recordForStory(record, game = null) {
+        const headers = record?.headers ?? {};
+        return {
+            white: headers.whiteName ?? game?.white ?? "",
+            black: headers.blackName ?? game?.black ?? "",
+            event: headers.event ?? game?.event ?? "",
+            date: headers.date ?? game?.date ?? "",
+            startFen: headers.fen ?? "",
+            movetext: record?.movetext ?? "",
+            pgn: "",
+        };
+    }
+
+    async listExternalGames({
         site = "lichess",
         username = "",
-        limit = 20,
-        destination = "database",
-        databaseName = null,
-        newDatabaseName = null,
+        filters = {},
+        limit = 100,
     } = {}) {
         try {
             const normalizedSite = String(site).toLowerCase();
@@ -585,14 +617,164 @@ export class Workbench {
                 );
             }
             this.setStatus(
-                `Fetching up to ${max} games from ${EXTERNAL_GAME_SOURCES[normalizedSite].label}…`,
+                `Finding ${EXTERNAL_GAME_SOURCES[normalizedSite].label} games for ${user}…`,
             );
-            const pgnText = await fetchExternalGames({
-                site: normalizedSite,
-                username: user,
-                limit: max,
+            const games = await fetchExternalGameList(
+                user,
+                filters,
+                { limit: max },
+            );
+            const message = `Found ${games.length} game${
+                games.length === 1 ? "" : "s"
+            } for ${user} on ${EXTERNAL_GAME_SOURCES[normalizedSite].label}`;
+            this.setStatus(message);
+            this.log(message);
+            return games;
+        } catch (err) {
+            const message = err?.message ?? String(err);
+            this.setStatus(message, true);
+            this.log(message);
+            throw new Error(message);
+        }
+    }
+
+    async openExternalGame(game, { site = null, username = "" } = {}) {
+        try {
+            if (!game) throw new Error("No game selected.");
+            const records = await this._externalRecords(game);
+            const opened = this._openExternalAnalysisRecord(records[0], {
+                site: site ?? game.site,
+                username,
             });
-            const records = (await backend.parsePgnText(pgnText)) ?? [];
+            const message = `Opened ${opened.title}`;
+            this.log(message);
+            this.setStatus(message);
+            return opened.controller;
+        } catch (err) {
+            await this._handleError("Cannot open external game", err);
+            return null;
+        }
+    }
+
+    async playExternalGameLine(game) {
+        try {
+            if (!game) throw new Error("No game selected.");
+            const records = await this._externalRecords(game);
+            const lineMoves = extractLineMoves(records[0]?.movetext ?? "");
+            if (lineMoves.length === 0) {
+                throw new Error("This game has no moves to play.");
+            }
+            const players =
+                [game.white, game.black].filter(Boolean).join(" vs ") ||
+                "External game";
+            return this.startPlayVsEngine({
+                fen: START_POSITION_FEN,
+                userColor: "w",
+                lineMoves,
+                lineLabel: `${lineMoves.length} moves`,
+                title: players,
+            });
+        } catch (err) {
+            await this._handleError("Cannot play external game line", err);
+            return null;
+        }
+    }
+
+    async startExternalBlindfoldStory(game) {
+        try {
+            if (!game) throw new Error("No game selected.");
+            const records = await this._externalRecords(game);
+            const record = this._recordForStory(records[0], game);
+            return this._addBlindfoldStoryRecord(record);
+        } catch (err) {
+            await this._handleError("Cannot start blindfold story", err);
+            return null;
+        }
+    }
+
+    async importExternalSelection(games, {
+        site = "lichess",
+        username = "",
+        destination = "database",
+        databaseName = null,
+        newDatabaseName = null,
+        filters = {},
+    } = {}) {
+        try {
+            const selected = (games ?? []).filter(Boolean);
+            if (selected.length === 0) {
+                throw new Error("Select at least one game to import.");
+            }
+            const normalizedSite = String(site).toLowerCase();
+            const chunks = [];
+            for (const game of selected) {
+                const pgn = await fetchGamePgn(game);
+                if (pgn) chunks.push(pgn);
+            }
+            const pgnText = chunks.join("\n\n").trim();
+            if (!pgnText) throw new Error("No playable games were selected.");
+            return await this.importExternalGames({
+                site: normalizedSite,
+                username,
+                filters,
+                destination,
+                databaseName,
+                newDatabaseName,
+                pgnText,
+                selectedCount: selected.length,
+            });
+        } catch (err) {
+            const message = err?.message ?? String(err);
+            this.setStatus(message, true);
+            this.log(message);
+            throw new Error(message);
+        }
+    }
+
+    async importExternalGames({
+        site = "lichess",
+        username = "",
+        limit = 20,
+        filters = {},
+        destination = "database",
+        databaseName = null,
+        newDatabaseName = null,
+        pgnText = null,
+        selectedCount = null,
+    } = {}) {
+        try {
+            const normalizedSite = String(site).toLowerCase();
+            if (!EXTERNAL_GAME_SOURCES[normalizedSite]) {
+                throw new Error("Choose Chess.com or Lichess.");
+            }
+            const rawUser = normalizeExternalUsername(username);
+            const user = rawUser || "player";
+            if (!rawUser && !pgnText) throw new Error("Enter a username.");
+            let resolvedPgn = pgnText;
+            if (!resolvedPgn) {
+                const max = normalizeGameLimit(limit, normalizedSite);
+                if (!max) {
+                    const config = EXTERNAL_GAME_SOURCES[normalizedSite];
+                    throw new Error(
+                        `Enter a whole number of games from ${config.minLimit} to ${config.maxLimit}.`,
+                    );
+                }
+                this.setStatus(
+                    `Fetching up to ${max} games from ${EXTERNAL_GAME_SOURCES[normalizedSite].label}…`,
+                );
+                const games = await fetchExternalGameList(user, filters, {
+                    limit: max,
+                });
+                const chunks = [];
+                for (const game of games) {
+                    const gamePgn = await fetchGamePgn(game);
+                    if (gamePgn) chunks.push(gamePgn);
+                }
+                resolvedPgn = chunks.join("\n\n").trim();
+            }
+            const finalPgnText = resolvedPgn;
+            const pgnTextForImport = finalPgnText;
+            const records = (await backend.parsePgnText(pgnTextForImport)) ?? [];
             const validCount = records.filter(
                 (record) =>
                     String(record?.movetext ?? "").trim().length > 0,
@@ -623,14 +805,14 @@ export class Workbench {
                     targetName = newName;
                 }
                 const imported = await this.importPgnTextToDatabase(
-                    pgnText,
+                    pgnTextForImport,
                     targetName,
                     source,
                 );
                 return {
                     ...imported,
                     count: validCount,
-                    message: `${imported.message} · ${validCount} fetched`,
+                    message: `${imported.message} · ${validCount} game${validCount === 1 ? "" : "s"}`,
                 };
             }
 
@@ -641,7 +823,7 @@ export class Workbench {
                     count: validCount,
                 });
                 const saved = await this.savePgnTextToFile(
-                    pgnText,
+                    pgnTextForImport,
                     suggestion,
                 );
                 if (saved.cancelled) return { cancelled: true };
@@ -1449,24 +1631,28 @@ export class Workbench {
                 this.setStatus("No database game found", true);
                 return null;
             }
-            const title = this._gameLabel(record);
-            const trainer = new BlindfoldStoryTrainer({
-                record,
-                sourceTitle: title,
-                difficulty,
-            });
-            trainer.startSession();
-            const controller = new TrainingController({
-                id: crypto.randomUUID(),
-                title: `Blindfold Story: ${title}`,
-                document: trainer,
-            });
-            this.log(`Started blindfold story: ${title}`);
-            return this._addTab(controller);
+            return this._addBlindfoldStoryRecord(record, difficulty);
         } catch (err) {
             await this._handleError("Cannot start blindfold story", err);
             return null;
         }
+    }
+
+    _addBlindfoldStoryRecord(record, difficulty = "normal") {
+        const title = this._gameLabel(record);
+        const trainer = new BlindfoldStoryTrainer({
+            record,
+            sourceTitle: title,
+            difficulty,
+        });
+        trainer.startSession();
+        const controller = new TrainingController({
+            id: crypto.randomUUID(),
+            title: `Blindfold Story: ${title}`,
+            document: trainer,
+        });
+        this.log(`Started blindfold story: ${title}`);
+        return this._addTab(controller);
     }
 
     _gameLabel(record) {
