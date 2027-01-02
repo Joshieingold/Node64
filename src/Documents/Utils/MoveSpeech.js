@@ -63,6 +63,73 @@ export function speechAvailable() {
 }
 
 let speechGeneration = 0;
+let audioContext = null;
+let currentSource = null;
+
+function decodeBase64(base64) {
+    if (typeof atob === "function") {
+        const binary = atob(base64);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) {
+            bytes[i] = binary.charCodeAt(i);
+        }
+        return bytes.buffer;
+    }
+    if (typeof Buffer !== "undefined") {
+        const buffer = Buffer.from(base64, "base64");
+        return buffer.buffer.slice(
+            buffer.byteOffset,
+            buffer.byteOffset + buffer.byteLength,
+        );
+    }
+    throw new Error("No base64 decoder available");
+}
+
+function getAudioContext() {
+    const Ctor =
+        typeof window !== "undefined"
+            ? window.AudioContext ?? window.webkitAudioContext
+            : null;
+    if (!Ctor) return null;
+    if (!audioContext || audioContext.state === "closed") {
+        audioContext = new Ctor();
+    }
+    return audioContext;
+}
+
+function stopWebAudio() {
+    if (currentSource) {
+        try {
+            currentSource.stop();
+        } catch {
+            // Source may already have ended.
+        }
+        currentSource = null;
+    }
+}
+
+async function speakWavBase64(base64, generation) {
+    if (!base64 || generation !== speechGeneration) return;
+    const context = getAudioContext();
+    if (!context) {
+        throw new Error("Web Audio is unavailable");
+    }
+    if (context.state === "suspended") {
+        await context.resume().catch(() => {});
+    }
+    const bytes = decodeBase64(base64);
+    const audioBuffer = await context.decodeAudioData(bytes);
+    if (generation !== speechGeneration) return;
+    stopWebAudio();
+    const source = context.createBufferSource();
+    source.buffer = audioBuffer;
+    source.connect(context.destination);
+    source.onended = () => {
+        if (currentSource === source) currentSource = null;
+    };
+    currentSource = source;
+    source.start();
+}
 
 function speakWithWebSpeech(text) {
     if (!webSpeechAvailable()) return false;
@@ -83,11 +150,13 @@ export function speakText(text) {
     const generation = ++speechGeneration;
 
     if (isTauriRuntime()) {
-        // Tauri webviews often have no Web Speech voices, so speak natively
-        // through the Rust backend and only fall back to Web Speech on error.
+        // The Rust backend embeds the eSpeak NG engine and returns WAV audio
+        // that is played through Web Audio. Fall back to Web Speech only when
+        // synthesis or decoding fails.
+        stopWebAudio();
         backend
             .n64SpeakText(text)
-            .then(() => true)
+            .then((wav) => speakWavBase64(wav, generation))
             .catch(() => {
                 if (generation === speechGeneration) {
                     speakWithWebSpeech(text);
@@ -101,6 +170,7 @@ export function speakText(text) {
 
 export function stopSpeech() {
     speechGeneration++;
+    stopWebAudio();
     if (isTauriRuntime()) {
         backend.n64StopSpeech().catch(() => {});
     }

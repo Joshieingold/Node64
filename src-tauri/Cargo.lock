@@ -924,6 +924,30 @@ dependencies = [
 ]
 
 [[package]]
+name = "espeak-ng"
+version = "0.4.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e585b54be683907d450a188657fc03c48e009595b2731b4ea50a2145737f5c50"
+dependencies = [
+ "bitflags 2.13.0",
+ "espeak-ng-data-dict-en",
+ "espeak-ng-data-phonemes",
+ "thiserror 1.0.69",
+]
+
+[[package]]
+name = "espeak-ng-data-dict-en"
+version = "0.3.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e68c36e5f6fa31d0da74b66bd356478540ae87dba31a3f43fe24966797f5aa0f"
+
+[[package]]
+name = "espeak-ng-data-phonemes"
+version = "0.3.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2316cb62b29064ff7cfdde58c1562630a85f9d0bdd44d5c07bfe5a07840a7553"
+
+[[package]]
 name = "event-listener"
 version = "5.4.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2089,6 +2113,8 @@ checksum = "650eef8c711430f1a879fdd01d4745a7deea475becfb90269c06775983bbf086"
 name = "node64"
 version = "0.1.0"
 dependencies = [
+ "base64 0.22.1",
+ "espeak-ng",
  "node64_db",
  "serde",
  "serde_json",

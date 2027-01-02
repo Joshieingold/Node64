@@ -25,4 +25,6 @@ serde_json = "1"
 tauri-plugin-fs = "2"
 tauri-plugin-dialog = "2"
 node64_db = { path = "../node64-db" }
+espeak-ng = { version = "0.4", default-features = false, features = ["bundled-data-en"] }
+base64 = "0.22"
 
